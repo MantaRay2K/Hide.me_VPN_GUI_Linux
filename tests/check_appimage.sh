@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Smoke-test a built AppImage (needs xvfb-run for the launch checks; they are skipped without it).
+#   bash tests/check_appimage.sh dist/hideme-vpn-gui-1.0-x86_64.AppImage
+# On a system without FUSE 2:  NO_FUSE=1 bash tests/check_appimage.sh <file>
+set -u
+source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+A="$(realpath "${1:?usage: check_appimage.sh <AppImage>}")"
+[ -n "${NO_FUSE:-}" ] && export APPIMAGE_EXTRACT_AND_RUN=1
+bad=0
+ok()   { echo "ok    $1"; }
+fail() { echo "FAIL  $1"; bad=$((bad + 1)); }
+
+want="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$REPO/hideme-vpn-gui.py")"
+got="$("$A" --version 2>&1)"
+[ "$got" = "hide.me VPN GUI $want" ] && ok "--version -> $got" || fail "--version gave '$got' (expected $want)"
+
+launch() {   # launch <label> [env assignments...]: still running after 5 s means it started fine
+  local label="$1"; shift
+  if ! command -v xvfb-run >/dev/null; then echo "skip  $label (no xvfb-run)"; return; fi
+  env -u QT_QPA_PLATFORM "$@" timeout 5 xvfb-run -a "$A" >"$FAKE_ROOT/launch.txt" 2>&1
+  [ $? -eq 124 ] && ok "$label" || { fail "$label"; tail -n 8 "$FAKE_ROOT/launch.txt" | sed 's/^/        /'; }
+}
+launch "starts under a virtual X11 display"
+
+dir="$(fc-list : file 2>/dev/null | grep -vi emoji | head -n1 | sed 's|/[^/]*:.*||')"
+if [ -n "$dir" ]; then   # flags are embedded, so they must not depend on an emoji font
+  printf '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>%s</dir><cachedir>%s/fc</cachedir></fontconfig>' \
+    "$dir" "$FAKE_ROOT" > "$FAKE_ROOT/nofonts.conf"
+  launch "starts with no emoji font installed" "FONTCONFIG_FILE=$FAKE_ROOT/nofonts.conf"
+fi
+
+"$A" --install >/dev/null 2>&1
+inst="$HOME/.local/bin/hideme-vpn-gui.AppImage"
+[ -x "$inst" ] && [ "$("$inst" --version 2>&1)" = "hide.me VPN GUI $want" ] && ok "--install copies a working AppImage" || fail "--install"
+"$A" --uninstall >/dev/null 2>&1
+[ ! -e "$inst" ] && ok "--uninstall removes it" || fail "--uninstall"
+
+echo; [ $bad -eq 0 ] && echo "AppImage looks good." || { echo "$bad check(s) failed."; exit 1; }

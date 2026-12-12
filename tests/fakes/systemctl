@@ -1,0 +1,18 @@
+#!/bin/sh
+# Fake systemctl for the test suite. State: $FAKE_STATE (active units), $FAKE_UNITS/multi-user.target.wants (enabled).
+# Flag files in $FAKE_ROOT: fail_start, fail_notfound, slow.
+S="${FAKE_STATE:?}"; W="${FAKE_UNITS:?}/multi-user.target.wants"
+case "$1" in
+  list-units)
+    for f in "$S"/*; do [ -e "$f" ] && echo "$(basename "$f") loaded active running hide.me connection"; done
+    exit 0;;
+  start)
+    [ -e "$FAKE_ROOT/slow" ] && sleep 1
+    if [ -e "$FAKE_ROOT/fail_notfound" ]; then echo "Failed to start $2: Unit $2 not found." >&2; exit 5; fi
+    if [ -e "$FAKE_ROOT/fail_start" ]; then echo "Job for $2 failed because the control process exited with error code." >&2; exit 1; fi
+    touch "$S/$2"; exit 0;;
+  stop)    rm -f "$S/$2"; exit 0;;
+  enable)  mkdir -p "$W"; ln -sf /opt/hide.me/hide.me@.service "$W/$2"; echo "Created symlink $W/$2"; exit 0;;
+  disable) rm -f "$W/$2"; echo "Removed $W/$2"; exit 0;;
+esac
+echo "fake systemctl: unsupported: $*" >&2; exit 1

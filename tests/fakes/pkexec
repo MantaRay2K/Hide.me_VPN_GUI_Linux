@@ -1,0 +1,4 @@
+#!/bin/sh
+# Fake pkexec: runs the command as-is (no root). Flag cancel_pkexec simulates a dismissed password dialog.
+if [ -e "${FAKE_ROOT:?}/cancel_pkexec" ]; then echo "Error executing command as another user: Not authorized" >&2; exit 126; fi
+exec "$@"

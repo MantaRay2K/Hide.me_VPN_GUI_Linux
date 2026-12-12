@@ -1,0 +1,47 @@
+"""Command line: --version, --install, --uninstall (source mode and AppImage mode)."""
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import common as t
+from common import check
+
+home = Path(os.environ["HOME"])
+src = t.SCRIPT.read_text(encoding="utf-8")
+version = re.search(r'^__version__ = "([^"]+)"', src, re.M).group(1)
+
+
+def run(*args, extra_env=None):
+    env = {k: v for k, v in os.environ.items() if k != "APPIMAGE"}
+    env.update(extra_env or {})
+    return subprocess.run([sys.executable, str(t.SCRIPT), *args], capture_output=True, text=True, env=env, timeout=30)
+
+
+r = run("--version")
+check("--version prints the version", r.stdout.strip() == f"hide.me VPN GUI {version}", r.stdout + r.stderr)
+
+desktop = home / ".local/share/applications/hideme-vpn-gui.desktop"
+r = run("--install")
+check("--install succeeds", r.returncode == 0, r.stderr)
+launcher = home / ".local/bin/hideme-vpn-gui"
+check("script copied and executable", launcher.exists() and os.access(launcher, os.X_OK))
+text = desktop.read_text() if desktop.exists() else ""
+check("menu entry written", "Name=hide.me VPN" in text and f'Exec="{launcher}"' in text, text)
+icon = home / ".local/share/icons/hicolor/256x256/apps/hideme-vpn-gui.png"
+if t.SCRIPT.with_name("hideme-vpn-gui.png").exists():
+    check("icon installed and used", icon.exists() and "Icon=hideme-vpn-gui" in text)
+r = run("--uninstall")
+check("--uninstall removes everything", not launcher.exists() and not desktop.exists() and not icon.exists(), r.stderr)
+
+fake = home / "Downloads/fake.AppImage"
+fake.parent.mkdir(parents=True, exist_ok=True)
+fake.write_text("#!/bin/sh\n")
+run("--install", extra_env={"APPIMAGE": str(fake)})
+target = home / ".local/bin/hideme-vpn-gui.AppImage"
+check("AppImage mode copies the AppImage itself", target.exists() and os.access(target, os.X_OK))
+check("... and points the menu entry at it", f'Exec="{target}"' in (desktop.read_text() if desktop.exists() else ""))
+run("--uninstall")
+check("uninstall removes the AppImage copy too", not target.exists())
+t.finish()

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Fake flatpak-spawn: log the call, drop --host, run the command.
+echo "flatpak-spawn $*" >> "${FAKE_SPAWN_LOG:?}"
+[ "$1" = "--host" ] && shift
+exec "$@"

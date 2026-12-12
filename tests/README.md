@@ -1,0 +1,54 @@
+# Tests
+
+Headless tests for hide.me VPN GUI. They need only `python3` and PyQt6. They never touch your real
+`systemctl`, `pkexec`, hide.me install, settings or home directory: every run uses fake commands from
+[`fakes/`](fakes) and a throw-away `HOME`.
+
+```bash
+bash tests/run_tests.sh          # one line per suite
+bash tests/run_tests.sh -v       # every individual check
+bash tests/render_screenshots.sh # re-render screenshot.png / screenshot-dark.png (fake data)
+bash tests/check_appimage.sh dist/hideme-vpn-gui-1.0-x86_64.AppImage   # smoke-test a build
+```
+
+Test another copy of the app (for example the one inside a built AppDir):
+`HIDEME_GUI=build/AppDir/hideme-vpn-gui.py PYTHON="build/AppDir/usr/bin/python3.12 -s" APPDIR=$PWD/build/AppDir bash tests/run_tests.sh`
+
+## Suites
+
+| File | Covers |
+|---|---|
+| `test_data.py` | 57 countries, embedded flags decode, `uk` code, README/CHANGELOG match `__version__` |
+| `test_cli.py` | `--version`, `--install` / `--uninstall` (source mode and AppImage mode) |
+| `test_functional.py` | Start / Stop / Enable / Disable, one-location-at-a-time, search, outside changes |
+| `test_errors.py` | failed start (+ journal tail), missing hide.me client, cancelled password prompt, busy state |
+| `test_status_ui.py` | window title, footer, lock icons, flags in the status area |
+| `test_theme.py` | Light / Dark / System, live desktop changes, persistence (`test_theme.py Windows` pretends a native style) |
+| `test_flatpak_mode.py` | every host command goes through `flatpak-spawn --host` (Flatpak is shelved; kept working) |
+
+## How the fakes work
+
+`env.sh` copies `tests/fakes` into a temp folder (so file permissions don't matter), puts it first on `PATH`, and exports a temp state directory:
+
+| Fake | Behavior |
+|---|---|
+| `systemctl` | tracks "active" units as files in `$FAKE_STATE` and "enabled" ones as symlinks in `$FAKE_UNITS/multi-user.target.wants` |
+| `pkexec` | runs the command as-is, with no root |
+| `busctl` | answers the desktop's dark/light question from `$FAKE_SCHEME` (0 none, 1 dark, 2 light) |
+| `flatpak-spawn` | logs the call to `$FAKE_SPAWN_LOG`, drops `--host`, runs the command |
+| `journalctl` | prints `fake journal line` |
+
+Failure switches (create a file in `$FAKE_ROOT`; `common.flag("name")` does it): `fail_start`
+(start exits 1), `fail_notfound` (unit not found), `cancel_pkexec` (password dialog dismissed),
+`slow` (start takes 1 s).
+
+## Adding a test
+
+Copy a small suite such as `test_errors.py`: `import common as t`, `gui = t.load_gui()`, build a
+`QApplication` and a `gui.Window()`, drive the buttons with `t.click(app, w, w.btn_start)`, assert with
+`check(...)`, and end with `t.finish()`. Then add one `run` line to `run_tests.sh`.
+
+## Not covered (needs real hardware)
+
+Real hide.me server codes and the online list, a Wayland window, KDE's dark/light setting through the
+real portal, and a real polkit password prompt.
