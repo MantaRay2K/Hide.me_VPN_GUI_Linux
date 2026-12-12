@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.hidemevpngui.HideMeVpnGui</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>hide.me VPN GUI</name>
+  <summary>Unofficial GUI for the hide.me Linux CLI client</summary>
+  <description>
+    <p>A small graphical front-end for the hide.me command-line VPN client on Linux. Pick a country from a list with flags, then start or stop the connection and choose whether it starts at boot.</p>
+    <p>This is an independent community project and is not affiliated with hide.me. It requires the official hide.me CLI client to be installed on the host system.</p>
+  </description>
+  <!-- After publishing on GitHub, add:
+       <url type="homepage">https://github.com/YOUR-USERNAME/hideme-vpn-gui</url> -->
+  <launchable type="desktop-id">io.github.hidemevpngui.HideMeVpnGui.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-11"/>
+  </releases>
+</component>
