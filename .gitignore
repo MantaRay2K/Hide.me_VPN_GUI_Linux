@@ -1,0 +1,7 @@
+*.AppImage
+__pycache__/
+*.pyc
+build/
+dist/
+# kept locally for now, not published
+flatpak/

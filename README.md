@@ -80,6 +80,14 @@ bash packaging/build-appimage.sh      # needs python3 (with venv), curl and inte
 
 The result lands in `dist/hideme-vpn-gui-<version>-x86_64.AppImage`.
 
+### Run the tests
+
+```bash
+bash tests/run_tests.sh      # headless; uses fake systemctl/pkexec, so it never touches your system
+```
+
+See [`tests/README.md`](tests/README.md) for what is covered.
+
 ## How it works
 
 | Button | Runs (as root, via polkit) |
