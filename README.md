@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <img src="hideme-vpn-gui.png" width="640" alt="hide.me VPN GUI icon">
 
@@ -71,6 +71,14 @@ python3 hideme-vpn-gui.py --version
 ```
 
 Remove the menu entry again with `--uninstall`.
+
+### Build the AppImage yourself
+
+```bash
+bash packaging/build-appimage.sh      # needs python3 (with venv), curl and internet
+```
+
+The result lands in `dist/hideme-vpn-gui-<version>-x86_64.AppImage`.
 
 ## How it works
 
