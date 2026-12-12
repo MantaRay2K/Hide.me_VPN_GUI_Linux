@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="hideme-vpn-gui.png" width="96" alt="hide.me VPN GUI icon">
+<img src="hideme-vpn-gui.png" width="640" alt="hide.me VPN GUI icon">
 
 # hide.me VPN GUI
 
