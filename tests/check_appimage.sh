@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Smoke-test a built AppImage (needs xvfb-run for the launch checks; they are skipped without it).
-#   bash tests/check_appimage.sh dist/hideme-vpn-gui-1.0-x86_64.AppImage
+#   bash tests/check_appimage.sh dist/hideme-vpn-gui-1.1-x86_64.AppImage
 # On a system without FUSE 2:  NO_FUSE=1 bash tests/check_appimage.sh <file>
 set -u
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"

@@ -30,7 +30,7 @@ check("script copied and executable", launcher.exists() and os.access(launcher, 
 text = desktop.read_text() if desktop.exists() else ""
 check("menu entry written", "Name=hide.me VPN" in text and f'Exec="{launcher}"' in text, text)
 icon = home / ".local/share/icons/hicolor/256x256/apps/hideme-vpn-gui.png"
-if t.SCRIPT.with_name("hideme-vpn-gui.png").exists():
+if (t.SCRIPT.parent / "data_hm_vpn/images/app_icon.png").exists():
     check("icon installed and used", icon.exists() and "Icon=hideme-vpn-gui" in text)
 r = run("--uninstall")
 check("--uninstall removes everything", not launcher.exists() and not desktop.exists() and not icon.exists(), r.stderr)

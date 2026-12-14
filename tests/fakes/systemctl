@@ -13,6 +13,6 @@ case "$1" in
     touch "$S/$2"; exit 0;;
   stop)    rm -f "$S/$2"; exit 0;;
   enable)  mkdir -p "$W"; ln -sf /opt/hide.me/hide.me@.service "$W/$2"; echo "Created symlink $W/$2"; exit 0;;
-  disable) rm -f "$W/$2"; echo "Removed $W/$2"; exit 0;;
+  disable) shift; for u in "$@"; do rm -f "$W/$u"; echo "Removed $W/$u"; done; exit 0;;
 esac
 echo "fake systemctl: unsupported: $*" >&2; exit 1

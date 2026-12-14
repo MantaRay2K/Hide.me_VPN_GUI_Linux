@@ -1,13 +1,13 @@
 ﻿<div align="center">
 
-<img src="hideme-vpn-gui.png" width="640" alt="hide.me VPN GUI icon">
+<img src="data_hm_vpn/images/app_icon.png" width="256" alt="hide.me VPN GUI icon">
 
 # hide.me VPN GUI
 
 **A small, unofficial Qt app for the hide.me Linux CLI client.**
 Pick a country, click **Start**. No terminal, no `sudo`.
 
-**Version 1.0** · Built by **MantaRay2K** with Claude AI assist
+**Version 1.1** · Built by **MantaRay2K** with Claude AI assist
 
 <img src="screenshot.png" width="320" alt="hide.me VPN GUI, light theme">
 &nbsp;&nbsp;
@@ -27,12 +27,15 @@ This app puts those same commands behind a country list and four buttons.
 
 - 🌍 **57 countries with flag icons** (images are built in, so they show on any system), sorted by name, with instant search
 - ▶️ **Start / Stop / Enable at boot / Disable at boot**, each one runs the matching `systemctl` command on `hide.me@<code>`
-- 🔒 **Live status**: a green closed lock and the country's flag when connected, a red open lock when not, plus which location *starts at boot*
+- 🔒 **Live status**: a green closed lock and the country's flag when connected, a red open lock when not. A second line shows what *starts at boot* (green dot) or **Disabled** (red ring)
 - 🔑 **Graphical password prompt** through polkit (`pkexec`), so you never need a terminal
 - 🌗 **Light / Dark / System** appearance, picked with the button next to the search box (your choice is remembered; *System* follows your desktop)
 - 🔁 **One location at a time** (optional): starting a new country stops the old one, so two tunnels never fight
 - 🔄 **Update list from hide.me** to refresh the locations online
 - 🪵 **Built-in log** that shows the service's last lines when something fails
+- 🖼️ **Splash screen** with an animated loading bar and fade-out (can be switched off)
+- 💼 **Portable**: your settings are saved in the app's own `data_hm_vpn` folder
+- 🔗 **Footer links** to the releases, the project page and the license
 - 📦 **AppImage** with Python and Qt bundled, nothing else to install
 
 ## Requirements
@@ -48,9 +51,9 @@ This app puts those same commands behind a country list and four buttons.
 Download the latest `hideme-vpn-gui-<version>-x86_64.AppImage` from the [Releases page](../../releases/latest), then:
 
 ```bash
-chmod +x hideme-vpn-gui-1.0-x86_64.AppImage
-./hideme-vpn-gui-1.0-x86_64.AppImage              # run it
-./hideme-vpn-gui-1.0-x86_64.AppImage --install    # optional: add it to your app menu
+chmod +x hideme-vpn-gui-1.1-x86_64.AppImage
+./hideme-vpn-gui-1.1-x86_64.AppImage              # run it
+./hideme-vpn-gui-1.1-x86_64.AppImage --install    # optional: add it to your app menu
 ```
 
 > Needs glibc 2.34 or newer (any mainstream distro from 2022 on).
@@ -65,12 +68,18 @@ sudo dnf install python3-pyqt6        # Fedora / Nobara
 # sudo apt install python3-pyqt6      # Debian / Ubuntu
 # sudo pacman -S python-pyqt6         # Arch
 
-python3 hideme-vpn-gui.py
+python3 hideme-vpn-gui.py             # keep the data_hm_vpn folder next to it
 python3 hideme-vpn-gui.py --install   # optional: add it to your app menu
 python3 hideme-vpn-gui.py --version
 ```
 
-Remove the menu entry again with `--uninstall`.
+Remove it again with `--uninstall` (this also deletes the installed copy's settings).
+
+### Settings
+
+Theme, tick boxes and the updated location list are saved in `data_hm_vpn/`, next to the app, so
+they travel with it. For the AppImage that folder is created next to the `.AppImage` file.
+If it can't be written to, `~/.config/hideme-vpn-gui/` is used.
 
 ### Build the AppImage yourself
 
@@ -95,7 +104,7 @@ See [`tests/README.md`](tests/README.md) for what is covered.
 | **Start** | `systemctl start hide.me@<code>` |
 | **Stop** | `systemctl stop hide.me@<code>` |
 | **Enable at boot** | `systemctl enable hide.me@<code>` |
-| **Disable at boot** | `systemctl disable hide.me@<code>` |
+| **Disable at boot** | `systemctl disable` for whatever starts at boot (no need to select it) |
 
 The tooltip on each button shows the exact command. Status is read without
 elevated rights from `systemctl list-units` and the unit symlinks in
@@ -111,7 +120,7 @@ from a terminal show up too.
 
 ## Versions
 
-See [`CHANGELOG.md`](CHANGELOG.md). **1.0** is the first stable release.
+See [`CHANGELOG.md`](CHANGELOG.md). **1.1** is the current release.
 
 ## Roadmap
 

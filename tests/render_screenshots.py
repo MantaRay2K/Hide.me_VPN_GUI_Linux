@@ -10,10 +10,10 @@ from PyQt6.QtWidgets import QApplication
 
 app = QApplication([])
 app.setWindowIcon(gui.app_icon())
-t.reset_fake_state(); t.set_active("pl"); t.set_enabled("pl")
-w = gui.Window(); w.resize(460, 660); w.show()
-w.log("$ start hide.me@pl.service (stopping other locations first)"); w.log("✓ Done")
-w.refresh_state(force=True, select=True); w.select_code("pl")
+t.reset_fake_state(); t.set_active("rs"); t.set_enabled("pl")
+w = gui.Window(); w.resize(460, 700); w.show()
+w.log("$ systemctl start hide.me@rs.service"); w.log("✓ Done")
+w.refresh_state(force=True, select=True); w.select_code("rs")
 w.listw.scrollToItem(w.listw.currentItem(), w.listw.ScrollHint.PositionAtCenter)
 for mode, name in (("light", "screenshot.png"), ("dark", "screenshot-dark.png")):
     w.set_appearance(mode); app.processEvents(); app.processEvents()

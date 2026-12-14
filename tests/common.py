@@ -15,6 +15,9 @@ WANTS = UNITS / "multi-user.target.wants"
 _count = {"pass": 0, "fail": 0}
 
 
+_USER_DIR = __import__("pathlib").Path(__import__("tempfile").mkdtemp(prefix="hm-user-"))
+
+
 def load_gui(flatpak=False):
     """Import the app script as a module, pointed at the fake unit directory."""
     loader = importlib.machinery.SourceFileLoader("hideme_gui", str(SCRIPT))
@@ -22,6 +25,8 @@ def load_gui(flatpak=False):
     gui = importlib.util.module_from_spec(spec)
     loader.exec_module(gui)
     gui.UNIT_DIR = UNITS
+    gui.USER_DIR = _USER_DIR  # never read or write the real settings
+    gui.CACHE_FILE = _USER_DIR / "locations.json"
     if flatpak:  # behave as if running inside a Flatpak sandbox
         gui.IN_FLATPAK = True
         gui.HOST = ["flatpak-spawn", "--host"]

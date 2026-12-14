@@ -30,7 +30,7 @@ cat > "$WORK/recipe/entrypoint.sh" <<'EOS'
 {{ python-executable }} -s "${APPDIR}/hideme-vpn-gui.py" "$@"
 EOS
 echo "PyQt6==$PYQT6_VERSION" > "$WORK/recipe/requirements.txt"
-cp "$REPO/$APP_ID.png" "$WORK/recipe/"
+cp "$REPO/data_hm_vpn/images/app_icon.png" "$WORK/recipe/$APP_ID.png"
 cat > "$WORK/recipe/$APP_ID.desktop" <<EOS
 [Desktop Entry]
 Type=Application
@@ -53,6 +53,10 @@ python3 -m venv "$WORK/venv"
       --no-packaging "$WORK/recipe" -x "$REPO/$APP_ID.py" )
 mv "$WORK"/out/*-x86_64 "$WORK/AppDir"
 APPDIR="$WORK/AppDir"
+# flags and images (only .py and .png, never your own settings)
+mkdir -p "$APPDIR/data_hm_vpn/images"
+cp "$REPO"/data_hm_vpn/*.py "$APPDIR/data_hm_vpn/"
+cp "$REPO"/data_hm_vpn/images/*.png "$APPDIR/data_hm_vpn/images/"
 
 # ---- 3. prune what the app never uses ----------------------------------------------------
 SP="$(ls -d "$APPDIR"/opt/python3*/lib/python3*/site-packages)"
