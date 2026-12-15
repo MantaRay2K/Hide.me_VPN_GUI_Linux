@@ -25,6 +25,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -228,12 +229,13 @@ try:
         QElapsedTimer, QRect, QSettings, QSize, Qt, QTimer, pyqtSignal,
     )
     from PyQt6.QtGui import (QDesktopServices, 
-        QAction, QActionGroup, QBrush, QColor, QFont, QGuiApplication, QIcon, QLinearGradient, QPainter,
+        QAction, QActionGroup, QBrush, QColor, QFont, QFontMetrics, QGuiApplication, QIcon, QLinearGradient, QPainter,
         QPainterPath, QPalette, QPen, QPixmap,
     )
     from PyQt6.QtWidgets import (
-        QApplication, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
-        QListWidgetItem, QMenu, QPlainTextEdit, QPushButton, QToolButton, QVBoxLayout, QWidget,
+        QAbstractButton, QApplication, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+        QListWidgetItem, QMenu, QPlainTextEdit, QPushButton, QStyle, QStyledItemDelegate, QToolButton,
+        QToolTip, QVBoxLayout, QWidget,
     )
 except ImportError:
     sys.exit("PyQt6 is not installed. Install it with:\n  sudo dnf install python3-pyqt6")
@@ -245,6 +247,7 @@ except ImportError:
 sys.path.insert(0, str(SCRIPT_DIR))  # find data_hm_vpn/ however we are loaded
 # The app uses the last two; the tests also reach the first two through this module.
 from data_hm_vpn.flags import FLAG_PNG_B64, flag_emoji, flag_pixmap, make_flag_icon  # noqa: E402
+from data_hm_vpn.mark_shapes import SHAPES  # noqa: E402  (Discord and Reddit outlines)
 
 
 def app_settings():
@@ -271,6 +274,163 @@ def name_of(code):
 
 def unit_of(code):
     return f"hide.me@{code}.service"
+
+
+def code_of_unit(unit):
+    found = re.fullmatch(r"hide\.me@(.+)\.service", unit or "")
+    return found.group(1) if found else None
+
+
+MARKS_MAX = 5          # favorites
+RECENT_MAX = 5
+SERVICE_TAGS = ("discord", "reddit")     # the per-country service marks
+
+
+def parse_recent(value):
+    """The saved Recent list. Stored as 'rs pl de' (spaces), but accept what QSettings may hand back."""
+    if isinstance(value, (list, tuple)):
+        value = " ".join(map(str, value))
+    out = []
+    for c in str(value or "").lower().split():
+        if c not in out:
+            out.append(c)
+    return out[:RECENT_MAX]
+
+
+class Marks:
+    """Favorites and per-country service tags, saved at once in marks.json next to settings.ini.
+
+        {"version": 1, "favorites": ["pl", "rs"], "tags": {"de": ["discord"], "nl": ["discord", "reddit"]}}
+
+    Written safely (temp file, then rename). Tags and keys this version doesn't know are kept when
+    saving. A damaged file is renamed aside, never wiped, and the app starts with empty marks.
+    Codes are kept even when they are not in the current country list."""
+
+    def __init__(self, path):
+        self.path = Path(path)
+        self.raw = {}          # what the file held, so unknown keys survive a save
+        self.favorites = []
+        self.tags = {}         # code -> list of tags (including ones we don't know)
+        self.problem = ""      # set when the file was damaged or unreadable
+        self.error = ""        # set when the last save failed
+        self.locked = False    # a damaged file we could not move aside is never overwritten
+        self.load()
+
+    # ---- reading ----------------------------------------------------------
+    def load(self):
+        try:
+            text = self.path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            return
+        except OSError as e:
+            self.locked = True
+            self.problem = f"Could not read {self.path.name} ({e}); marks won't be saved."
+            return
+        try:
+            data = json.loads(text)
+            self.favorites, self.tags = self.check(data)
+        except (ValueError, TypeError):
+            self.favorites, self.tags = [], {}
+            self.set_aside()
+            return
+        self.raw = data
+
+    @staticmethod
+    def check(data):
+        if not isinstance(data, dict):
+            raise ValueError("not an object")
+        favs, tags = data.get("favorites", []), data.get("tags", {})
+        if not isinstance(favs, list) or not all(isinstance(c, str) for c in favs):
+            raise ValueError("favorites")
+        if not isinstance(tags, dict) or not all(
+                isinstance(v, list) and all(isinstance(x, str) for x in v) for v in tags.values()):
+            raise ValueError("tags")
+        out = []
+        for c in (c.strip().lower() for c in favs):
+            if c and c not in out:
+                out.append(c)
+        clean = {}
+        for code, names in tags.items():
+            code = code.strip().lower()
+            if code:
+                mine = clean.setdefault(code, [])
+                mine.extend(n for n in names if n not in mine)
+        return out, clean
+
+    def set_aside(self):
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        aside, n = self.path.with_name(f"{self.path.name}.broken-{stamp}"), 1
+        while aside.exists():
+            aside, n = self.path.with_name(f"{self.path.name}.broken-{stamp}-{n}"), n + 1
+        try:
+            os.replace(self.path, aside)
+            self.problem = f"{self.path.name} was damaged. Kept as {aside.name}; starting with empty marks."
+        except OSError as e:
+            self.locked = True
+            self.problem = f"{self.path.name} is damaged and could not be moved aside ({e}); marks won't be saved."
+
+    # ---- asking -----------------------------------------------------------
+    def is_favorite(self, code):
+        return code in self.favorites
+
+    def full(self):
+        return len(self.favorites) >= MARKS_MAX
+
+    def has_tag(self, code, tag):
+        return tag in self.tags.get(code, ())
+
+    # ---- changing (each change is saved at once) ------------------------------
+    def add_favorite(self, code):
+        if code in self.favorites or self.full():
+            return False
+        self.favorites.append(code)
+        return self.save()
+
+    def remove_favorite(self, code):
+        if code in self.favorites:
+            self.favorites.remove(code)
+            return self.save()
+        return False
+
+    def replace_favorite(self, old, new):
+        """Put `new` where `old` was."""
+        if old not in self.favorites or new in self.favorites:
+            return False
+        self.favorites[self.favorites.index(old)] = new
+        return self.save()
+
+    def toggle_tag(self, code, tag):
+        names = self.tags.setdefault(code, [])
+        if tag in names:
+            names.remove(tag)
+        else:
+            names.append(tag)
+        if not names:
+            del self.tags[code]
+        return self.save()
+
+    def save(self):
+        if self.locked:
+            self.error = self.problem
+            return False
+        data = {"version": 1, "favorites": [], "tags": {}}
+        data.update(self.raw)
+        data["favorites"] = list(self.favorites)
+        data["tags"] = {c: list(n) for c, n in self.tags.items()}
+        tmp = self.path.with_name(self.path.name + ".tmp")
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, self.path)
+        except OSError as e:
+            self.error = str(e)
+            tmp.unlink(missing_ok=True)
+            return False
+        self.raw, self.error = data, ""
+        return True
 
 
 def lock_pixmap(closed, color, size=20, dpr=2):
@@ -524,6 +684,88 @@ def appearance_icon(mode, color):
     return QIcon(pm)
 
 
+# ---- the marks in the country list: Discord, Reddit, favorite star ---------------------------
+MARK_BOX = 24          # clickable square of one mark
+MARK_GLYPH = 18        # size of the drawing inside it
+MARK_EDGE = 8          # space right of the star
+MARK_GAP = 14          # clear gap between the Discord + Reddit group and the star
+MARK_AREA = MARK_EDGE + 3 * MARK_BOX + MARK_GAP
+MARK_ON = {"discord": ("#5865f2", "#5865f2"), "reddit": ("#ff4500", "#ff4500"),
+           "star": ("#e09a00", "#f5b301")}       # (light theme, dark theme)
+MARK_OFF = ("#9aa0a8", "#6b707a")                # faded grey, seen on white and on near-black
+_mark_paths = {}
+
+
+def mark_path(tag):
+    """A mark's outline in a 24x24 box. Discord and Reddit come from Simple Icons (CC0)."""
+    if tag not in _mark_paths:
+        path = QPainterPath()
+        if tag == "star":
+            for i in range(10):
+                a = math.radians(-90 + 36 * i)
+                r = 9.6 if i % 2 == 0 else 4.4
+                point = QPointF(12 + r * math.cos(a), 12.6 + r * math.sin(a))
+                path.moveTo(point) if i == 0 else path.lineTo(point)
+            path.closeSubpath()
+        else:
+            nums, cmd = [], ""
+            for tok in re.findall(r"[MLCZ]|-?\d*\.?\d+", SHAPES[tag]):
+                if tok in "MLCZ":
+                    cmd = tok
+                    if cmd == "Z":
+                        path.closeSubpath()
+                    continue
+                nums.append(float(tok))
+                need = {"M": 2, "L": 2, "C": 6}[cmd]
+                if len(nums) == need:
+                    if cmd == "M":
+                        path.moveTo(*nums)
+                    elif cmd == "L":
+                        path.lineTo(*nums)
+                    else:
+                        path.cubicTo(*nums)
+                    nums = []
+        path.setFillRule(Qt.FillRule.WindingFill)
+        _mark_paths[tag] = path
+    return _mark_paths[tag]
+
+
+def draw_mark(p, tag, box, on, dark):
+    """Paint one mark centred in `box`: full colour when on, faded grey when off."""
+    color = QColor(MARK_ON[tag][dark] if on else MARK_OFF[dark])
+    p.save()
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.translate(QRectF(box).center())
+    p.scale(MARK_GLYPH / 24, MARK_GLYPH / 24)
+    p.translate(-12, -12)
+    p.setBrush(color)
+    if tag == "star":  # a round-cornered stroke in the same colour softens the points
+        p.setPen(QPen(color, 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+    else:
+        p.setPen(Qt.PenStyle.NoPen)
+    p.drawPath(mark_path(tag))
+    p.restore()
+
+
+def mark_icon(tag, on, dark, size=18, dpr=2):
+    pm = QPixmap(size * dpr, size * dpr)
+    pm.setDevicePixelRatio(dpr)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pm)
+    draw_mark(p, tag, QRectF(0, 0, size, size), on, dark)
+    p.end()
+    return QIcon(pm)
+
+
+def mark_layout(row):
+    """Boxes of the marks in a list row: [Discord][Reddit]   [star], at the far right."""
+    y = row.top() + (row.height() - MARK_BOX) // 2
+    star = QRect(row.right() + 1 - MARK_EDGE - MARK_BOX, y, MARK_BOX, MARK_BOX)
+    reddit = QRect(star.left() - MARK_GAP - MARK_BOX, y, MARK_BOX, MARK_BOX)
+    discord = QRect(reddit.left() - MARK_BOX, y, MARK_BOX, MARK_BOX)
+    return {"discord": discord, "reddit": reddit, "star": star}
+
+
 class Appearance:
     """Applies Light / Dark / System and remembers the choice.
 
@@ -755,12 +997,12 @@ class Overlay(QWidget):
         parent.installEventFilter(self)  # follow its size and focus
         self.hide()
 
-    def banner_layout(self):
+    def banner_layout(self, banner=None):
         """Put the banner at the top of the panel; return the layout to fill below it."""
         box = QVBoxLayout(self.card)
         box.setContentsMargins(0, 0, 0, 16)
         box.setSpacing(0)
-        box.addWidget(Banner())
+        box.addWidget(banner if banner is not None else Banner())
         body = QVBoxLayout()
         body.setContentsMargins(20, 14, 20, 0)
         body.setSpacing(8)
@@ -867,9 +1109,16 @@ class Banner(QWidget):
         self.setAccessibleName(f"{APP_TITLE}, version {__version__}")
 
     def paintEvent(self, event):
-        w, h = self.width(), self.height()
         p = QPainter(self)
         p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
+        self.paint_backdrop(p)
+        app_icon().paint(p, QRect((self.width() - 92) // 2, 10, 92, 92))
+        self.paint_words(p, APP_TITLE, f"v{__version__}")
+        self.paint_edge(p)
+        p.end()
+
+    def paint_backdrop(self, p):
+        w, h = self.width(), self.height()
         shape = QPainterPath()
         shape.addRoundedRect(QRectF(0, 0, w, h + 10), 10, 10)  # round top corners only
         p.setClipPath(shape)
@@ -894,14 +1143,14 @@ class Banner(QWidget):
         for x, y, r in ((0.17, 96, 5), (0.22, 82, 2.5), (0.82, 90, 4), (0.86, 70, 2), (0.78, 106, 2)):
             p.drawEllipse(QPointF(w * x, y), r, r)
 
-        app_icon().paint(p, QRect((w - 92) // 2, 10, 92, 92))
-
+    def paint_words(self, p, title, number_text):
+        """The chrome title and, below it, the neon number."""
         chrome = QLinearGradient(0, 110, 0, 130)
         chrome.setColorAt(0, QColor("#ffffff"))
         chrome.setColorAt(1, QColor("#93acc2"))
-        p.fillPath(self.lettering(APP_TITLE, 19, 127), chrome)
+        p.fillPath(self.lettering(title, 19, 127), chrome)
 
-        number = self.lettering(f"v{__version__}", 46, 179, italic=True)
+        number = self.lettering(number_text, 46, 179, italic=True)
         box = number.boundingRect()
         neon = QLinearGradient(box.left(), 0, box.right(), 0)
         neon.setColorAt(0, self.CYAN)
@@ -913,11 +1162,12 @@ class Banner(QWidget):
                                       Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
         p.fillPath(number, neon)
 
+    def paint_edge(self, p):
+        w, h = self.width(), self.height()
         edge = QLinearGradient(0, 0, w, 0)
         edge.setColorAt(0, self.CYAN)
         edge.setColorAt(1, self.MAGENTA)
         p.fillRect(QRectF(0, h - 2, w, 2), edge)
-        p.end()
 
     def lettering(self, text, pixels, baseline, italic=False):
         """`text` as a shape, centred across the banner, so it can take a gradient."""
@@ -1043,6 +1293,393 @@ class UpdateOverlay(Overlay):
             self.detail.setText(f"Latest release: v{number}")
 
 
+class WarningBanner(Banner):
+    """The same banner look with a drawn warning badge instead of the icon."""
+
+    def __init__(self):
+        super().__init__()
+        self.setAccessibleName("Favorites are full")
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
+        self.paint_backdrop(p)
+        self.paint_badge(p)
+        self.paint_words(p, "Favorites are full", f"{MARKS_MAX} / {MARKS_MAX}")
+        self.paint_edge(p)
+        p.end()
+
+    def paint_badge(self, p):
+        """A glowing amber warning triangle with an exclamation mark."""
+        cx = self.width() / 2
+        tri = QPainterPath()
+        tri.moveTo(cx, 18)
+        tri.lineTo(cx + 43, 92)
+        tri.lineTo(cx - 43, 92)
+        tri.closeSubpath()
+        round_join = Qt.PenJoinStyle.RoundJoin
+        for width, alpha in ((17, 22), (11, 40)):  # soft glow
+            glow = QColor("#ffb02e")
+            glow.setAlpha(alpha)
+            p.strokePath(tri, QPen(glow, width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, round_join))
+        amber = QLinearGradient(0, 18, 0, 92)
+        amber.setColorAt(0, QColor("#ffd45c"))
+        amber.setColorAt(1, QColor("#ff9a1f"))
+        p.setBrush(QBrush(amber))
+        p.setPen(QPen(QBrush(amber), 9, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, round_join))
+        p.drawPath(tri)
+        ink = QColor("#2a1a00")
+        p.setPen(QPen(ink, 8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        p.drawLine(QPointF(cx, 47), QPointF(cx, 67))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(ink)
+        p.drawEllipse(QPointF(cx, 79), 4.6, 4.6)
+
+
+class CountryDelegate(QStyledItemDelegate):
+    """Draws a country row (flag + text, as usual) and the three marks at its right end."""
+
+    def __init__(self, view, marks):
+        super().__init__(view)
+        self.marks = marks
+
+    @staticmethod
+    def text_room(width, decoration):
+        return max(20, width - MARK_AREA - decoration - 14)
+
+    def initStyleOption(self, option, index):
+        super().initStyleOption(option, index)  # keep long text off the marks
+        room = self.text_room(option.rect.width(), option.decorationSize.width())
+        option.text = QFontMetrics(option.font).elidedText(option.text, Qt.TextElideMode.ElideRight, room)
+
+    def mark_at(self, row, pos):
+        """Which mark ('discord', 'reddit', 'star') is at `pos` in a row, or None."""
+        for tag, box in mark_layout(row).items():
+            if box.contains(pos):
+                return tag
+        return None
+
+    def paint(self, painter, option, index):
+        super().paint(painter, option, index)
+        code = index.data(Qt.ItemDataRole.UserRole)
+        pal = option.palette
+        dark = pal.color(QPalette.ColorRole.Base).lightness() < 128
+        boxes = mark_layout(option.rect)
+        hover = getattr(option.widget, "hover", None)
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if option.state & QStyle.StateFlag.State_Selected:
+            # on the blue selected row, each group sits on a plate so grey and colours stay readable
+            plate = pal.color(QPalette.ColorRole.Base)
+            plate.setAlpha(238)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(plate)
+            for group in (boxes["discord"].united(boxes["reddit"]), boxes["star"]):
+                painter.drawRoundedRect(QRectF(group).adjusted(0.5, 0.5, -0.5, -0.5), 7, 7)
+        for tag, box in boxes.items():
+            on = self.marks.is_favorite(code) if tag == "star" else self.marks.has_tag(code, tag)
+            if hover == (code, tag):
+                glow = pal.color(QPalette.ColorRole.Highlight)
+                glow.setAlpha(60)
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(glow)
+                painter.drawRoundedRect(QRectF(box).adjusted(1, 1, -1, -1), 6, 6)
+            draw_mark(painter, tag, box, on, dark)
+        painter.restore()
+
+
+class CountryList(QListWidget):
+    """The country list. A click on a mark toggles it and nothing else; right-click opens the menu."""
+
+    markClicked = pyqtSignal(str, str)       # country code, 'discord' / 'reddit' / 'star'
+    menuRequested = pyqtSignal(str, QPoint)  # country code, where to show the menu
+
+    def __init__(self, marks):
+        super().__init__()
+        self.hover = None                    # (code, tag) under the mouse
+        self.delegate = CountryDelegate(self, marks)
+        self.setItemDelegate(self.delegate)
+        self.viewport().setMouseTracking(True)
+
+    def mark_under(self, pos):
+        idx = self.indexAt(pos)
+        if not idx.isValid():
+            return None, None
+        return idx.data(Qt.ItemDataRole.UserRole), self.delegate.mark_at(self.visualRect(idx), pos)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.RightButton:
+            event.accept()  # the menu is about the row clicked; the selection stays where it is
+            return
+        if event.button() == Qt.MouseButton.LeftButton:
+            code, tag = self.mark_under(event.position().toPoint())
+            if tag:
+                event.accept()
+                self.markClicked.emit(code, tag)
+                return
+        super().mousePressEvent(event)
+
+    def mouseDoubleClickEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and self.mark_under(event.position().toPoint())[1]:
+            self.mousePressEvent(event)  # a fast second click toggles again
+            return
+        super().mouseDoubleClickEvent(event)
+
+    def mouseMoveEvent(self, event):
+        code, tag = self.mark_under(event.position().toPoint())
+        now = (code, tag) if tag else None
+        if now != self.hover:
+            self.hover = now
+            self.viewport().update()
+            if now:
+                self.viewport().setCursor(Qt.CursorShape.PointingHandCursor)
+            else:
+                self.viewport().unsetCursor()
+        super().mouseMoveEvent(event)
+
+    def leaveEvent(self, event):
+        if self.hover:
+            self.hover = None
+            self.viewport().update()
+            self.viewport().unsetCursor()
+        super().leaveEvent(event)
+
+    def contextMenuEvent(self, event):
+        if event.reason() == event.Reason.Keyboard:  # the Menu key: the current row
+            idx = self.currentIndex()
+            if idx.isValid():
+                where = self.viewport().mapToGlobal(self.visualRect(idx).center())
+                self.menuRequested.emit(idx.data(Qt.ItemDataRole.UserRole), where)
+            return
+        idx = self.indexAt(event.pos())
+        if idx.isValid():
+            self.menuRequested.emit(idx.data(Qt.ItemDataRole.UserRole), event.globalPos())
+
+    def tip_for(self, code, tag):
+        on = self.delegate.marks.is_favorite(code) if tag == "star" else self.delegate.marks.has_tag(code, tag)
+        if tag == "star":
+            return "Favorite (click to remove)" if on else "Add to favorites"
+        service, where = tag.capitalize(), name_of(code)
+        if on:
+            return f"{service} works with {where} (click to turn off)"
+        return f"Mark: {service} works with {where}"
+
+    def viewportEvent(self, event):
+        if event.type() == QEvent.Type.ToolTip:
+            pos = event.pos()
+            code, tag = self.mark_under(pos)
+            text = self.tip_for(code, tag) if tag else ""
+            idx = self.indexAt(pos)
+            if not tag and idx.isValid():  # long rows are shortened: the tooltip has the whole text
+                full = idx.data(Qt.ItemDataRole.DisplayRole) or ""
+                room = self.delegate.text_room(self.visualRect(idx).width(), self.iconSize().width())
+                if QFontMetrics(self.font()).horizontalAdvance(full) > room:
+                    text = full
+            if text:
+                QToolTip.showText(event.globalPos(), text, self.viewport())
+            else:
+                QToolTip.hideText()
+            return True
+        return super().viewportEvent(event)
+
+
+class TabButton(QAbstractButton):
+    """A text tab: the open one is bold with an underline."""
+
+    def __init__(self, text):
+        super().__init__()
+        self.setText(text)
+        self.setCheckable(True)
+        self.setAutoExclusive(True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setAttribute(Qt.WidgetAttribute.WA_Hover)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+
+    def sizeHint(self):
+        bold = QFont(self.font())
+        bold.setBold(True)
+        return QSize(QFontMetrics(bold).horizontalAdvance(self.text()) + 24, QFontMetrics(bold).height() + 10)
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        pal = self.palette()
+        font = QFont(self.font())
+        font.setBold(self.isChecked())
+        p.setFont(font)
+        hot = self.isChecked() or self.underMouse() or self.hasFocus()
+        p.setPen(pal.color(QPalette.ColorRole.WindowText if hot else QPalette.ColorRole.PlaceholderText))
+        p.drawText(self.rect().adjusted(0, 0, 0, -3), Qt.AlignmentFlag.AlignCenter, self.text())
+        if self.isChecked():
+            p.fillRect(QRectF(8, self.height() - 3, self.width() - 16, 2), pal.color(QPalette.ColorRole.Highlight))
+        p.end()
+
+
+class ChipButton(QAbstractButton):
+    """A pill with a flag and the country code. Clicking it picks that country."""
+
+    def __init__(self, code, listed=True):
+        super().__init__()
+        self.code = code
+        self.setText(code.upper())
+        self.flag = flag_pixmap(code, 24, 18)  # None for a code without an embedded flag
+        name = name_of(code)
+        self.setAccessibleName(name)
+        self.setToolTip(name if listed else f"{name} (not in the current list)")
+        self.setEnabled(listed)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setAttribute(Qt.WidgetAttribute.WA_Hover)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setFixedHeight(28)
+
+    def label_font(self):
+        font = QFont(self.font())
+        font.setBold(True)
+        return font
+
+    def sizeHint(self):
+        text = QFontMetrics(self.label_font()).horizontalAdvance(self.text())
+        return QSize(10 + (30 if self.flag else 0) + text + 6, 28)
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pal = self.palette()
+        if not self.isEnabled():
+            p.setOpacity(0.45)
+        hot = self.isEnabled() and (self.underMouse() or self.hasFocus())
+        box = QRectF(self.rect()).adjusted(0.6, 0.6, -0.6, -0.6)
+        fill = QColor(pal.color(QPalette.ColorRole.Highlight)) if hot else QColor(pal.color(QPalette.ColorRole.Base))
+        if hot:
+            fill.setAlpha(80 if self.isDown() else 38)
+        p.setBrush(fill)
+        p.setPen(QPen(pal.color(QPalette.ColorRole.Highlight if hot else QPalette.ColorRole.Mid), 1.2))
+        p.drawRoundedRect(box, box.height() / 2, box.height() / 2)
+        x = 10
+        if self.flag:
+            p.drawPixmap(QPoint(x, (self.height() - 18) // 2), self.flag)
+            x += 30
+        p.setFont(self.label_font())
+        p.setPen(pal.color(QPalette.ColorRole.WindowText))
+        p.drawText(QRectF(x, 0, self.width() - x - 4, self.height()), Qt.AlignmentFlag.AlignVCenter, self.text())
+        p.end()
+
+
+class ChipStrip(QWidget):
+    """Two tabs, Favorites and Recent, over a row of up to five country chips."""
+
+    picked = pyqtSignal(str)
+    tabChanged = pyqtSignal(str)
+    HINTS = {"favorites": "No favorites yet. Click the star next to a country.",
+             "recent": "Nothing yet. Countries you connect to from here appear here."}
+
+    def __init__(self):
+        super().__init__()
+        self.buttons = []
+        box = QVBoxLayout(self)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(0)
+        head = QHBoxLayout()
+        head.setContentsMargins(0, 0, 0, 0)
+        head.setSpacing(0)
+        self.tabs = {"favorites": TabButton("Favorites"), "recent": TabButton("Recent")}
+        for key, tab in self.tabs.items():
+            head.addWidget(tab)
+            tab.toggled.connect(lambda on, k=key: on and self.tabChanged.emit(k))
+        self.tabs["favorites"].setChecked(True)
+        head.addStretch(1)
+        self.count = QLabel()
+        self.count.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        head.addWidget(self.count)
+        box.addLayout(head)
+        self.row = QHBoxLayout()
+        self.row.setContentsMargins(0, 2, 0, 2)
+        self.row.setSpacing(6)
+        self.hint = QLabel()
+        self.hint.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        self.hint.setMinimumHeight(28)
+        box.addLayout(self.row)
+
+    @property
+    def tab(self):
+        return "recent" if self.tabs["recent"].isChecked() else "favorites"
+
+    def show_codes(self, codes, listed, count=""):
+        while self.row.count():
+            widget = self.row.takeAt(0).widget()
+            if widget is self.hint:
+                widget.hide()
+            elif widget:
+                widget.setParent(None)
+                widget.deleteLater()
+        self.buttons = []
+        for code in codes:
+            chip = ChipButton(code, code in listed)
+            chip.clicked.connect(lambda _c=False, c=code: self.picked.emit(c))
+            self.row.addWidget(chip)
+            self.buttons.append(chip)
+        if not codes:
+            self.hint.setText(self.HINTS[self.tab])
+            self.row.addWidget(self.hint)
+            self.hint.show()
+        self.row.addStretch(1)
+        self.count.setText(count)
+
+
+class FavoritesFullOverlay(Overlay):
+    """Shown when a sixth favorite is added: click one of the five to swap it out."""
+
+    chosen = pyqtSignal(str, str)  # (favorite to remove, country to add)
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.new_code = None
+        self.chips = []
+        body = self.banner_layout(WarningBanner())
+        info = QHBoxLayout()
+        info.setSpacing(8)
+        self.info_sign = QLabel()
+        self.info_sign.setFixedSize(20, 20)
+        self.message = QLabel()
+        self.message.setWordWrap(True)
+        info.addWidget(self.info_sign, 0, Qt.AlignmentFlag.AlignTop)
+        info.addWidget(self.message, 1)
+        body.addLayout(info)
+        self.grid = QGridLayout()
+        self.grid.setHorizontalSpacing(6)
+        self.grid.setVerticalSpacing(6)
+        body.addSpacing(2)
+        body.addLayout(self.grid)
+        body.addSpacing(4)
+        self.add_buttons(body)  # only Close
+
+    def fill(self, new_code, favorites):
+        self.new_code = new_code
+        color = self.palette().color(QPalette.ColorRole.WindowText)
+        self.info_sign.setPixmap(info_icon(color).pixmap(20, 20))
+        self.message.setText(f"All {MARKS_MAX} favorite slots are full. To add {name_of(new_code)}, "
+                             f"first unselect one of these:")
+        for chip in self.chips:
+            chip.setParent(None)
+            chip.deleteLater()
+        self.chips = []
+        for i, code in enumerate(favorites[:MARKS_MAX]):
+            chip = ChipButton(code)
+            chip.setToolTip(f"Replace {name_of(code)} with {name_of(new_code)}")
+            chip.clicked.connect(lambda _c=False, c=code: self.swap(c))
+            self.grid.addWidget(chip, i // 3, i % 3, Qt.AlignmentFlag.AlignCenter)
+            self.chips.append(chip)
+        self.stops = [*self.chips, self.btn_close]
+
+    def open_for(self, new_code, favorites):
+        self.fill(new_code, favorites)
+        self.open()
+
+    def swap(self, old):
+        new = self.new_code
+        self.dismiss()
+        self.chosen.emit(old, new)
+
+
 class Window(QWidget):
     def __init__(self, appearance=None):
         super().__init__()
@@ -1053,6 +1690,8 @@ class Window(QWidget):
         self.resize(460, 700)
 
         self.codes = load_codes()
+        self.marks = Marks(USER_DIR / "marks.json")
+        self.recent = parse_recent(self.appearance.settings.value("recent", ""))
         self.icons = {}
         self.active, self.enabled = set(), set()
         self.proc = None
@@ -1089,7 +1728,14 @@ class Window(QWidget):
         top.addWidget(self.theme_btn)
         root.addLayout(top)
 
-        self.listw = QListWidget()
+        self.chips = ChipStrip()
+        self.chips.picked.connect(self.pick_from_chip)
+        self.chips.tabChanged.connect(lambda _tab: self.refresh_chips())
+        root.addWidget(self.chips)
+
+        self.listw = CountryList(self.marks)
+        self.listw.markClicked.connect(self.toggle_mark)
+        self.listw.menuRequested.connect(self.show_mark_menu)
         self.listw.setIconSize(QSize(36, 28))
         self.listw.setUniformItemSizes(True)
         self.listw.currentItemChanged.connect(self.update_buttons)
@@ -1177,11 +1823,18 @@ class Window(QWidget):
         self.about = AboutOverlay(self, self.open_url)
         self.info_btn.clicked.connect(self.about.open)
         self.updates = UpdateOverlay(self, self.open_url)
-        # never let the window get so short that the About panel is cut off
+        self.favfull = FavoritesFullOverlay(self)
+        self.favfull.chosen.connect(self.swap_favorite)
+        self.favfull.fill("xx", ["aa", "bb", "cc", "dd", "ee"])  # sample, to size the panel
+        # never let the window get so short that the About or favorites panel is cut off
         self.setMinimumHeight(max(self.minimumSizeHint().height(),
-                                  self.about.card.heightForWidth(self.about.card.width()) + 12))
+                                  self.about.card.heightForWidth(self.about.card.width()) + 12,
+                                  self.favfull.card.heightForWidth(self.favfull.card.width()) + 12))
 
         self.fill_list()
+        self.refresh_chips()
+        if self.marks.problem:
+            self.log("✗ " + self.marks.problem)
         self.refresh_state(force=True, select=True)
         self.update_buttons()
         self.update_theme_button()
@@ -1268,13 +1921,87 @@ class Window(QWidget):
         if keep:
             self.select_code(keep)
 
-    def select_code(self, code):
+    def select_code(self, code, center=False):
+        hint = QListWidget.ScrollHint.PositionAtCenter if center else QListWidget.ScrollHint.EnsureVisible
         for i in range(self.listw.count()):
             it = self.listw.item(i)
             if it.data(Qt.ItemDataRole.UserRole) == code:
                 self.listw.setCurrentItem(it)
-                self.listw.scrollToItem(it)
+                self.listw.scrollToItem(it, hint)
                 return
+
+    # ---- favorites, service marks, recent ----------------------------------------
+    def toggle_mark(self, code, mark):
+        """Flip one mark of a country: 'discord', 'reddit' or 'star' (favorite)."""
+        if mark == "star":
+            if self.marks.is_favorite(code):
+                self.marks.remove_favorite(code)
+            elif self.marks.full():
+                self.favfull.open_for(code, self.marks.favorites)  # swap one out instead
+                return
+            else:
+                self.marks.add_favorite(code)
+        else:
+            self.marks.toggle_tag(code, mark)
+        self.marks_changed()
+
+    def swap_favorite(self, old, new):
+        self.marks.replace_favorite(old, new)
+        self.marks_changed()
+
+    def marks_changed(self):
+        if self.marks.error:
+            self.log(f"✗ Could not save favorites and marks: {self.marks.error}")
+        self.listw.viewport().update()
+        self.refresh_chips()
+
+    def build_mark_menu(self, code):
+        menu = QMenu(self)
+        head = menu.addAction(self.icon_for(code), name_of(code))
+        head.setEnabled(False)
+        menu.addSeparator()
+        dark = self.palette().color(QPalette.ColorRole.Base).lightness() < 128
+        for tag, text in (("discord", "Discord works here"), ("reddit", "Reddit works here"),
+                          ("star", "Favorite")):
+            on = self.marks.is_favorite(code) if tag == "star" else self.marks.has_tag(code, tag)
+            act = menu.addAction(mark_icon(tag, True, dark), text)
+            act.setCheckable(True)
+            act.setChecked(on)
+            act.setData(tag)
+            act.triggered.connect(lambda _checked=False, c=code, t=tag: self.toggle_mark(c, t))
+        return menu
+
+    def popup_menu(self, menu, pos):
+        menu.exec(pos)
+
+    def show_mark_menu(self, code, pos):
+        self.popup_menu(self.build_mark_menu(code), pos)
+
+    def refresh_chips(self):
+        if self.chips.tab == "favorites":
+            codes = self.marks.favorites[:MARKS_MAX]
+            count = f"{len(self.marks.favorites)}/{MARKS_MAX}" if codes else ""
+        else:
+            codes, count = self.recent, ""
+        self.chips.show_codes(codes, set(self.codes), count)
+
+    def pick_from_chip(self, code):
+        """A chip was clicked: select that country, centred. Start still does the connecting."""
+        for i in range(self.listw.count()):
+            it = self.listw.item(i)
+            if it.data(Qt.ItemDataRole.UserRole) == code:
+                if it.isHidden():
+                    self.search.clear()  # the search was hiding it
+                self.select_code(code, center=True)
+                return
+
+    def record_recent(self, code):
+        if not code:
+            return
+        self.recent = ([code] + [c for c in self.recent if c != code])[:RECENT_MAX]
+        self.appearance.settings.setValue("recent", " ".join(self.recent))
+        self.appearance.settings.sync()
+        self.refresh_chips()
 
     def paint_items(self):
         for i in range(self.listw.count()):
@@ -1423,6 +2150,7 @@ class Window(QWidget):
             self.log(out)
         if code == 0:
             self.log("✓ Done")
+            self.record_recent(code_of_unit(start_unit))
         elif code in (126, 127):
             self.log("✗ Authentication was cancelled or failed")
         else:
@@ -1476,6 +2204,7 @@ class Window(QWidget):
             pass
         self.codes = codes
         self.fill_list()
+        self.refresh_chips()
         self.log(f"✓ List updated: {len(codes)} locations (cache: {CACHE_FILE})")
 
 

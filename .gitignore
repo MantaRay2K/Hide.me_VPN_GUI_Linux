@@ -8,3 +8,7 @@ flatpak/
 # your own settings, written by the app
 data_hm_vpn/settings.ini
 data_hm_vpn/locations.json
+
+# favorites and service marks (made by the app, personal)
+data_hm_vpn/marks.json
+data_hm_vpn/marks.json.*
