@@ -11,7 +11,7 @@ case "$1" in
     if [ -e "$FAKE_ROOT/fail_notfound" ]; then echo "Failed to start $2: Unit $2 not found." >&2; exit 5; fi
     if [ -e "$FAKE_ROOT/fail_start" ]; then echo "Job for $2 failed because the control process exited with error code." >&2; exit 1; fi
     touch "$S/$2"; exit 0;;
-  stop)    rm -f "$S/$2"; exit 0;;
+  stop)    shift; for u in "$@"; do rm -f "$S/$u"; done; exit 0;;
   enable)  mkdir -p "$W"; ln -sf /opt/hide.me/hide.me@.service "$W/$2"; echo "Created symlink $W/$2"; exit 0;;
   disable) shift; for u in "$@"; do rm -f "$W/$u"; echo "Removed $W/$u"; done; exit 0;;
 esac

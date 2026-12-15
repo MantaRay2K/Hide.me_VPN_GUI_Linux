@@ -33,11 +33,16 @@ check("Enable Hungary (one-at-a-time) disables Greece", w.enabled == {"hu"}, w.e
 pick("hu"); t.click(app, w, w.btn_disable)
 check("Disable Hungary -> nothing at boot", w.enabled == set(), w.enabled)
 
-w.single.setChecked(False)
-pick("us"); t.click(app, w, w.btn_start)
-check("one-at-a-time off: Greece and US both active", w.active == {"gr", "us"}, w.active)
-pick("us"); t.click(app, w, w.btn_stop)
-check("Stop US leaves Greece running", w.active == {"gr"}, w.active)
+check("one-at-a-time is a note, not a tick box",
+      isinstance(w.single_note, gui.QLabel) and not hasattr(w, "single"))
+pick("us"); t.click(app, w, w.btn_stop)  # Greece is running, US is selected
+check("Stop disconnects whatever is connected", w.active == set(), w.active)
+check("Stop is greyed out when nothing is connected", not w.btn_stop.isEnabled())
+t.set_active("de", "fr"); w.refresh_state(force=True)
+w.listw.setCurrentItem(None)
+check("Stop works with no location selected", w.btn_stop.isEnabled() and not w.btn_start.isEnabled())
+t.click(app, w, w.btn_stop)
+check("Stop disconnects every running location", w.active == set(), w.active)
 
 w.search.setText("kor")
 check("search 'kor' -> South Korea only", visible() == ["South Korea   (kr)"], visible())
@@ -52,4 +57,13 @@ w.refresh_state(force=True)
 check("status picks up changes made outside the app", w.active == {"fr"} and w.enabled == {"fr"})
 check("list item is tagged", "connected, starts at boot" in next(
     w.listw.item(i).text() for i in range(w.listw.count()) if w.listw.item(i).data(gui.Qt.ItemDataRole.UserRole) == "fr"))
+
+# at start the connected country is in view, not half hidden at the bottom of the list
+for code in ("al", "pl", "us"):
+    t.reset_fake_state(); t.set_active(code)
+    w2 = gui.Window(); w2.show(); t.pump(app)
+    row, view = w2.listw.visualItemRect(w2.listw.currentItem()), w2.listw.viewport().rect()
+    check(f"{code}: connected country is fully visible at start",
+          row.top() >= view.top() and row.bottom() <= view.bottom(), (row, view))
+    w2.close()
 t.finish()

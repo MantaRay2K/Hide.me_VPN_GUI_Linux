@@ -48,4 +48,9 @@ w.do_stop()
 check("a second command is ignored while busy", log().count("$ ") == before)
 check("it finishes", t.wait_idle(app, w) and w.active == {"pl"})
 check("buttons are enabled again", w.btn_start.isEnabled() and w.btn_stop.isEnabled())
+
+# 5. Stop with a dismissed password dialog leaves the connection alone
+t.flag("cancel_pkexec"); w.btn_stop.click(); t.wait_idle(app, w)
+check("cancelled Stop keeps the connection", w.active == {"pl"} and w.btn_stop.isEnabled(), w.active)
+t.flag("cancel_pkexec", False)
 t.finish()

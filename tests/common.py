@@ -27,6 +27,7 @@ def load_gui(flatpak=False):
     gui.UNIT_DIR = UNITS
     gui.USER_DIR = _USER_DIR  # never read or write the real settings
     gui.CACHE_FILE = _USER_DIR / "locations.json"
+    gui.LATEST_URL = (_USER_DIR / "no-network").as_uri()  # tests never ask the real GitHub
     if flatpak:  # behave as if running inside a Flatpak sandbox
         gui.IN_FLATPAK = True
         gui.HOST = ["flatpak-spawn", "--host"]

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2 (2026-12-15)
+
+- Click the version number to see if you're up to date, with buttons to the Releases and GitHub pages
+- New About window, opened by the ⓘ button next to the appearance button
+- "Stop" disconnects whatever is connected without selecting it, and is greyed out when nothing is
+- "Only one location at a time" is now always on (no tick box), because the hide.me client doesn't run a second tunnel properly
+- At start, the connected country is shown in the middle of the list
+
 ## 1.1 (2026-12-13)
 
 - Splash screen with an animated loading bar and fade-out, with a tick box to turn it off

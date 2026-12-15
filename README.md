@@ -7,7 +7,7 @@
 **A small, unofficial Qt app for the hide.me Linux CLI client.**
 Pick a country, click **Start**. No terminal, no `sudo`.
 
-**Version 1.1** · Built by **MantaRay2K** with Claude AI assist
+**Version 1.2** · Built by **MantaRay2K** with Claude AI assist
 
 <img src="screenshot.png" width="320" alt="hide.me VPN GUI, light theme">
 &nbsp;&nbsp;
@@ -26,16 +26,18 @@ This app puts those same commands behind a country list and four buttons.
 ## Features
 
 - 🌍 **57 countries with flag icons** (images are built in, so they show on any system), sorted by name, with instant search
-- ▶️ **Start / Stop / Enable at boot / Disable at boot**, each one runs the matching `systemctl` command on `hide.me@<code>`
+- ▶️ **Start / Stop / Enable at boot / Disable at boot**, each one runs the matching `systemctl` command on `hide.me@<code>`. Stop disconnects whatever is connected, no need to select it
 - 🔒 **Live status**: a green closed lock and the country's flag when connected, a red open lock when not. A second line shows what *starts at boot* (green dot) or **Disabled** (red ring)
 - 🔑 **Graphical password prompt** through polkit (`pkexec`), so you never need a terminal
 - 🌗 **Light / Dark / System** appearance, picked with the button next to the search box (your choice is remembered; *System* follows your desktop)
-- 🔁 **One location at a time** (optional): starting a new country stops the old one, so two tunnels never fight
+- 🔁 **One location at a time**: starting a new country stops the old one, because the hide.me client doesn't run a second tunnel properly
 - 🔄 **Update list from hide.me** to refresh the locations online
 - 🪵 **Built-in log** that shows the service's last lines when something fails
 - 🖼️ **Splash screen** with an animated loading bar and fade-out (can be switched off)
 - 💼 **Portable**: your settings are saved in the app's own `data_hm_vpn` folder
-- 🔗 **Footer links** to the releases, the project page and the license
+- ⬆️ **Update check**: click the version number to see if a newer release is out (GitHub is only contacted when you do)
+- ℹ️ **About window**: the ⓘ button next to the search box
+- 🔗 **Footer links** to the project page and the license
 - 📦 **AppImage** with Python and Qt bundled, nothing else to install
 
 ## Requirements
@@ -51,9 +53,9 @@ This app puts those same commands behind a country list and four buttons.
 Download the latest `hideme-vpn-gui-<version>-x86_64.AppImage` from the [Releases page](../../releases/latest), then:
 
 ```bash
-chmod +x hideme-vpn-gui-1.1-x86_64.AppImage
-./hideme-vpn-gui-1.1-x86_64.AppImage              # run it
-./hideme-vpn-gui-1.1-x86_64.AppImage --install    # optional: add it to your app menu
+chmod +x hideme-vpn-gui-1.2-x86_64.AppImage
+./hideme-vpn-gui-1.2-x86_64.AppImage              # run it
+./hideme-vpn-gui-1.2-x86_64.AppImage --install    # optional: add it to your app menu
 ```
 
 > Needs glibc 2.34 or newer (any mainstream distro from 2022 on).
@@ -77,7 +79,7 @@ Remove it again with `--uninstall` (this also deletes the installed copy's setti
 
 ### Settings
 
-Theme, tick boxes and the updated location list are saved in `data_hm_vpn/`, next to the app, so
+Theme, the splash screen tick box and the updated location list are saved in `data_hm_vpn/`, next to the app, so
 they travel with it. For the AppImage that folder is created next to the `.AppImage` file.
 If it can't be written to, `~/.config/hideme-vpn-gui/` is used.
 
@@ -101,9 +103,9 @@ See [`tests/README.md`](tests/README.md) for what is covered.
 
 | Button | Runs (as root, via polkit) |
 |---|---|
-| **Start** | `systemctl start hide.me@<code>` |
-| **Stop** | `systemctl stop hide.me@<code>` |
-| **Enable at boot** | `systemctl enable hide.me@<code>` |
+| **Start** | `systemctl start hide.me@<code>`, after stopping any other location |
+| **Stop** | `systemctl stop` for whatever is connected (no need to select it) |
+| **Enable at boot** | `systemctl enable hide.me@<code>`, after disabling any other location |
 | **Disable at boot** | `systemctl disable` for whatever starts at boot (no need to select it) |
 
 The tooltip on each button shows the exact command. Status is read without
@@ -120,14 +122,15 @@ from a terminal show up too.
 
 ## Versions
 
-See [`CHANGELOG.md`](CHANGELOG.md). **1.1** is the current release.
+See [`CHANGELOG.md`](CHANGELOG.md). **1.2** is the current release.
 
 ## Roadmap
 
+- [ ] **1.3**: themed password panel, favorite and recently used locations
+- [ ] Later 1.x: sound effects, multiple languages
 - [ ] **2.0**: animated globe map that shows the exit location, plus some extra features
 - [ ] Optional theme inspired by the hide.me desktop app
 - [ ] System tray / Plasma widget
-- [ ] Favorite locations
 
 ## Credits
 

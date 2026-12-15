@@ -25,17 +25,19 @@ import shutil
 import subprocess
 import sys
 import threading
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
-__version__ = "1.1"
+__version__ = "1.2"
 APP_ID = "hideme-vpn-gui"
 APP_TITLE = "hide.me VPN GUI"
 CREDIT = "Built by MantaRay2K with Claude AI assist"
 LICENSE_NAME = "GPL-3.0"
 AUTHOR = "MantaRay2K"                           # linked to the repository in the footer
 REPO_URL = "https://github.com/MantaRay2K/Hide.me_VPN_GUI_Linux"
-RELEASES_URL = REPO_URL + "/releases"           # opened by the version in the footer
+RELEASES_URL = REPO_URL + "/releases"           # "Go to Releases" in the update window
+LATEST_URL = RELEASES_URL + "/latest"           # redirects to the newest release (no API limit)
 LICENSE_URL = REPO_URL + "/blob/main/LICENSE"   # opened by the license in the footer
 UNIT_DIR = Path("/etc/systemd/system")
 SCRIPT_DIR = Path(__file__).resolve().parent     # resolve: --install links to us
@@ -223,10 +225,10 @@ if __name__ == "__main__" and len(sys.argv) > 1:
 try:
     from PyQt6.QtCore import (QUrl, 
         QEvent, QObject, QPoint, QPointF, QProcess, QProcessEnvironment, QRectF,
-        QElapsedTimer, QSettings, QSize, Qt, QTimer, pyqtSignal,
+        QElapsedTimer, QRect, QSettings, QSize, Qt, QTimer, pyqtSignal,
     )
     from PyQt6.QtGui import (QDesktopServices, 
-        QAction, QActionGroup, QBrush, QColor, QGuiApplication, QIcon, QPainter,
+        QAction, QActionGroup, QBrush, QColor, QFont, QGuiApplication, QIcon, QLinearGradient, QPainter,
         QPainterPath, QPalette, QPen, QPixmap,
     )
     from PyQt6.QtWidgets import (
@@ -466,6 +468,26 @@ def dark_palette():
     }, "#7a7d83")
 
 
+def info_icon(color):
+    """A circled "i" in `color`, drawn to match the appearance icons."""
+    size, dpr = 20, 2
+    pm = QPixmap(size * dpr, size * dpr)
+    pm.setDevicePixelRatio(dpr)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pm)
+    p.setRenderHints(QPainter.RenderHint.Antialiasing)
+    pen = QPen(color, 1.6)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    p.setPen(pen)
+    p.drawEllipse(QPointF(10, 10), 7.2, 7.2)
+    pen.setWidthF(2.0)
+    p.setPen(pen)
+    p.drawPoint(QPointF(10, 6.6))
+    p.drawLine(QPointF(10, 9.6), QPointF(10, 13.6))
+    p.end()
+    return QIcon(pm)
+
+
 def appearance_icon(mode, color):
     """Sun (light), crescent moon (dark) or half-filled circle (system), in `color`."""
     size, dpr = 20, 2
@@ -556,6 +578,34 @@ class Fetcher(QObject):
                 self.done.emit(codes, "" if codes else "no locations found in the response")
             except Exception as e:  # network, JSON, ...
                 self.done.emit([], str(e))
+
+        threading.Thread(target=work, daemon=True).start()
+
+
+def version_tuple(text):
+    """'v1.10' -> (1, 10); () if there is no number in it."""
+    m = re.search(r"\d+(?:\.\d+)*", text or "")
+    return tuple(int(n) for n in m.group(0).split(".")) if m else ()
+
+
+class ReleaseCheck(QObject):
+    """Find the newest release on GitHub. Runs only when the update window is opened."""
+
+    done = pyqtSignal(str, str)  # tag of the latest release, error message
+
+    def start(self):
+        def work():
+            try:
+                req = urllib.request.Request(LATEST_URL, headers={"User-Agent": APP_ID}, method="HEAD")
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    _, found, tag = r.geturl().partition("/releases/tag/")
+                tag = urllib.parse.unquote(tag)
+                if found and version_tuple(tag):
+                    self.done.emit(tag, "")
+                else:
+                    self.done.emit("", "no release found")
+            except Exception as e:  # network, certificate, ...
+                self.done.emit("", str(e))
 
         threading.Thread(target=work, daemon=True).start()
 
@@ -685,6 +735,314 @@ class LinkLabel(QLabel):
             super().keyPressEvent(event)
 
 
+class Overlay(QWidget):
+    """A small panel over the middle of the main window.
+
+    It is drawn inside the window rather than being a window of its own, so it is
+    always centred (Wayland does not let an app place its windows). A click outside
+    the panel, Esc, or switching to another app closes it.
+    """
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.before = None  # what had the keyboard before we opened
+        self.stops = []     # what Tab moves between
+        self.card = QWidget(self)
+        self.card.setFixedWidth(330)
+        centre = QGridLayout(self)
+        centre.addWidget(self.card, 0, 0, Qt.AlignmentFlag.AlignCenter)
+        parent.installEventFilter(self)  # follow its size and focus
+        self.hide()
+
+    def banner_layout(self):
+        """Put the banner at the top of the panel; return the layout to fill below it."""
+        box = QVBoxLayout(self.card)
+        box.setContentsMargins(0, 0, 0, 16)
+        box.setSpacing(0)
+        box.addWidget(Banner())
+        body = QVBoxLayout()
+        body.setContentsMargins(20, 14, 20, 0)
+        body.setSpacing(8)
+        box.addLayout(body)
+        return body
+
+    def add_buttons(self, body, *actions):
+        """Two (text, action) buttons side by side, and Close centred below them."""
+        row = QHBoxLayout()
+        buttons = []
+        for text, action in actions:
+            b = QPushButton(text)
+            b.clicked.connect(action)
+            row.addWidget(b, 1)
+            buttons.append(b)
+        body.addLayout(row)
+        self.btn_close = QPushButton("Close")
+        self.btn_close.clicked.connect(self.dismiss)
+        self.btn_close.setMinimumWidth(130)
+        body.addWidget(self.btn_close, 0, Qt.AlignmentFlag.AlignHCenter)
+        self.stops = [*buttons, self.btn_close]
+        for b in self.stops:
+            b.setMinimumHeight(32)
+            b.setAutoDefault(True)  # Enter presses it
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+        return buttons
+
+    def open(self):
+        self.before = QApplication.focusWidget()
+        self.setGeometry(self.parentWidget().rect())
+        self.raise_()
+        self.show()
+        self.setFocus()
+
+    def dismiss(self):
+        self.hide()
+        if self.before:
+            self.before.setFocus()
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Type.Resize:
+            self.setGeometry(obj.rect())
+        elif event.type() == QEvent.Type.WindowDeactivate and self.isVisible():
+            self.dismiss()
+        return False
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHints(QPainter.RenderHint.Antialiasing)
+        p.fillRect(self.rect(), QColor(0, 0, 0, 140))  # dim the app behind
+        p.setPen(QPen(self.palette().color(QPalette.ColorRole.Mid), 1))
+        p.setBrush(self.palette().color(QPalette.ColorRole.Window))
+        p.drawRoundedRect(QRectF(self.card.geometry()), 10, 10)
+        p.end()
+
+    def mousePressEvent(self, event):
+        event.accept()  # never let a click reach the buttons underneath
+        if not self.card.geometry().contains(event.position().toPoint()):
+            self.dismiss()
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key.Key_Escape:
+            self.dismiss()
+
+    def focusNextPrevChild(self, forward):  # Tab stays inside the panel
+        step = 1 if forward else -1
+        current = QApplication.focusWidget()
+        i = self.stops.index(current) if current in self.stops else (-1 if forward else 0)
+        self.stops[(i + step) % len(self.stops)].setFocus(Qt.FocusReason.TabFocusReason)
+        return True
+
+
+class AboutOverlay(Overlay):
+    """What this program is, who made it, and its license."""
+
+    def __init__(self, parent, on_open):
+        super().__init__(parent)
+        body = self.banner_layout()
+        summary = QLabel(
+            "An unofficial desktop app for the hide.me VPN command-line client on Linux. "
+            "Connect and disconnect, choose a location to start at boot, "
+            "and see your connection status at a glance.")
+        note = QLabel("Not affiliated with hide.me.")
+        note.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        for lab in (summary, note, QLabel(CREDIT)):
+            lab.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            lab.setWordWrap(True)
+            body.addWidget(lab)
+        body.addSpacing(4)
+        self.btn_github, self.btn_license = self.add_buttons(
+            body,
+            ("Go to GitHub", lambda: on_open(REPO_URL)),
+            (f"License: {LICENSE_NAME}", lambda: on_open(LICENSE_URL)))
+
+
+class Banner(QWidget):
+    """Top of the About and update panels: the icon and neon lettering on the icon's dark blue."""
+
+    CYAN, MAGENTA = QColor("#35e0ff"), QColor("#ff5ad9")
+
+    def __init__(self):
+        super().__init__()
+        self.setFixedHeight(198)
+        self.setAccessibleName(f"{APP_TITLE}, version {__version__}")
+
+    def paintEvent(self, event):
+        w, h = self.width(), self.height()
+        p = QPainter(self)
+        p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
+        shape = QPainterPath()
+        shape.addRoundedRect(QRectF(0, 0, w, h + 10), 10, 10)  # round top corners only
+        p.setClipPath(shape)
+        sea = QLinearGradient(0, 0, 0, h)
+        sea.setColorAt(0, QColor("#0d2740"))
+        sea.setColorAt(1, QColor("#050f1c"))
+        p.fillRect(self.rect(), sea)
+
+        # circuit traces down both sides, and a few bubbles, like the icon
+        trace = QColor(self.CYAN)
+        trace.setAlpha(55)
+        p.setPen(QPen(trace, 1.2))
+        for points in (((0, 26), (34, 26), (52, 44), (84, 44)), ((0, 66), (24, 66), (40, 82), (40, 112)),
+                       ((0, 128), (58, 128), (70, 116))):
+            for mirror in (False, True):
+                line = [QPointF(w - x if mirror else x, y) for x, y in points]
+                for a, b in zip(line, line[1:]):
+                    p.drawLine(a, b)
+                p.drawEllipse(line[-1], 2, 2)
+        trace.setAlpha(110)
+        p.setPen(QPen(trace, 1))
+        for x, y, r in ((0.17, 96, 5), (0.22, 82, 2.5), (0.82, 90, 4), (0.86, 70, 2), (0.78, 106, 2)):
+            p.drawEllipse(QPointF(w * x, y), r, r)
+
+        app_icon().paint(p, QRect((w - 92) // 2, 10, 92, 92))
+
+        chrome = QLinearGradient(0, 110, 0, 130)
+        chrome.setColorAt(0, QColor("#ffffff"))
+        chrome.setColorAt(1, QColor("#93acc2"))
+        p.fillPath(self.lettering(APP_TITLE, 19, 127), chrome)
+
+        number = self.lettering(f"v{__version__}", 46, 179, italic=True)
+        box = number.boundingRect()
+        neon = QLinearGradient(box.left(), 0, box.right(), 0)
+        neon.setColorAt(0, self.CYAN)
+        neon.setColorAt(1, self.MAGENTA)
+        for width, alpha in ((12, 25), (7, 45), (3, 80)):  # soft glow
+            glow = QColor("#7a9cff")
+            glow.setAlpha(alpha)
+            p.strokePath(number, QPen(glow, width, Qt.PenStyle.SolidLine,
+                                      Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        p.fillPath(number, neon)
+
+        edge = QLinearGradient(0, 0, w, 0)
+        edge.setColorAt(0, self.CYAN)
+        edge.setColorAt(1, self.MAGENTA)
+        p.fillRect(QRectF(0, h - 2, w, 2), edge)
+        p.end()
+
+    def lettering(self, text, pixels, baseline, italic=False):
+        """`text` as a shape, centred across the banner, so it can take a gradient."""
+        font = QFont(self.font())
+        font.setPixelSize(pixels)
+        font.setBold(True)
+        font.setItalic(italic)
+        path = QPainterPath()
+        path.addText(0, baseline, font, text)
+        path.translate((self.width() - path.boundingRect().width()) / 2 - path.boundingRect().left(), 0)
+        return path
+
+
+class StatusPill(QWidget):
+    """A coloured capsule with a drawn symbol: checking, current, update, newer or error."""
+
+    COLORS = {  # (on a light theme, on a dark theme)
+        "checking": ("#6b6f76", "#a0a4ab"), "current": ("#23803e", "#4cc37a"),
+        "update": ("#a35f00", "#ffb547"), "newer": ("#1668b3", "#5cc4ff"),
+        "error": ("#c22f2f", "#ff6b6b"),
+    }
+
+    def __init__(self):
+        super().__init__()
+        self.setFixedHeight(36)
+        self.kind, self.text = "checking", ""
+
+    def show_state(self, kind, text):
+        self.kind, self.text = kind, text
+        self.setAccessibleName(text)
+        self.update()
+
+    def paintEvent(self, event):
+        dark = self.palette().color(QPalette.ColorRole.Window).lightness() < 128
+        color = QColor(self.COLORS[self.kind][dark])
+        p = QPainter(self)
+        p.setRenderHints(QPainter.RenderHint.Antialiasing)
+        font = QFont(self.font())
+        font.setBold(True)
+        p.setFont(font)
+        width = min(self.width(), p.fontMetrics().horizontalAdvance(self.text) + 60)
+        pill = QRectF((self.width() - width) / 2, 1, width, self.height() - 2)
+        fill = QColor(color)
+        fill.setAlpha(32)
+        p.setPen(QPen(color, 1.2))
+        p.setBrush(fill)
+        p.drawRoundedRect(pill, pill.height() / 2, pill.height() / 2)
+
+        c = QPointF(pill.left() + 21, pill.center().y())
+        p.setBrush(color)
+        p.setPen(Qt.PenStyle.NoPen)
+        if self.kind == "checking":
+            for dx in (-6, 0, 6):
+                p.drawEllipse(c + QPointF(dx, 0), 2, 2)
+        else:
+            p.drawEllipse(c, 9, 9)
+            ink = QPen(self.palette().color(QPalette.ColorRole.Window), 2.2)
+            ink.setCapStyle(Qt.PenCapStyle.RoundCap)
+            p.setPen(ink)
+            strokes = {
+                "current": [(-4, 0, -1, 3), (-1, 3, 4, -3)],                # tick
+                "newer": [(-4, 0, -1, 3), (-1, 3, 4, -3)],
+                "update": [(0, 4, 0, -4), (0, -4, -3.5, -0.5), (0, -4, 3.5, -0.5)],  # up arrow
+                "error": [(0, -4, 0, 1), (0, 4.4, 0, 4.4)],                 # exclamation mark
+            }[self.kind]
+            for x1, y1, x2, y2 in strokes:
+                p.drawLine(c + QPointF(x1, y1), c + QPointF(x2, y2))
+        p.setPen(color)
+        p.drawText(pill.adjusted(38, 0, -12, 0), Qt.AlignmentFlag.AlignCenter, self.text)
+        p.end()
+
+
+class UpdateOverlay(Overlay):
+    """Opened by the version number: is there a newer release?"""
+
+    def __init__(self, parent, on_open):
+        super().__init__(parent)
+        self.checking = False
+        self.checker = ReleaseCheck()
+        self.checker.done.connect(self.show_result)
+
+        body = self.banner_layout()
+
+        self.pill = StatusPill()
+        self.detail = QLabel()
+        self.detail.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.detail.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        body.addWidget(self.pill)
+        body.addWidget(self.detail)
+        body.addSpacing(4)
+
+        self.btn_releases, self.btn_github = self.add_buttons(
+            body,
+            ("Go to Releases", lambda: on_open(RELEASES_URL)),
+            ("Go to GitHub", lambda: on_open(REPO_URL)))
+
+    def open(self):
+        super().open()
+        if not self.checking:  # ask again each time the window is opened
+            self.checking = True
+            self.pill.show_state("checking", "Checking for updates…")
+            self.detail.setText("Asking GitHub for the latest release")
+            self.detail.setToolTip("")
+            self.checker.start()
+
+    def show_result(self, tag, error):
+        self.checking = False
+        if error:
+            self.pill.show_state("error", "Couldn’t check for updates")
+            self.detail.setText("Check your connection, then try again.")
+            self.detail.setToolTip(error)
+            return
+        latest, mine = version_tuple(tag), version_tuple(__version__)
+        number = ".".join(map(str, latest))
+        if latest > mine:
+            self.pill.show_state("update", f"Update available: v{number}")
+            self.detail.setText(f"You have v{__version__}. Get v{number} from Releases.")
+        elif latest < mine:
+            self.pill.show_state("newer", "Newer than the latest release")
+            self.detail.setText(f"Latest release: v{number}")
+        else:
+            self.pill.show_state("current", "You’re up to date")
+            self.detail.setText(f"Latest release: v{number}")
+
+
 class Window(QWidget):
     def __init__(self, appearance=None):
         super().__init__()
@@ -699,6 +1057,7 @@ class Window(QWidget):
         self.active, self.enabled = set(), set()
         self.proc = None
         self.busy = False
+        self.shown = False
         self.fetcher = Fetcher()
         self.fetcher.done.connect(self.on_list_fetched)
 
@@ -716,9 +1075,17 @@ class Window(QWidget):
         self.theme_btn.setAccessibleName("Appearance")
         self.theme_btn.clicked.connect(self.show_appearance_menu)
 
+        self.info_btn = QToolButton()
+        self.info_btn.setIconSize(self.theme_btn.iconSize())
+        self.info_btn.setFixedSize(self.theme_btn.size())
+        self.info_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.info_btn.setAccessibleName("About")
+        self.info_btn.setToolTip(f"About {APP_TITLE}")
+
         top = QHBoxLayout()
         top.setSpacing(6)
         top.addWidget(self.search, 1)
+        top.addWidget(self.info_btn)
         top.addWidget(self.theme_btn)
         root.addLayout(top)
 
@@ -748,14 +1115,13 @@ class Window(QWidget):
         self.btn_enable.clicked.connect(self.do_enable)
         self.btn_disable.clicked.connect(self.do_disable)
 
-        self.single = QCheckBox("Only one location at a time")
-        self.single.setChecked(self.appearance.settings.value("single", True, type=bool))
-        self.single.toggled.connect(lambda on: self.appearance.settings.setValue("single", on))
-        self.single.setToolTip(
+        # Information, not a setting: the hide.me client can't run a second tunnel properly.
+        self.single_note = QLabel("Only one location at a time")
+        self.single_note.setToolTip(
             "Start: stops any other running hide.me location first.\n"
             "Enable: disables any other location that starts at boot."
         )
-        grid.addWidget(self.single, 2, 0)
+        grid.addWidget(self.single_note, 2, 0)
 
         self.splash_box = QCheckBox("Show splash screen at start")
         self.splash_box.setChecked(splash_wanted())
@@ -781,7 +1147,7 @@ class Window(QWidget):
         small = self.font()
         if small.pointSizeF() > 0:
             small.setPointSizeF(max(7.0, small.pointSizeF() - 1.5))
-        left = LinkLabel(f"v{__version__}", RELEASES_URL, self.open_url)
+        left = LinkLabel(f"v{__version__}", "", lambda _url: self.updates.open())
         right = LinkLabel(LICENSE_NAME, LICENSE_URL, self.open_url)
         before, _, after = CREDIT.partition(AUTHOR)
         by, assist = QLabel(before.strip()), QLabel(after.strip())
@@ -796,6 +1162,7 @@ class Window(QWidget):
             else:
                 lab.setForegroundRole(QPalette.ColorRole.PlaceholderText)
                 lab.setToolTip(f"{APP_TITLE} v{__version__}: unofficial, not affiliated with hide.me")
+        left.setToolTip("Check for updates")
         mid = QHBoxLayout()
         mid.setSpacing(by.fontMetrics().horizontalAdvance(" "))
         mid.addStretch(1)
@@ -806,6 +1173,13 @@ class Window(QWidget):
         foot.addLayout(mid, 3)
         foot.addWidget(right, 1, Qt.AlignmentFlag.AlignRight)
         root.addLayout(foot)
+
+        self.about = AboutOverlay(self, self.open_url)
+        self.info_btn.clicked.connect(self.about.open)
+        self.updates = UpdateOverlay(self, self.open_url)
+        # never let the window get so short that the About panel is cut off
+        self.setMinimumHeight(max(self.minimumSizeHint().height(),
+                                  self.about.card.heightForWidth(self.about.card.width()) + 12))
 
         self.fill_list()
         self.refresh_state(force=True, select=True)
@@ -826,10 +1200,22 @@ class Window(QWidget):
         except AttributeError:
             pass
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not self.shown:  # first time only: don't move the list while it is being browsed
+            self.shown = True
+            QTimer.singleShot(0, self.center_current)  # once the list has its real height
+
+    def center_current(self):
+        item = self.listw.currentItem()
+        if item:
+            self.listw.scrollToItem(item, QListWidget.ScrollHint.PositionAtCenter)
+
     # ---- appearance --------------------------------------------------------
     def update_theme_button(self):
         color = self.palette().color(QPalette.ColorRole.ButtonText)
         self.theme_btn.setIcon(appearance_icon(self.appearance.mode, color))
+        self.info_btn.setIcon(info_icon(color))
         self.theme_btn.setToolTip(f"Appearance: {self.appearance.mode.capitalize()}")
 
     def show_appearance_menu(self):
@@ -947,8 +1333,12 @@ class Window(QWidget):
 
     def update_buttons(self, *_):
         code = self.current_code()
-        for b in (self.btn_start, self.btn_stop, self.btn_enable):
+        for b in (self.btn_start, self.btn_enable):
             b.setEnabled(bool(code) and not self.busy)
+        # Stop acts on whatever is connected, not on the selected country.
+        self.btn_stop.setEnabled(bool(self.active) and not self.busy)
+        running = " ".join(unit_of(c) for c in sorted(self.active))
+        self.btn_stop.setToolTip(f"systemctl stop {running}" if running else "Nothing is connected")
         # Disable acts on whatever starts at boot, not on the selected country.
         self.btn_disable.setEnabled(bool(self.enabled) and not self.busy)
         boot = " ".join(unit_of(c) for c in sorted(self.enabled))
@@ -956,7 +1346,6 @@ class Window(QWidget):
         if code:
             u = unit_of(code)
             self.btn_start.setToolTip(f"systemctl start {u}")
-            self.btn_stop.setToolTip(f"systemctl stop {u}")
             self.btn_enable.setToolTip(f"systemctl enable {u}")
 
     def set_busy(self, busy):
@@ -975,28 +1364,23 @@ class Window(QWidget):
         if not code:
             return
         u = unit_of(code)
-        if self.single.isChecked():
-            script = START_SINGLE.replace("@UNIT@", u)
-            self.run(["/bin/sh", "-c", script], f"start {u} (stopping other locations first)", u)
-        else:
-            self.run(["systemctl", "start", u], f"systemctl start {u}", u)
+        script = START_SINGLE.replace("@UNIT@", u)
+        self.run(["/bin/sh", "-c", script], f"start {u} (stopping other locations first)", u)
 
     def do_stop(self):
-        code = self.current_code()
-        if code:
-            u = unit_of(code)
-            self.run(["systemctl", "stop", u], f"systemctl stop {u}")
+        units = [unit_of(c) for c in sorted(active_locations())]
+        if units:
+            self.run(["systemctl", "stop", *units], "systemctl stop " + " ".join(units))
+        else:
+            self.refresh_state(force=True)
 
     def do_enable(self):
         code = self.current_code()
         if not code:
             return
         u = unit_of(code)
-        if self.single.isChecked():
-            script = ENABLE_SINGLE.replace("@UNIT@", u).replace("@DIR@", shlex.quote(str(UNIT_DIR)))
-            self.run(["/bin/sh", "-c", script], f"enable {u} (disabling other locations first)")
-        else:
-            self.run(["systemctl", "enable", u], f"systemctl enable {u}")
+        script = ENABLE_SINGLE.replace("@UNIT@", u).replace("@DIR@", shlex.quote(str(UNIT_DIR)))
+        self.run(["/bin/sh", "-c", script], f"enable {u} (disabling other locations first)")
 
     def do_disable(self):
         units = [unit_of(c) for c in sorted(enabled_locations())]
