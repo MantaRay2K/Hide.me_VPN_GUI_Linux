@@ -229,7 +229,8 @@ try:
         QElapsedTimer, QRect, QSettings, QSize, Qt, QTimer, pyqtSignal,
     )
     from PyQt6.QtGui import (QDesktopServices, 
-        QAction, QActionGroup, QBrush, QColor, QFont, QFontMetrics, QGuiApplication, QIcon, QLinearGradient, QPainter,
+        QAction, QActionGroup, QBrush, QColor, QConicalGradient, QFont, QFontMetrics, QGuiApplication, QIcon,
+        QLinearGradient, QPainter,
         QPainterPath, QPalette, QPen, QPixmap,
     )
     from PyQt6.QtWidgets import (
@@ -284,6 +285,40 @@ def code_of_unit(unit):
 MARKS_MAX = 5          # favorites
 RECENT_MAX = 5
 SERVICE_TAGS = ("discord", "reddit")     # the per-country service marks
+
+# What the connecting panel says for each command: the title while it works / when it worked / when it
+# failed, then the message for each of those three.
+JOB_WORDS = {
+    "start": ("Connecting", "Connected", "Connection failed",
+              "Connecting to {name}…", "Connected to {name}.", "Could not connect to {name}."),
+    "stop": ("Disconnecting", "Disconnected", "Disconnect failed",
+             "Disconnecting from {name}…", "Disconnected from {name}.", "Could not disconnect from {name}."),
+    "enable": ("Start at boot", "Start at boot", "Failed",
+               "Setting {name} to start at boot…", "{name} will start at boot.",
+               "Could not set {name} to start at boot."),
+    "disable": ("Start at boot", "Start at boot", "Failed",
+                "Turning off start at boot…", "Start at boot is off.", "Could not turn off start at boot."),
+    "other": ("Working", "Done", "Failed", "{name}…", "Done.", "The command failed."),
+}
+ERROR_LINES, ERROR_CHARS = 4, 160   # how much of a command's error the panel shows (the log has it all)
+RESULT_MS = 1500                    # how long a success stays on screen
+
+
+def make_job(kind, codes=(), label=""):
+    """What the connecting panel shows for one command: its words, and the flag when it is about one country."""
+    one = codes[0] if len(codes) == 1 else None
+    name = name_of(one) if one else (f"{len(codes)} locations" if codes else label)
+    working, done, failed, doing, did, didnt = JOB_WORDS[kind]
+    return {"code": one, "number": one.upper() if one else "VPN",
+            "titles": {"working": working, "done": done, "error": failed},
+            "texts": {"working": doing.format(name=name), "done": did.format(name=name),
+                      "error": didnt.format(name=name)}}
+
+
+def shorten(text):
+    """The first few lines of a command's output, short enough for the panel."""
+    text = "\n".join([ln.strip() for ln in text.splitlines() if ln.strip()][:ERROR_LINES])
+    return text if len(text) <= ERROR_CHARS else text[:ERROR_CHARS - 1].rstrip() + "…"
 
 
 def parse_recent(value):
@@ -1680,6 +1715,193 @@ class FavoritesFullOverlay(Overlay):
         self.chosen.emit(old, new)
 
 
+class ProgressBanner(Banner):
+    """The banner look with the country flag inside a ring. A comet circles the ring while the command
+    runs; then the ring turns green with a tick (it worked) or red with a mark (it did not)."""
+
+    RING = {"working": "#ffb02e", "done": "#2fd27a", "error": "#ff4d4d"}
+    SPIN_MS = 1500  # one lap
+
+    def __init__(self):
+        super().__init__()
+        self.state, self.title, self.number, self.code = "working", "", "VPN", None
+        self.flag = None  # None: no flag for this code, so the app icon is drawn
+        self.clock = QElapsedTimer()
+        self.clock.start()
+
+    def show_state(self, state, title, number, code):
+        if code != self.code:
+            self.flag = flag_pixmap(code, 64, 48) if code else None
+        self.state, self.title, self.number, self.code = state, title, number, code
+        self.setAccessibleName(f"{title} {number}")
+        self.update()
+
+    def phase(self):
+        """How far round the ring the comet is, 0 to 1."""
+        return (self.clock.elapsed() % self.SPIN_MS) / self.SPIN_MS
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
+        self.paint_backdrop(p)
+        self.paint_ring(p)
+        self.paint_words(p, self.title, self.number)
+        self.paint_edge(p)
+        p.end()
+
+    def paint_ring(self, p):
+        cx, cy, r = self.width() / 2, 56.0, 45.0
+        centre = QPointF(cx, cy)
+        color = QColor(self.RING[self.state])
+        if self.flag is not None:
+            p.drawPixmap(QPoint(round(cx) - 32, round(cy) - 24), self.flag)
+        else:
+            app_icon().paint(p, QRect(round(cx) - 30, round(cy) - 30, 60, 60))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        track = QColor(color)
+        track.setAlpha(50)
+        p.setPen(QPen(track, 4))
+        p.drawEllipse(centre, r, r)
+        if self.state == "working":
+            self.paint_comet(p, centre, r, color)
+            return
+        for width, alpha in ((12, 28), (7, 50)):  # soft glow
+            glow = QColor(color)
+            glow.setAlpha(alpha)
+            p.setPen(QPen(glow, width))
+            p.drawEllipse(centre, r, r)
+        p.setPen(QPen(color, 4))
+        p.drawEllipse(centre, r, r)
+        self.paint_badge(p, QPointF(cx + 33, cy + 33), color)
+
+    def paint_comet(self, p, centre, r, color):
+        head = 90 - 360 * self.phase()  # degrees anticlockwise from 3 o'clock, so it turns clockwise
+        for width, strength in ((12, 0.22), (4.5, 1.0)):  # soft glow, then the bright line
+            grad = QConicalGradient(centre, head)
+            for at, alpha in ((0, 255), (0.3, 120), (0.62, 0), (1, 0)):
+                c = QColor(color)
+                c.setAlpha(int(alpha * strength))
+                grad.setColorAt(at, c)
+            p.setPen(QPen(QBrush(grad), width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            p.drawEllipse(centre, r, r)
+        tip = QPointF(centre.x() + r * math.cos(math.radians(head)), centre.y() - r * math.sin(math.radians(head)))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(color.lighter(160))
+        p.drawEllipse(tip, 3.6, 3.6)
+
+    def paint_badge(self, p, c, color):
+        """A round tick (it worked) or exclamation mark (it did not) at the flag's lower right."""
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor("#0a1b2e"))  # a dark rim, so the badge stands out from the ring and the flag
+        p.drawEllipse(c, 15, 15)
+        p.setBrush(color)
+        p.drawEllipse(c, 12, 12)
+        ink = QPen(QColor("#06121f"), 2.8)
+        ink.setCapStyle(Qt.PenCapStyle.RoundCap)
+        p.setPen(ink)
+        strokes = [(-5, 0, -1.5, 3.5), (-1.5, 3.5, 5, -3.5)] if self.state == "done" else [(0, -5, 0, 1.5), (0, 5.5, 0, 5.5)]
+        for x1, y1, x2, y2 in strokes:
+            p.drawLine(c + QPointF(x1, y1), c + QPointF(x2, y2))
+
+
+class ConnectingOverlay(Overlay):
+    """Opens when a command that needs the password starts and stays until it has finished.
+
+    A success shows for a moment and closes by itself; an error stays until it is closed. While the
+    command runs nothing closes it: not Esc, not a click outside, not switching to the password prompt.
+    """
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.state = "idle"  # idle, working, done or error
+        self.job = make_job("other")
+        self.fallback = None  # what gets the keyboard back if the button that had it is now disabled
+        self.banner = ProgressBanner()
+        body = self.banner_layout(self.banner)
+        self.message = QLabel()
+        bold = self.message.font()
+        bold.setBold(True)
+        self.message.setFont(bold)
+        self.detail = QLabel()
+        self.detail.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        self.detail.setMinimumHeight(2 * self.detail.fontMetrics().lineSpacing())
+        self.note = QLabel("More details are in the log.")
+        self.note.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        for lab in (self.message, self.detail, self.note):
+            lab.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+            lab.setWordWrap(True)
+            body.addWidget(lab)
+        self.note.hide()
+        body.addSpacing(4)
+        self.add_buttons(body)  # only Close
+        self.spin = QTimer(self)  # moves the comet
+        self.spin.setInterval(33)
+        self.spin.timeout.connect(self.banner.update)
+        self.close_timer = QTimer(self)  # closes a success
+        self.close_timer.setSingleShot(True)
+        self.close_timer.timeout.connect(self.close_result)
+
+    def show_job(self, state, message=None, detail=""):
+        self.state = state
+        self.banner.show_state(state, self.job["titles"][state], self.job["number"], self.job["code"])
+        self.message.setText(message or self.job["texts"][state])
+        self.detail.setText(detail)
+        self.detail.setToolTip(detail)
+        self.note.setVisible(state == "error")
+        self.btn_close.setEnabled(state != "working")
+
+    def begin(self, job):
+        self.close_timer.stop()
+        self.job = job
+        self.show_job("working", detail="A password prompt may appear. This can take a few seconds.")
+        if not self.isVisible():
+            self.open()
+        self.spin.start()
+
+    def succeed(self):
+        self.spin.stop()
+        self.show_job("done")
+        self.close_timer.start(RESULT_MS)
+
+    def fail(self, detail, message=None):
+        self.spin.stop()
+        self.close_timer.stop()
+        self.show_job("error", message, shorten(detail))
+        self.btn_close.setFocus()
+
+    def close_result(self):
+        self.state = "idle"
+        self.dismiss()
+
+    def dismiss(self):
+        if self.state == "working":
+            return  # the command is still running
+        self.state = "idle"
+        self.spin.stop()
+        self.close_timer.stop()
+        self.hide()
+        back = self.before if self.before is not None and self.before.isEnabled() else self.fallback
+        if back is not None:
+            back.setFocus()
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Type.Resize:  # unlike the other panels, switching windows does not close it
+            self.setGeometry(obj.rect())
+        return False
+
+    def tallest(self):
+        """Height of the card with the most text it can show, so the window can be made tall enough."""
+        before = (self.message.text(), self.detail.text(), self.note.isHidden())
+        self.message.setText("x")
+        self.detail.setText("\n".join("x" for _ in range(ERROR_LINES + 2)))
+        self.note.setHidden(False)
+        height = self.card.heightForWidth(self.card.width())
+        self.message.setText(before[0])
+        self.detail.setText(before[1])
+        self.note.setHidden(before[2])
+        return height
+
+
 class Window(QWidget):
     def __init__(self, appearance=None):
         super().__init__()
@@ -1826,10 +2048,13 @@ class Window(QWidget):
         self.favfull = FavoritesFullOverlay(self)
         self.favfull.chosen.connect(self.swap_favorite)
         self.favfull.fill("xx", ["aa", "bb", "cc", "dd", "ee"])  # sample, to size the panel
+        self.connecting = ConnectingOverlay(self)
+        self.connecting.fallback = self.listw
         # never let the window get so short that the About or favorites panel is cut off
         self.setMinimumHeight(max(self.minimumSizeHint().height(),
                                   self.about.card.heightForWidth(self.about.card.width()) + 12,
-                                  self.favfull.card.heightForWidth(self.favfull.card.width()) + 12))
+                                  self.favfull.card.heightForWidth(self.favfull.card.width()) + 12,
+                                  self.connecting.tallest() + 12))
 
         self.fill_list()
         self.refresh_chips()
@@ -2092,12 +2317,13 @@ class Window(QWidget):
             return
         u = unit_of(code)
         script = START_SINGLE.replace("@UNIT@", u)
-        self.run(["/bin/sh", "-c", script], f"start {u} (stopping other locations first)", u)
+        self.run(["/bin/sh", "-c", script], f"start {u} (stopping other locations first)", u, make_job("start", [code]))
 
     def do_stop(self):
-        units = [unit_of(c) for c in sorted(active_locations())]
+        codes = sorted(active_locations())
+        units = [unit_of(c) for c in codes]
         if units:
-            self.run(["systemctl", "stop", *units], "systemctl stop " + " ".join(units))
+            self.run(["systemctl", "stop", *units], "systemctl stop " + " ".join(units), job=make_job("stop", codes))
         else:
             self.refresh_state(force=True)
 
@@ -2107,19 +2333,21 @@ class Window(QWidget):
             return
         u = unit_of(code)
         script = ENABLE_SINGLE.replace("@UNIT@", u).replace("@DIR@", shlex.quote(str(UNIT_DIR)))
-        self.run(["/bin/sh", "-c", script], f"enable {u} (disabling other locations first)")
+        self.run(["/bin/sh", "-c", script], f"enable {u} (disabling other locations first)", job=make_job("enable", [code]))
 
     def do_disable(self):
-        units = [unit_of(c) for c in sorted(enabled_locations())]
+        codes = sorted(enabled_locations())
+        units = [unit_of(c) for c in codes]
         if units:
-            self.run(["systemctl", "disable", *units], "systemctl disable " + " ".join(units))
+            self.run(["systemctl", "disable", *units], "systemctl disable " + " ".join(units), job=make_job("disable", codes))
         else:
             self.refresh_state(force=True)
 
-    def run(self, args, title, start_unit=None):
+    def run(self, args, title, start_unit=None, job=None):
         if self.proc:
             return
         self.log(f"$ {title}")
+        self.connecting.begin(job or make_job("other", label=title))  # before set_busy: it remembers who had the keyboard
         self.set_busy(True)
         p = QProcess(self)
         p.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
@@ -2141,6 +2369,8 @@ class Window(QWidget):
             self.proc = None
             self.set_busy(False)
             self.refresh_state(force=True)
+            self.connecting.fail("Is polkit installed?" + (" (run through flatpak-spawn)" if IN_FLATPAK else ""),
+                                 "Could not run pkexec, the password helper.")
 
     def on_finished(self, code, start_unit):
         out = bytes(self.proc.readAll()).decode(errors="replace").strip()
@@ -2148,20 +2378,28 @@ class Window(QWidget):
         self.proc = None
         if out:
             self.log(out)
+        failure = None  # (what the panel says, what it adds) when the command did not work
         if code == 0:
             self.log("✓ Done")
             self.record_recent(code_of_unit(start_unit))
         elif code in (126, 127):
             self.log("✗ Authentication was cancelled or failed")
+            failure = (out or "The command was not run.", "Authentication was cancelled or failed.")
         else:
             self.log(f"✗ Failed (exit code {code})")
+            hint = ""
             if "not found" in out.lower() or "not-found" in out.lower():
-                self.log("  Is the hide.me CLI client installed? "
-                         "(github.com/eventure/hide.client.linux)")
+                hint = "Is the hide.me CLI client installed? (github.com/eventure/hide.client.linux)\n"
+                self.log("  " + hint.strip())
             elif start_unit:
                 self.log_journal(start_unit)
+            failure = (hint + (out or f"Exit code {code}"), None)
         self.set_busy(False)
         self.refresh_state(force=True)
+        if failure:
+            self.connecting.fail(*failure)
+        else:
+            self.connecting.succeed()
 
     def log_journal(self, unit):
         try:

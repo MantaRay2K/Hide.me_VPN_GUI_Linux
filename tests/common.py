@@ -44,7 +44,11 @@ def check(label, cond, detail=""):
 
 def finish():
     print(f"== {_count['pass']} passed, {_count['fail']} failed")
-    sys.exit(1 if _count["fail"] else 0)
+    sys.stdout.flush()
+    sys.stderr.flush()
+    # Leave without Python's normal shutdown: PyQt6's own exit clean-up sometimes segfaults (seen on
+    # Python 3.14) after every check has already passed, and that would fail the whole suite.
+    os._exit(1 if _count["fail"] else 0)
 
 
 def flag(name, on=True):
