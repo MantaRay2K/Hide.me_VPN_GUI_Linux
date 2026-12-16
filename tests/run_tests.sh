@@ -41,6 +41,7 @@ run "error handling"                    test_errors.py
 run "status area, title, footer"        test_status_ui.py
 run "favorites, marks, recent"          test_marks.py
 run "connecting panel"                  test_connecting.py
+run "password window (polkit)"          test_polkit.py
 run "appearance (Fusion, like AppImage)" test_theme.py
 run "appearance (native style)"         test_theme.py Windows
 run "Flatpak mode (shelved)"            test_flatpak_mode.py
