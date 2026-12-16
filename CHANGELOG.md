@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3 (2026-12-16)
+
+- Favorites and Recent tabs above the list: up to 5 favorite countries (a ★ on each row, or right-click; a warning window when all 5 slots are full) and the 5 countries you connected to last
+- Discord and Reddit marks on each row, to tick the countries whose servers work with them (saved in `marks.json`)
+- New connecting window with the country flag and a progress ring: it stays open while a command waits for your password or runs, closes by itself after a success, and stays open with the error text after a failure
+- Optional custom password message (About window, or `sudo ... --install-polkit` / `--uninstall-polkit`): its own text in the password window, and the password remembered for a few minutes. KDE always shows its own lock icon, other desktops show the app icon
+- README: new top picture, install steps for the hide.me CLI client, and the file-manager way to make the AppImage executable
+- New `roadmap.md` with the ideas and to-dos
+- More tests (marks, connecting window, password message), and the test run no longer crashes at exit on some PyQt6 setups
+
 ## 1.2 (2026-12-15)
 
 - Click the version number to see if you're up to date, with buttons to the Releases and GitHub pages

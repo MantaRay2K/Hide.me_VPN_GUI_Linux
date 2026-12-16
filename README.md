@@ -1,13 +1,13 @@
 ﻿<div align="center">
 
-<img src="data_hm_vpn/images/splash.png" width="640" alt="hide.me VPN GUI for the Linux CLI, made by MantaRay2K">
+<img src="readme_img.jpg" width="640" alt="hide.me VPN GUI for the Linux CLI, made by MantaRay2K">
 
 # hide.me VPN GUI
 
 **A small, unofficial Qt app for the hide.me Linux CLI client.**
 Pick a country, click **Start**. No terminal, no `sudo`.
 
-**Version 1.2** · Built by **MantaRay2K** with Claude AI assist
+**Version 1.3** · Built by **MantaRay2K** with Claude AI assist
 
 <img src="screenshot.png" width="320" alt="hide.me VPN GUI, light theme">
 &nbsp;&nbsp;
@@ -28,7 +28,10 @@ This app puts those same commands behind a country list and four buttons.
 - 🌍 **57 countries with flag icons** (images are built in, so they show on any system), sorted by name, with instant search
 - ▶️ **Start / Stop / Enable at boot / Disable at boot**, each one runs the matching `systemctl` command on `hide.me@<code>`. Stop disconnects whatever is connected, no need to select it
 - 🔒 **Live status**: a green closed lock and the country's flag when connected, a red open lock when not. A second line shows what *starts at boot* (green dot) or **Disabled** (red ring)
-- 🔑 **Graphical password prompt** through polkit (`pkexec`), so you never need a terminal
+- 🔑 **Graphical password prompt** through polkit (`pkexec`), so you never need a terminal. Optional: [your own message in it](#custom-password-message-optional) and the password remembered for a few minutes
+- ⏳ **Connecting window** with the country flag and a progress ring: it stays open while the command runs, closes by itself when it worked, and stays with the error text when it didn't
+- ⭐ **Favorites and Recent**: a ★ on each row (up to 5 favorites) and the 5 countries you connected to last, one click away above the list
+- 💬 **Discord and Reddit marks**: tick the countries whose servers work with them while the VPN is on
 - 🌗 **Light / Dark / System** appearance, picked with the button next to the search box (your choice is remembered; *System* follows your desktop)
 - 🔁 **One location at a time**: starting a new country stops the old one, because the hide.me client doesn't run a second tunnel properly
 - 🔄 **Update list from hide.me** to refresh the locations online
@@ -70,10 +73,13 @@ If its install steps differ from the website, follow the website.
 Download the latest `hideme-vpn-gui-<version>-x86_64.AppImage` from the [Releases page](../../releases/latest), then:
 
 ```bash
-chmod +x hideme-vpn-gui-1.2-x86_64.AppImage
-./hideme-vpn-gui-1.2-x86_64.AppImage              # run it
-./hideme-vpn-gui-1.2-x86_64.AppImage --install    # optional: add it to your app menu
+chmod +x hideme-vpn-gui-1.3-x86_64.AppImage
+./hideme-vpn-gui-1.3-x86_64.AppImage              # run it
+./hideme-vpn-gui-1.3-x86_64.AppImage --install    # optional: add it to your app menu
 ```
+
+Prefer the mouse? Right-click the file, choose **Properties**, open the **Permissions** tab and tick **Is executable**
+(*Allow executing file as program* in GNOME Files). Then double-click the file to run it.
 
 > Needs glibc 2.34 or newer (any mainstream distro from 2022 on).
 >
@@ -93,6 +99,20 @@ python3 hideme-vpn-gui.py --version
 ```
 
 Remove it again with `--uninstall` (this also deletes the installed copy's settings).
+
+### Custom password message (optional)
+
+By default the password window only says that `/bin/sh` wants to run as root. You can install a small helper and a polkit policy
+once, so the window shows its own message and the password is remembered for a few minutes:
+
+```bash
+sudo ./hideme-vpn-gui-1.3-x86_64.AppImage --install-polkit     # or: sudo python3 hideme-vpn-gui.py --install-polkit
+sudo ./hideme-vpn-gui-1.3-x86_64.AppImage --uninstall-polkit   # take it away again
+```
+
+Or click **Install custom password message** in the About window (ⓘ button); that one time still uses the standard window.
+The helper (`/usr/libexec/hideme-vpn-gui-helper`) can only start, stop, enable and disable hide.me locations, and refuses anything else.
+The app only uses it while it is installed unchanged. Desktops that show a policy's icon show the app icon too; KDE always shows its own lock icon.
 
 ### Settings
 
@@ -139,26 +159,24 @@ from a terminal show up too.
 
 ## Versions
 
-See [`CHANGELOG.md`](CHANGELOG.md). **1.2** is the current release.
+See [`CHANGELOG.md`](CHANGELOG.md). **1.3** is the current release.
 
 ## Roadmap
 
-- [ ] **1.3**: themed password panel, favorite and recently used locations
-- [ ] Later 1.x: sound effects, multiple languages
-- [ ] **2.0**: animated globe map that shows the exit location, plus some extra features
-- [ ] Optional theme inspired by the hide.me desktop app
-- [ ] System tray / Plasma widget
+The ideas and to-dos, with the version each one was added in, are in [`roadmap.md`](roadmap.md).
 
 ## Credits
 
 Built by **MantaRay2K** with Claude AI assist.
 
 Flag artwork: [flag-icons](https://github.com/lipis/flag-icons) by Panayiotis Lipiridis, MIT License (see [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md)).
+Discord and Reddit outlines: [Simple Icons](https://simpleicons.org), CC0 1.0.
 
 ## Disclaimer
 
 This is an independent community project. It is **not affiliated with or endorsed by hide.me**
-or its operator. "hide.me" is a trademark of its respective owner.
+or its operator. "hide.me" is a trademark of its respective owner. Discord and Reddit are trademarks of their
+respective owners too; this app is not affiliated with or endorsed by them, and their marks in the country list are only labels.
 
 ## License
 

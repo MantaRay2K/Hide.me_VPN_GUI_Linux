@@ -1,5 +1,11 @@
 # Third-party licenses
 
+## Discord and Reddit outlines: Simple Icons
+
+Source: https://simpleicons.org (CC0 1.0 Universal, public domain dedication, https://creativecommons.org/publicdomain/zero/1.0/).
+Only the outline shapes are used (`data_hm_vpn/mark_shapes.py`), as small labels in the country list.
+Discord and Reddit are trademarks of their respective owners. This app is not affiliated with or endorsed by them.
+
 ## Flag artwork: flag-icons 7.8.0
 
 Source: https://github.com/lipis/flag-icons

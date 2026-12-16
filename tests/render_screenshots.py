@@ -1,4 +1,5 @@
 """Re-render the README screenshots. Use via tests/render_screenshots.sh [output dir]."""
+import json
 import sys
 from pathlib import Path
 
@@ -11,6 +12,9 @@ from PyQt6.QtWidgets import QApplication
 app = QApplication([])
 app.setWindowIcon(gui.app_icon())
 t.reset_fake_state(); t.set_active("rs"); t.set_enabled("pl")
+(gui.USER_DIR / "marks.json").write_text(json.dumps({"version": 1, "favorites": ["rs", "pl", "de"],
+    "tags": {"rs": ["discord", "reddit"], "pl": ["reddit"], "de": ["discord"]}}), encoding="utf-8")
+gui.app_settings().setValue("recent", "rs pl de")
 w = gui.Window(); w.resize(460, 700); w.show()
 w.log("$ systemctl start hide.me@rs.service"); w.log("✓ Done")
 w.refresh_state(force=True, select=True); w.select_code("rs")

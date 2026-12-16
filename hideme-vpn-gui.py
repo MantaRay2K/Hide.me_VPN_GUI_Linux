@@ -32,7 +32,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-__version__ = "1.2"
+__version__ = "1.3"
 APP_ID = "hideme-vpn-gui"
 APP_TITLE = "hide.me VPN GUI"
 CREDIT = "Built by MantaRay2K with Claude AI assist"

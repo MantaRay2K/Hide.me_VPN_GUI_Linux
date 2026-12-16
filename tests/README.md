@@ -8,7 +8,7 @@ Headless tests for hide.me VPN GUI. They need only `python3` and PyQt6. They nev
 bash tests/run_tests.sh          # one line per suite
 bash tests/run_tests.sh -v       # every individual check
 bash tests/render_screenshots.sh # re-render screenshot.png / screenshot-dark.png (fake data)
-bash tests/check_appimage.sh dist/hideme-vpn-gui-1.2-x86_64.AppImage   # smoke-test a build
+bash tests/check_appimage.sh dist/hideme-vpn-gui-1.3-x86_64.AppImage   # smoke-test a build
 ```
 
 Test another copy of the app (for example the one inside a built AppDir):
@@ -24,6 +24,9 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `test_errors.py` | failed start (+ journal tail), missing hide.me client, cancelled password prompt, busy state |
 | `test_status_ui.py` | window title, footer, lock icons, flags in the status area, About and update windows (with a local stand-in for GitHub) |
 | `test_theme.py` | Light / Dark / System, live desktop changes, persistence (`test_theme.py Windows` pretends a native style) |
+| `test_marks.py` | favorite ★ and Discord/Reddit marks, Favorites / Recent tabs, `marks.json`, row look in both themes |
+| `test_connecting.py` | the connecting window: opens, stays until the command ends, closes after a success, stays on an error |
+| `test_polkit.py` | the root helper and its refusals, the policy, install / remove (into a temp folder), the About button |
 | `test_flatpak_mode.py` | every host command goes through `flatpak-spawn --host` (Flatpak is shelved; kept working) |
 
 ## How the fakes work
