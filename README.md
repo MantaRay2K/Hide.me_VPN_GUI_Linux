@@ -1,6 +1,6 @@
 ﻿<div align="center">
 
-<img src="data_hm_vpn/images/app_icon.png" width="256" alt="hide.me VPN GUI icon">
+<img src="data_hm_vpn/images/splash.png" width="640" alt="hide.me VPN GUI for the Linux CLI, made by MantaRay2K">
 
 # hide.me VPN GUI
 
@@ -43,12 +43,29 @@ This app puts those same commands behind a country list and four buttons.
 ## Requirements
 
 - Linux with **systemd** and **polkit** (any desktop that shows a password prompt)
-- The official **hide.me CLI client**, installed and logged in, so that `hide.me@.service` exists:
-  [github.com/eventure/hide.client.linux](https://github.com/eventure/hide.client.linux)
+- The official **hide.me CLI client** for Linux, installed and logged in, so that `hide.me@.service` exists
+  (see [the first install step](#1-the-hideme-cli-client) below)
 
 ## Install
 
-### AppImage (easiest)
+### 1. The hide.me CLI client
+
+This app only controls the official hide.me client, so install that first. The command from
+[hide.me/en/software/linux](https://hide.me/en/software/linux) downloads the latest client and runs its installer:
+
+```bash
+curl -L https://hide.me/download/linux-amd64 | tar -xz && sudo ./install.sh
+```
+
+It unpacks into the current folder, so run it from an empty one (for example `mkdir hideme-cli && cd hideme-cli` first).
+The installer asks for your hide.me login and sets up the `hide.me@.service` systemd service.
+
+The client's source and more details are on [GitHub](https://github.com/eventure/hide.client.linux).
+If its install steps differ from the website, follow the website.
+
+### 2. This app
+
+#### AppImage (easiest)
 
 Download the latest `hideme-vpn-gui-<version>-x86_64.AppImage` from the [Releases page](../../releases/latest), then:
 
@@ -63,7 +80,7 @@ chmod +x hideme-vpn-gui-1.2-x86_64.AppImage
 > If it doesn't start, your system may be missing FUSE 2.
 > On Fedora/Nobara: `sudo dnf install fuse-libs`, or run it with `--appimage-extract-and-run`.
 
-### From source
+#### From source
 
 ```bash
 sudo dnf install python3-pyqt6        # Fedora / Nobara
