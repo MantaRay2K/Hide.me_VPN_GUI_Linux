@@ -11,7 +11,7 @@ from data_hm_vpn.config import APP_TITLE, __version__
 from data_hm_vpn.countries import name_of
 from data_hm_vpn.flags import flag_pixmap
 from data_hm_vpn.marks import MARKS_MAX
-from data_hm_vpn.theme import app_icon
+from data_hm_vpn.theme import app_icon, dot_pixmap, lock_pixmap
 
 
 class LinkLabel(QLabel):
@@ -460,3 +460,96 @@ class ProgressBanner(Banner):
         strokes = [(-5, 0, -1.5, 3.5), (-1.5, 3.5, 5, -3.5)] if self.state == "done" else [(0, -5, 0, 1.5), (0, 5.5, 0, 5.5)]
         for x1, y1, x2, y2 in strokes:
             p.drawLine(c + QPointF(x1, y1), c + QPointF(x2, y2))
+
+
+# --------------------------------------------------------------------------
+# Main window
+# --------------------------------------------------------------------------
+class StatusPanel(QWidget):
+    """Two-line status: lock icon + connection, and the location that starts at boot.
+    Country names are shown with their flag."""
+
+    ICON = 20      # lock size
+    SPACING = 6
+
+    def __init__(self):
+        super().__init__()
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(3)
+        self.rows = []
+        for _ in range(2):
+            row = QWidget()
+            lay = QHBoxLayout(row)
+            lay.setContentsMargins(0, 0, 0, 0)
+            lay.setSpacing(self.SPACING)
+            outer.addWidget(row)
+            self.rows.append(row)
+        self._text = ""
+
+    def text(self):
+        return self._text
+
+    @staticmethod
+    def _parts(prefix, codes):
+        parts = [prefix]
+        for i, code in enumerate(codes):
+            parts.append(("flag", code))
+            parts.append(f"{name_of(code)} ({code})" + ("," if i < len(codes) - 1 else ""))
+        return parts
+
+    def _fill(self, index, icon, parts, prefix=False):
+        row = self.rows[index]
+        lay = row.layout()
+        while lay.count():
+            item = lay.takeAt(0)
+            old = item.widget()
+            if old is not None:  # detach right away so nothing stale lingers on screen
+                old.hide()
+                old.setParent(None)
+                old.deleteLater()
+        if icon is not None:
+            lab = QLabel()
+            lab.setPixmap(icon)
+            lay.addWidget(lab)
+        for part in parts:
+            lab = QLabel()
+            if isinstance(part, tuple):
+                pm = flag_pixmap(part[1], 20, 15)
+                if pm is None:
+                    lab.deleteLater()
+                    continue
+                lab.setPixmap(pm)
+            else:
+                lab.setText(part)
+                if prefix and part is parts[0]:  # same width for both prefixes: flags line up
+                    fm = self.fontMetrics()
+                    lab.setMinimumWidth(max(fm.horizontalAdvance("Connected:"),
+                                            fm.horizontalAdvance("Starts at boot:")))
+            lay.addWidget(lab)
+        lay.addStretch(1)
+        row.setVisible(icon is not None or bool(parts))
+
+    def show_text(self, text):
+        """Replace the connection line only; the start-at-boot line stays visible."""
+        self._fill(0, None, [text])
+        self._text = "\n".join([text, *self._text.split("\n")[1:]])
+
+    def set_state(self, active, enabled, green, red):
+        by_name = lambda codes: sorted(codes, key=name_of)
+        label = lambda codes: ", ".join(f"{name_of(c)} ({c})" for c in by_name(codes))
+        if active:
+            self._fill(0, lock_pixmap(True, green), self._parts("Connected:", by_name(active)), prefix=True)
+            lines = ["Connected: " + label(active)]
+        else:
+            self._fill(0, lock_pixmap(False, red), ["Not connected"])
+            lines = ["Not connected"]
+        if enabled:
+            icon = dot_pixmap(True, green)
+            parts = self._parts("Starts at boot:", by_name(enabled))
+        else:
+            icon = dot_pixmap(False, red)
+            parts = ["Starts at boot:", f'<span style="color:{red.name()}">Disabled</span>']
+        self._fill(1, icon, parts, prefix=True)
+        lines.append("Starts at boot: " + (label(enabled) if enabled else "Disabled"))
+        self._text = "\n".join(lines)

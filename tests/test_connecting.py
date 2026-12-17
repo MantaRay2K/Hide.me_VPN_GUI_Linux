@@ -19,7 +19,7 @@ check("tests don't use QtTest (the AppImage leaves it out)", "PyQt6.QtTest" not 
 
 
 def fresh():
-    gui.USER_DIR = Path(tempfile.mkdtemp(prefix="hm-connecting-"))
+    gui.config.USER_DIR = Path(tempfile.mkdtemp(prefix="hm-connecting-"))
     t.reset_fake_state()
     for name in ("slow", "fail_start", "fail_notfound", "cancel_pkexec"):
         t.flag(name, False)

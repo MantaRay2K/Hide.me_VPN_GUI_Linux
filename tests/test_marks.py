@@ -8,6 +8,7 @@ from pathlib import Path
 import common as t
 from common import check
 from PyQt6.QtCore import QRect
+from PyQt6.QtGui import QFontMetrics
 
 gui = t.load_gui()
 from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
@@ -19,9 +20,9 @@ check("tests don't use QtTest (the AppImage leaves it out)", "PyQt6.QtTest" not 
 
 
 def fresh():
-    gui.USER_DIR = Path(tempfile.mkdtemp(prefix="hm-marks-"))
+    gui.config.USER_DIR = Path(tempfile.mkdtemp(prefix="hm-marks-"))
     t.reset_fake_state()
-    return gui.USER_DIR
+    return gui.config.USER_DIR
 
 
 def click(widget, pos=None, button=Qt.MouseButton.LeftButton):  # own helpers: the AppImage leaves QtTest out
@@ -164,7 +165,7 @@ w.search.clear(); t.pump(app, 0.05)
 rect, box = row_of("de")   # the list scrolled while it was empty
 
 click_mark("de", "discord")
-check("click Discord: turns on, saved at once", w.marks.has_tag("de", "discord") and read(Path(gui.USER_DIR) / "marks.json")["tags"] == {"de": ["discord"]})
+check("click Discord: turns on, saved at once", w.marks.has_tag("de", "discord") and read(Path(gui.config.USER_DIR) / "marks.json")["tags"] == {"de": ["discord"]})
 check("click on a mark does not select or connect", w.current_code() == "pl" and w.proc is None and w.active == set())
 click_mark("de", "discord")
 check("click again: turns off", not w.marks.has_tag("de", "discord"))
@@ -410,8 +411,8 @@ for mode in ("light", "dark"):
             check(f"{mode}, {where}: faded grey {tag} is visible (contrast {c_off:.1f})", top is not None and c_off >= 2.0 and dist(top, QColor(gui.theme.MARK_OFF[dark])) < 40, (top and top.name(), c_off))
             check(f"{mode}, {where}: full-colour {tag} is visible and in its colour (contrast {c_on:.1f})",
                   top2 is not None and c_on >= 2.0 and dist(top2, QColor(gui.theme.MARK_ON[tag][dark])) < 40, (top2 and top2.name(), c_on))
-long_row = gui.QFontMetrics(w.font()).horizontalAdvance("United Arab Emirates   (ae)   — connected, starts at boot")
+long_row = QFontMetrics(w.font()).horizontalAdvance("United Arab Emirates   (ae)   — connected, starts at boot")
 check("long rows are shortened so they never run under the marks",
-      gui.CountryDelegate.text_room(w.listw.viewport().width(), 36) < long_row)
+      gui.countrylist.CountryDelegate.text_room(w.listw.viewport().width(), 36) < long_row)
 w.close()
 t.finish()

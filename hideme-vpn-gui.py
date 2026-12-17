@@ -17,43 +17,17 @@ Requires PyQt6:  sudo dnf install python3-pyqt6
 (The AppImage build bundles Python and PyQt6, so it needs nothing.)
 """
 
-import glob
 import json
 import os
-import re
 import shlex
 import subprocess
 import sys
-import threading
-import urllib.parse
-import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # find data_hm_vpn/ however we are loaded
 from data_hm_vpn import config, launcher, polkit  # noqa: E402
-from data_hm_vpn.config import (  # noqa: E402
-    API_URL, APP_ID, APP_TITLE, AUTHOR, BAR_FILE, CACHE_FILE, CREDIT, FADE_MS, LICENSE_NAME, LICENSE_URL, REPO_URL,
-    SPLASH_FILE, SPLASH_MS, SPLASH_WIDTH, USER_DIR, __version__,
-)
-from data_hm_vpn.launcher import clean_env, desktop_file_installed  # noqa: E402
-from data_hm_vpn.polkit import privileged, self_command  # noqa: E402
+from data_hm_vpn.config import APP_TITLE, __version__  # noqa: E402
 
-
-CODE_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
-HOST_RE = re.compile(r"^(?:free-)?([a-z]{2})(?:-v[46])?\.hideservers\.net$", re.I)
-
-START_SINGLE = r"""
-for u in $(systemctl list-units 'hide.me@*' --plain --no-legend --no-pager | awk '$3=="active"||$3=="activating"{print $1}'); do
-  [ "$u" = "@UNIT@" ] || systemctl stop "$u"
-done
-systemctl start @UNIT@
-"""
-ENABLE_SINGLE = r"""
-for u in $(find @DIR@ -mindepth 2 -maxdepth 2 -name 'hide.me@?*.service' -printf '%f\n' | sort -u); do
-  [ "$u" = "@UNIT@" ] || systemctl disable "$u"
-done
-systemctl enable @UNIT@
-"""
 
 if __name__ == "__main__" and len(sys.argv) > 1:
     if sys.argv[1] in ("--version", "-V"):
@@ -71,19 +45,10 @@ if __name__ == "__main__" and len(sys.argv) > 1:
         sys.exit(polkit.uninstall_polkit())
 
 try:
-    from PyQt6.QtCore import (QUrl, 
-        QEvent, QObject, QPoint, QProcess, QProcessEnvironment, QRectF,
-        QElapsedTimer, QSettings, QSize, Qt, QTimer, pyqtSignal,
-    )
-    from PyQt6.QtGui import (QDesktopServices, 
-        QAction, QActionGroup, QBrush, QColor, QFontMetrics, QGuiApplication, 
-        QPainter,
-        QPalette, QPixmap,
-    )
+    from PyQt6.QtCore import QEvent, QPoint, QProcess, QProcessEnvironment, QSize, QTimer, QUrl, Qt
+    from PyQt6.QtGui import QAction, QActionGroup, QBrush, QColor, QDesktopServices, QGuiApplication, QPalette
     from PyQt6.QtWidgets import (
-        QApplication, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
-        QListWidgetItem, QMenu, QPlainTextEdit, QPushButton, QStyle, QStyledItemDelegate, QToolButton,
-        QToolTip, QVBoxLayout, QWidget,
+        QApplication, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QPlainTextEdit, QPushButton, QToolButton, QVBoxLayout, QWidget,
     )
 except ImportError:
     sys.exit("PyQt6 is not installed. Install it with:\n  sudo dnf install python3-pyqt6")
@@ -92,397 +57,22 @@ except ImportError:
 # --------------------------------------------------------------------------
 # Helpers
 # --------------------------------------------------------------------------
-# The app uses the last two; the tests also reach the first two through this module.
-from data_hm_vpn.flags import FLAG_PNG_B64, flag_emoji, flag_pixmap, make_flag_icon  # noqa: E402
-from data_hm_vpn import theme  # noqa: E402,F401  (the tests reach theme.* through this module)
-from data_hm_vpn.marks import MARKS_MAX, RECENT_MAX, SERVICE_TAGS, Marks, parse_recent  # noqa: E402  (SERVICE_TAGS: only the tests use it)
-from data_hm_vpn import countries, overlays, updatecheck  # noqa: E402,F401  (the tests reach these through this module)
-from data_hm_vpn.countries import COUNTRIES, name_of  # noqa: E402
-from data_hm_vpn.overlays import AboutOverlay, ConnectingOverlay, FavoritesFullOverlay, UpdateOverlay, make_job  # noqa: E402
-from data_hm_vpn.widgets import ChipStrip, LinkLabel  # noqa: E402
-from data_hm_vpn.theme import (  # noqa: E402
-    MARK_AREA, app_icon, appearance_icon, dark_palette, dot_pixmap, draw_mark, info_icon, light_palette, lock_pixmap,
-    mark_icon, mark_layout, system_scheme,
+from data_hm_vpn.flags import FLAG_PNG_B64, flag_emoji, flag_pixmap, make_flag_icon  # noqa: E402  (the app uses make_flag_icon; the tests the rest)
+from data_hm_vpn import countries, countrylist, locations, overlays, settings, theme, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
+from data_hm_vpn.config import APP_ID, AUTHOR, CREDIT, LICENSE_NAME, LICENSE_URL, REPO_URL  # noqa: E402
+from data_hm_vpn.countries import name_of  # noqa: E402
+from data_hm_vpn.countrylist import CountryList  # noqa: E402
+from data_hm_vpn.launcher import clean_env, desktop_file_installed  # noqa: E402
+from data_hm_vpn.locations import (  # noqa: E402
+    ENABLE_SINGLE, Fetcher, START_SINGLE, active_locations, code_of_unit, enabled_locations, load_codes, unit_of,
 )
-
-
-def app_settings():
-    """settings.ini in USER_DIR. The first time, bring over what 1.0 saved in ~/.config."""
-    path = USER_DIR / "settings.ini"
-    settings = QSettings(str(path), QSettings.Format.IniFormat)
-    if not path.exists():
-        old = QSettings(APP_ID, APP_ID)
-        for key in old.allKeys():
-            settings.setValue(key, old.value(key))
-        settings.sync()
-    return settings
-
-
-def unit_of(code):
-    return f"hide.me@{code}.service"
-
-
-def code_of_unit(unit):
-    found = re.fullmatch(r"hide\.me@(.+)\.service", unit or "")
-    return found.group(1) if found else None
-
-
-def active_locations():
-    """Codes of hide.me@<code> units that are active/activating right now."""
-    try:
-        out = subprocess.run(
-            ["systemctl", "list-units", "hide.me@*", "--plain", "--no-legend", "--no-pager"],
-            capture_output=True, text=True, timeout=5, env=clean_env(),
-        ).stdout
-    except Exception:
-        return set()
-    found = set()
-    for line in out.splitlines():
-        parts = line.split(None, 4)
-        m = re.match(r"^hide\.me@([a-z0-9-]+)\.service$", parts[0]) if parts else None
-        if m and len(parts) > 2 and parts[2] in ("active", "activating", "reloading"):
-            found.add(m.group(1))
-    return found
-
-
-def enabled_locations():
-    """Codes of hide.me@<code> units enabled at boot (symlinks in *.wants)."""
-    names = [Path(p).name for p in glob.glob(str(config.UNIT_DIR / "*.wants" / "hide.me@*.service"))]
-    found = set()
-    for name in names:
-        m = re.match(r"^hide\.me@([a-z0-9-]+)\.service$", name)
-        if m:
-            found.add(m.group(1))
-    return found
-
-
-def find_codes(node, out=None):
-    """Collect <cc>-v4.hideservers.net style hostnames from any JSON shape."""
-    out = set() if out is None else out
-    if isinstance(node, str):
-        m = HOST_RE.match(node.strip())
-        if m:
-            out.add(m.group(1).lower())
-    elif isinstance(node, dict):
-        for k, v in node.items():
-            find_codes(k, out)
-            find_codes(v, out)
-    elif isinstance(node, list):
-        for v in node:
-            find_codes(v, out)
-    return out
-
-
-def load_codes():
-    try:
-        codes = json.loads(CACHE_FILE.read_text())
-        codes = [c for c in codes if isinstance(c, str) and CODE_RE.match(c)]
-        if len(codes) >= 15:
-            return codes
-    except Exception:
-        pass
-    return list(COUNTRIES)
-
-
-# --------------------------------------------------------------------------
-# Appearance: Light / Dark / System (applies the palettes from data_hm_vpn/theme.py)
-# --------------------------------------------------------------------------
-class Appearance:
-    """Applies Light / Dark / System and remembers the choice.
-
-    Light and Dark use Qt's Fusion style with our own palettes. System follows
-    the desktop: with a native Qt style (e.g. Breeze) it simply restores it;
-    with plain Fusion (AppImage) it picks light or dark from the
-    desktop's preference."""
-
-    MODES = ("light", "dark", "system")
-
-    def __init__(self, app):
-        self.app = app
-        self.native_style = app.style().objectName()
-        self.native_palette = QPalette(app.palette())
-        self.settings = app_settings()
-        saved = self.settings.value("appearance", "system")
-        self.mode = saved if saved in self.MODES else "system"
-        self._applied = None
-
-    def set_mode(self, mode):
-        self.mode = mode
-        self.settings.setValue("appearance", mode)
-        self.apply()
-
-    def apply(self):
-        native = self.mode == "system" and self.native_style.lower() != "fusion"
-        key = ("native",) if native else ("fusion", self.mode if self.mode != "system"
-                                          else (system_scheme() or "light"))
-        if key == self._applied:
-            return
-        self._applied = key
-        if native:
-            if not self.app.setStyle(self.native_style):
-                self.app.setStyle("Fusion")
-            self.app.setPalette(self.native_palette)
-        else:
-            if self.app.style().objectName().lower() != "fusion":
-                self.app.setStyle("Fusion")
-            self.app.setPalette(dark_palette() if key[1] == "dark" else light_palette())
-
-
-class Fetcher(QObject):
-    done = pyqtSignal(list, str)  # codes, error message
-
-    def start(self):
-        def work():
-            try:
-                req = urllib.request.Request(API_URL, headers={"User-Agent": APP_ID})
-                with urllib.request.urlopen(req, timeout=15) as r:
-                    data = json.load(r)
-                codes = sorted(find_codes(data))
-                self.done.emit(codes, "" if codes else "no locations found in the response")
-            except Exception as e:  # network, JSON, ...
-                self.done.emit([], str(e))
-
-        threading.Thread(target=work, daemon=True).start()
-
-
-# --------------------------------------------------------------------------
-# Main window
-# --------------------------------------------------------------------------
-class StatusPanel(QWidget):
-    """Two-line status: lock icon + connection, and the location that starts at boot.
-    Country names are shown with their flag."""
-
-    ICON = 20      # lock size
-    SPACING = 6
-
-    def __init__(self):
-        super().__init__()
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.setSpacing(3)
-        self.rows = []
-        for _ in range(2):
-            row = QWidget()
-            lay = QHBoxLayout(row)
-            lay.setContentsMargins(0, 0, 0, 0)
-            lay.setSpacing(self.SPACING)
-            outer.addWidget(row)
-            self.rows.append(row)
-        self._text = ""
-
-    def text(self):
-        return self._text
-
-    @staticmethod
-    def _parts(prefix, codes):
-        parts = [prefix]
-        for i, code in enumerate(codes):
-            parts.append(("flag", code))
-            parts.append(f"{name_of(code)} ({code})" + ("," if i < len(codes) - 1 else ""))
-        return parts
-
-    def _fill(self, index, icon, parts, prefix=False):
-        row = self.rows[index]
-        lay = row.layout()
-        while lay.count():
-            item = lay.takeAt(0)
-            old = item.widget()
-            if old is not None:  # detach right away so nothing stale lingers on screen
-                old.hide()
-                old.setParent(None)
-                old.deleteLater()
-        if icon is not None:
-            lab = QLabel()
-            lab.setPixmap(icon)
-            lay.addWidget(lab)
-        for part in parts:
-            lab = QLabel()
-            if isinstance(part, tuple):
-                pm = flag_pixmap(part[1], 20, 15)
-                if pm is None:
-                    lab.deleteLater()
-                    continue
-                lab.setPixmap(pm)
-            else:
-                lab.setText(part)
-                if prefix and part is parts[0]:  # same width for both prefixes: flags line up
-                    fm = self.fontMetrics()
-                    lab.setMinimumWidth(max(fm.horizontalAdvance("Connected:"),
-                                            fm.horizontalAdvance("Starts at boot:")))
-            lay.addWidget(lab)
-        lay.addStretch(1)
-        row.setVisible(icon is not None or bool(parts))
-
-    def show_text(self, text):
-        """Replace the connection line only; the start-at-boot line stays visible."""
-        self._fill(0, None, [text])
-        self._text = "\n".join([text, *self._text.split("\n")[1:]])
-
-    def set_state(self, active, enabled, green, red):
-        by_name = lambda codes: sorted(codes, key=name_of)
-        label = lambda codes: ", ".join(f"{name_of(c)} ({c})" for c in by_name(codes))
-        if active:
-            self._fill(0, lock_pixmap(True, green), self._parts("Connected:", by_name(active)), prefix=True)
-            lines = ["Connected: " + label(active)]
-        else:
-            self._fill(0, lock_pixmap(False, red), ["Not connected"])
-            lines = ["Not connected"]
-        if enabled:
-            icon = dot_pixmap(True, green)
-            parts = self._parts("Starts at boot:", by_name(enabled))
-        else:
-            icon = dot_pixmap(False, red)
-            parts = ["Starts at boot:", f'<span style="color:{red.name()}">Disabled</span>']
-        self._fill(1, icon, parts, prefix=True)
-        lines.append("Starts at boot: " + (label(enabled) if enabled else "Disabled"))
-        self._text = "\n".join(lines)
-
-
-class CountryDelegate(QStyledItemDelegate):
-    """Draws a country row (flag + text, as usual) and the three marks at its right end."""
-
-    def __init__(self, view, marks):
-        super().__init__(view)
-        self.marks = marks
-
-    @staticmethod
-    def text_room(width, decoration):
-        return max(20, width - MARK_AREA - decoration - 14)
-
-    def initStyleOption(self, option, index):
-        super().initStyleOption(option, index)  # keep long text off the marks
-        room = self.text_room(option.rect.width(), option.decorationSize.width())
-        option.text = QFontMetrics(option.font).elidedText(option.text, Qt.TextElideMode.ElideRight, room)
-
-    def mark_at(self, row, pos):
-        """Which mark ('discord', 'reddit', 'star') is at `pos` in a row, or None."""
-        for tag, box in mark_layout(row).items():
-            if box.contains(pos):
-                return tag
-        return None
-
-    def paint(self, painter, option, index):
-        super().paint(painter, option, index)
-        code = index.data(Qt.ItemDataRole.UserRole)
-        pal = option.palette
-        dark = pal.color(QPalette.ColorRole.Base).lightness() < 128
-        boxes = mark_layout(option.rect)
-        hover = getattr(option.widget, "hover", None)
-        painter.save()
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        if option.state & QStyle.StateFlag.State_Selected:
-            # on the blue selected row, each group sits on a plate so grey and colours stay readable
-            plate = pal.color(QPalette.ColorRole.Base)
-            plate.setAlpha(238)
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(plate)
-            for group in (boxes["discord"].united(boxes["reddit"]), boxes["star"]):
-                painter.drawRoundedRect(QRectF(group).adjusted(0.5, 0.5, -0.5, -0.5), 7, 7)
-        for tag, box in boxes.items():
-            on = self.marks.is_favorite(code) if tag == "star" else self.marks.has_tag(code, tag)
-            if hover == (code, tag):
-                glow = pal.color(QPalette.ColorRole.Highlight)
-                glow.setAlpha(60)
-                painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(glow)
-                painter.drawRoundedRect(QRectF(box).adjusted(1, 1, -1, -1), 6, 6)
-            draw_mark(painter, tag, box, on, dark)
-        painter.restore()
-
-
-class CountryList(QListWidget):
-    """The country list. A click on a mark toggles it and nothing else; right-click opens the menu."""
-
-    markClicked = pyqtSignal(str, str)       # country code, 'discord' / 'reddit' / 'star'
-    menuRequested = pyqtSignal(str, QPoint)  # country code, where to show the menu
-
-    def __init__(self, marks):
-        super().__init__()
-        self.hover = None                    # (code, tag) under the mouse
-        self.delegate = CountryDelegate(self, marks)
-        self.setItemDelegate(self.delegate)
-        self.viewport().setMouseTracking(True)
-
-    def mark_under(self, pos):
-        idx = self.indexAt(pos)
-        if not idx.isValid():
-            return None, None
-        return idx.data(Qt.ItemDataRole.UserRole), self.delegate.mark_at(self.visualRect(idx), pos)
-
-    def mousePressEvent(self, event):
-        if event.button() == Qt.MouseButton.RightButton:
-            event.accept()  # the menu is about the row clicked; the selection stays where it is
-            return
-        if event.button() == Qt.MouseButton.LeftButton:
-            code, tag = self.mark_under(event.position().toPoint())
-            if tag:
-                event.accept()
-                self.markClicked.emit(code, tag)
-                return
-        super().mousePressEvent(event)
-
-    def mouseDoubleClickEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton and self.mark_under(event.position().toPoint())[1]:
-            self.mousePressEvent(event)  # a fast second click toggles again
-            return
-        super().mouseDoubleClickEvent(event)
-
-    def mouseMoveEvent(self, event):
-        code, tag = self.mark_under(event.position().toPoint())
-        now = (code, tag) if tag else None
-        if now != self.hover:
-            self.hover = now
-            self.viewport().update()
-            if now:
-                self.viewport().setCursor(Qt.CursorShape.PointingHandCursor)
-            else:
-                self.viewport().unsetCursor()
-        super().mouseMoveEvent(event)
-
-    def leaveEvent(self, event):
-        if self.hover:
-            self.hover = None
-            self.viewport().update()
-            self.viewport().unsetCursor()
-        super().leaveEvent(event)
-
-    def contextMenuEvent(self, event):
-        if event.reason() == event.Reason.Keyboard:  # the Menu key: the current row
-            idx = self.currentIndex()
-            if idx.isValid():
-                where = self.viewport().mapToGlobal(self.visualRect(idx).center())
-                self.menuRequested.emit(idx.data(Qt.ItemDataRole.UserRole), where)
-            return
-        idx = self.indexAt(event.pos())
-        if idx.isValid():
-            self.menuRequested.emit(idx.data(Qt.ItemDataRole.UserRole), event.globalPos())
-
-    def tip_for(self, code, tag):
-        on = self.delegate.marks.is_favorite(code) if tag == "star" else self.delegate.marks.has_tag(code, tag)
-        if tag == "star":
-            return "Favorite (click to remove)" if on else "Add to favorites"
-        service, where = tag.capitalize(), name_of(code)
-        if on:
-            return f"{service} works with {where} (click to turn off)"
-        return f"Mark: {service} works with {where}"
-
-    def viewportEvent(self, event):
-        if event.type() == QEvent.Type.ToolTip:
-            pos = event.pos()
-            code, tag = self.mark_under(pos)
-            text = self.tip_for(code, tag) if tag else ""
-            idx = self.indexAt(pos)
-            if not tag and idx.isValid():  # long rows are shortened: the tooltip has the whole text
-                full = idx.data(Qt.ItemDataRole.DisplayRole) or ""
-                room = self.delegate.text_room(self.visualRect(idx).width(), self.iconSize().width())
-                if QFontMetrics(self.font()).horizontalAdvance(full) > room:
-                    text = full
-            if text:
-                QToolTip.showText(event.globalPos(), text, self.viewport())
-            else:
-                QToolTip.hideText()
-            return True
-        return super().viewportEvent(event)
+from data_hm_vpn.marks import MARKS_MAX, Marks, RECENT_MAX, SERVICE_TAGS, parse_recent  # noqa: E402
+from data_hm_vpn.overlays import AboutOverlay, ConnectingOverlay, FavoritesFullOverlay, UpdateOverlay, make_job  # noqa: E402
+from data_hm_vpn.polkit import privileged, self_command  # noqa: E402
+from data_hm_vpn.settings import Appearance  # noqa: E402
+from data_hm_vpn.splash import make_splash, splash_wanted  # noqa: E402
+from data_hm_vpn.theme import app_icon, appearance_icon, info_icon, mark_icon  # noqa: E402
+from data_hm_vpn.widgets import ChipStrip, LinkLabel, StatusPanel  # noqa: E402
 
 
 class Window(QWidget):
@@ -495,7 +85,7 @@ class Window(QWidget):
         self.resize(460, 700)
 
         self.codes = load_codes()
-        self.marks = Marks(USER_DIR / "marks.json")
+        self.marks = Marks(config.USER_DIR / "marks.json")
         self.recent = parse_recent(self.appearance.settings.value("recent", ""))
         self.icons = {}
         self.active, self.enabled = set(), set()
@@ -1026,105 +616,14 @@ class Window(QWidget):
                      "Keeping the current list.")
             return
         try:
-            CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
-            CACHE_FILE.write_text(json.dumps(codes))
+            config.CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+            config.CACHE_FILE.write_text(json.dumps(codes))
         except OSError:
             pass
         self.codes = codes
         self.fill_list()
         self.refresh_chips()
-        self.log(f"✓ List updated: {len(codes)} locations (cache: {CACHE_FILE})")
-
-
-def splash_wanted():
-    return app_settings().value("splash", True, type=bool)
-
-
-# Where things are inside loading_bar.png (empty bar on top, full bar below).
-BAR_EMPTY = (72, 125, 1104, 174)    # x, y, width, height
-BAR_FULL = (72, 535, 1104, 174)
-BAR_CHANNEL = (52, 47, 1000, 81)    # the part that fills, relative to one bar
-BAR_SIZE = 0.40                     # bar width, as a share of the splash width
-BAR_FROM_BOTTOM = 1 / 6             # bar centre, as a share of the splash height
-
-
-class Splash(QWidget):
-    """The start-up picture: the loading bar fills for SPLASH_MS, everything
-    fades out over FADE_MS, then `done` is emitted. Clicks do nothing.
-
-    The fade is painted, because Wayland ignores window opacity."""
-
-    done = pyqtSignal()
-
-    def __init__(self, picture, bar, size):
-        super().__init__(None, Qt.WindowType.SplashScreen | Qt.WindowType.FramelessWindowHint)
-        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setFixedSize(size)
-        self.picture = picture  # in device pixels
-        self.bar = None
-        if not bar.isNull():
-            width = round(picture.width() * BAR_SIZE)
-            self.bar = [bar.copy(*part).scaledToWidth(width, Qt.TransformationMode.SmoothTransformation)
-                        for part in (BAR_EMPTY, BAR_FULL)]
-        self.elapsed = 0
-        self.clock = QElapsedTimer()
-        self.timer = QTimer(self)
-        self.timer.timeout.connect(self.tick)
-
-    def start(self):
-        self.clock.start()
-        self.timer.start(16)
-
-    def tick(self):
-        self.elapsed = self.clock.elapsed()
-        self.update()
-        if self.elapsed >= SPLASH_MS + FADE_MS:
-            self.timer.stop()
-            self.done.emit()
-
-    def progress(self):
-        return min(1.0, self.elapsed / SPLASH_MS)
-
-    def opacity(self):
-        return 1.0 - min(1.0, max(0, self.elapsed - SPLASH_MS) / FADE_MS)
-
-    def compose(self):
-        """Picture plus bar as one image, so that they fade as one."""
-        frame = self.picture.copy()
-        if self.bar:
-            empty, full = self.bar
-            x = (frame.width() - empty.width()) // 2
-            y = round(frame.height() * (1 - BAR_FROM_BOTTOM) - empty.height() / 2)
-            cx, cy, cw, ch = (round(v * empty.width() / BAR_EMPTY[2]) for v in BAR_CHANNEL)
-            filled = round(cw * self.progress())
-            p = QPainter(frame)
-            p.drawPixmap(x, y, empty)
-            if filled:
-                p.drawPixmap(x + cx, y + cy, full, cx, cy, filled, ch)
-            p.end()
-        return frame
-
-    def paintEvent(self, event):
-        p = QPainter(self)
-        p.setOpacity(self.opacity())
-        p.drawPixmap(self.rect(), self.compose())
-        p.end()
-
-
-def make_splash():
-    """The splash window, or None if it is switched off or splash.png can't be read."""
-    if not splash_wanted():
-        return None
-    pm = QPixmap(str(SPLASH_FILE))
-    if pm.isNull():
-        return None
-    screen = QGuiApplication.primaryScreen()
-    dpr = screen.devicePixelRatio()
-    width = min(SPLASH_WIDTH, int(screen.availableGeometry().width() * 0.8))
-    pm = pm.scaledToWidth(round(width * dpr), Qt.TransformationMode.SmoothTransformation)
-    splash = Splash(pm, QPixmap(str(BAR_FILE)), QSize(width, round(pm.height() / dpr)))
-    splash.move(screen.availableGeometry().center() - splash.rect().center())
-    return splash
+        self.log(f"✓ List updated: {len(codes)} locations (cache: {config.CACHE_FILE})")
 
 
 def main():
