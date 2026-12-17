@@ -116,12 +116,12 @@ if ignore.exists():
           "data_hm_vpn/marks.json" in lines and "data_hm_vpn/marks.json.*" in lines)
 
 # ---- the drawn marks -----------------------------------------------------------------------
-shape_ok = all(-0.01 <= gui.mark_path(tag).boundingRect().left() and gui.mark_path(tag).boundingRect().right() <= 24.01
-               and -0.01 <= gui.mark_path(tag).boundingRect().top() and gui.mark_path(tag).boundingRect().bottom() <= 24.01
-               and gui.mark_path(tag).boundingRect().width() > 15 for tag in ("discord", "reddit", "star"))
+shape_ok = all(-0.01 <= gui.theme.mark_path(tag).boundingRect().left() and gui.theme.mark_path(tag).boundingRect().right() <= 24.01
+               and -0.01 <= gui.theme.mark_path(tag).boundingRect().top() and gui.theme.mark_path(tag).boundingRect().bottom() <= 24.01
+               and gui.theme.mark_path(tag).boundingRect().width() > 15 for tag in ("discord", "reddit", "star"))
 check("Discord, Reddit and star outlines are drawn inside a 24x24 box", shape_ok)
 row = gui.QRect(0, 0, 430, 32)
-box = gui.mark_layout(row)
+box = gui.theme.mark_layout(row)
 check("marks sit at the far right: Discord and Reddit side by side, then a clear gap, then the star",
       box["discord"].right() + 1 == box["reddit"].left() and box["star"].left() - box["reddit"].right() > 12
       and row.right() - box["star"].right() >= 6 and all(row.contains(b) for b in box.values()), box)
@@ -137,7 +137,7 @@ def row_of(code):
     w.listw.scrollToItem(it)
     t.pump(app, 0.05)
     rect = w.listw.visualRect(w.listw.indexFromItem(it))
-    return rect, gui.mark_layout(rect)
+    return rect, gui.theme.mark_layout(rect)
 
 
 def click_mark(code, tag):
@@ -406,9 +406,9 @@ for mode in ("light", "dark"):
                 w.select_code("pt")        # keep the selection away from both rows
                 back, top, c_off = seen(w, off_code, tag)
                 back2, top2, c_on = seen(w, on_code, tag)
-            check(f"{mode}, {where}: faded grey {tag} is visible (contrast {c_off:.1f})", top is not None and c_off >= 2.0 and dist(top, QColor(gui.MARK_OFF[dark])) < 40, (top and top.name(), c_off))
+            check(f"{mode}, {where}: faded grey {tag} is visible (contrast {c_off:.1f})", top is not None and c_off >= 2.0 and dist(top, QColor(gui.theme.MARK_OFF[dark])) < 40, (top and top.name(), c_off))
             check(f"{mode}, {where}: full-colour {tag} is visible and in its colour (contrast {c_on:.1f})",
-                  top2 is not None and c_on >= 2.0 and dist(top2, QColor(gui.MARK_ON[tag][dark])) < 40, (top2 and top2.name(), c_on))
+                  top2 is not None and c_on >= 2.0 and dist(top2, QColor(gui.theme.MARK_ON[tag][dark])) < 40, (top2 and top2.name(), c_on))
 long_row = gui.QFontMetrics(w.font()).horizontalAdvance("United Arab Emirates   (ae)   — connected, starts at boot")
 check("long rows are shortened so they never run under the marks",
       gui.CountryDelegate.text_room(w.listw.viewport().width(), 36) < long_row)

@@ -64,7 +64,7 @@ else:
 
 
 def icon_bytes(mode):
-    img = gui.appearance_icon(mode, gui.QColor("#000000")).pixmap(20, 20).toImage()
+    img = gui.theme.appearance_icon(mode, gui.QColor("#000000")).pixmap(20, 20).toImage()
     return bytes(img.constBits().asarray(img.sizeInBytes()))
 
 
