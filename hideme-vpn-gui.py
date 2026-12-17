@@ -77,11 +77,6 @@ BAR_FILE = IMAGES_DIR / "loading_bar.png"
 SPLASH_MS = 3000       # the loading bar fills in this time
 FADE_MS = 1000         # then the splash screen fades out
 SPLASH_WIDTH = 640     # on-screen width; the height follows the picture
-FLATPAK_ID = os.environ.get("FLATPAK_ID")               # set inside a Flatpak sandbox
-IN_FLATPAK = Path("/.flatpak-info").exists()
-# Inside a Flatpak the sandbox cannot see the host's systemd or polkit, so
-# host commands go through flatpak-spawn (needs --talk-name=org.freedesktop.Flatpak).
-HOST = ["flatpak-spawn", "--host"] if IN_FLATPAK else []
 
 # --------------------------------------------------------------------------
 # Locations: short code used after "hide.me@"  ->  display name.
@@ -156,9 +151,6 @@ def desktop_file_installed():
 # Install / uninstall launcher (runs before Qt is imported)
 # --------------------------------------------------------------------------
 def install_launcher():
-    if IN_FLATPAK:
-        print("Not needed: the Flatpak installs its own menu entry.")
-        return
     home = Path.home()
     bin_dir = home / ".local" / "bin"
     app_dir = home / ".local" / "share" / "applications"
@@ -317,9 +309,7 @@ def policy_text():
 
 def polkit_state():
     """'none' (not installed), 'installed' (there, exactly as this version writes it, and safely
-    owned), 'outdated' (something is there but differs) or 'unavailable' (inside a Flatpak)."""
-    if IN_FLATPAK:
-        return "unavailable"
+    owned), 'outdated' (something is there but differs)."""
     p = polkit_paths()
     if not p["helper"].exists() and not p["policy"].exists():
         return "none"
@@ -376,9 +366,6 @@ def need_root(flag):
 
 
 def install_polkit():
-    if IN_FLATPAK:
-        print("Not available inside the Flatpak.", file=sys.stderr)
-        return 1
     if need_root("--install-polkit"):
         return 1
     os.umask(0o022)  # polkit must be able to read what we write, whatever sudo's umask is
@@ -730,7 +717,7 @@ def active_locations():
     """Codes of hide.me@<code> units that are active/activating right now."""
     try:
         out = subprocess.run(
-            HOST + ["systemctl", "list-units", "hide.me@*", "--plain", "--no-legend", "--no-pager"],
+            ["systemctl", "list-units", "hide.me@*", "--plain", "--no-legend", "--no-pager"],
             capture_output=True, text=True, timeout=5, env=clean_env(),
         ).stdout
     except Exception:
@@ -746,18 +733,7 @@ def active_locations():
 
 def enabled_locations():
     """Codes of hide.me@<code> units enabled at boot (symlinks in *.wants)."""
-    if IN_FLATPAK:  # the sandbox has its own /etc, so ask the host
-        try:
-            out = subprocess.run(
-                HOST + ["find", str(UNIT_DIR), "-mindepth", "2", "-maxdepth", "2",
-                        "-name", "hide.me@?*.service", "-printf", "%f\\n"],
-                capture_output=True, text=True, timeout=5, env=clean_env(),
-            ).stdout
-        except Exception:
-            return set()
-        names = out.splitlines()
-    else:
-        names = [Path(p).name for p in glob.glob(str(UNIT_DIR / "*.wants" / "hide.me@*.service"))]
+    names = [Path(p).name for p in glob.glob(str(UNIT_DIR / "*.wants" / "hide.me@*.service"))]
     found = set()
     for name in names:
         m = re.match(r"^hide\.me@([a-z0-9-]+)\.service$", name)
@@ -1015,7 +991,7 @@ class Appearance:
 
     Light and Dark use Qt's Fusion style with our own palettes. System follows
     the desktop: with a native Qt style (e.g. Breeze) it simply restores it;
-    with plain Fusion (AppImage/Flatpak) it picks light or dark from the
+    with plain Fusion (AppImage) it picks light or dark from the
     desktop's preference."""
 
     MODES = ("light", "dark", "system")
@@ -2608,19 +2584,15 @@ class Window(QWidget):
         p.finished.connect(lambda code, _st: self.on_finished(code, start_unit))
         p.errorOccurred.connect(self.on_process_error)
         self.proc = p
-        if IN_FLATPAK:
-            p.start("flatpak-spawn", ["--host", "pkexec", *args])
-        else:
-            p.start("pkexec", args)
+        p.start("pkexec", args)
 
     def on_process_error(self, err):
         if err == QProcess.ProcessError.FailedToStart:
-            self.log("✗ Could not run pkexec (is polkit installed?)" + (" via flatpak-spawn" if IN_FLATPAK else ""))
+            self.log("✗ Could not run pkexec (is polkit installed?)")
             self.proc = None
             self.set_busy(False)
             self.refresh_state(force=True)
-            self.connecting.fail("Is polkit installed?" + (" (run through flatpak-spawn)" if IN_FLATPAK else ""),
-                                 "Could not run pkexec, the password helper.")
+            self.connecting.fail("Is polkit installed?", "Could not run pkexec, the password helper.")
 
     def on_finished(self, code, start_unit):
         out = bytes(self.proc.readAll()).decode(errors="replace").strip()
@@ -2655,7 +2627,7 @@ class Window(QWidget):
     def log_journal(self, unit):
         try:
             tail = subprocess.run(
-                HOST + ["journalctl", "-u", unit, "-n", "10", "--no-pager", "-o", "cat"],
+                ["journalctl", "-u", unit, "-n", "10", "--no-pager", "-o", "cat"],
                 capture_output=True, text=True, timeout=5, env=clean_env(),
             ).stdout.strip()
         except Exception:
@@ -2668,7 +2640,7 @@ class Window(QWidget):
         """Open a web page in the default browser."""
         self.log(f"Opening {url}")
         try:  # clean_env: the AppImage's libraries must not leak into the browser
-            subprocess.Popen(HOST + ["xdg-open", url], env=clean_env(), start_new_session=True,
+            subprocess.Popen(["xdg-open", url], env=clean_env(), start_new_session=True,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except OSError:
             if not QDesktopServices.openUrl(QUrl(url)):
@@ -2789,7 +2761,7 @@ def make_splash():
 
 
 def main():
-    installed = bool(FLATPAK_ID) or desktop_file_installed()
+    installed = desktop_file_installed()
     if not installed:
         # Without a menu entry, Qt's registration with the desktop portal prints
         # a harmless "App info not found" warning. Run with --install to fix it
@@ -2800,7 +2772,7 @@ def main():
     app.setApplicationName("hide.me VPN")
     app.setApplicationVersion(__version__)
     if installed:
-        app.setDesktopFileName(FLATPAK_ID or APP_ID)
+        app.setDesktopFileName(APP_ID)
     app.setWindowIcon(app_icon())
     splash = make_splash()
     if splash:

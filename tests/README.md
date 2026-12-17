@@ -27,7 +27,6 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `test_marks.py` | favorite ★ and Discord/Reddit marks, Favorites / Recent tabs, `marks.json`, row look in both themes |
 | `test_connecting.py` | the connecting window: opens, stays until the command ends, closes after a success, stays on an error |
 | `test_polkit.py` | the root helper and its refusals, the policy, install / remove (into a temp folder), the About button |
-| `test_flatpak_mode.py` | every host command goes through `flatpak-spawn --host` (Flatpak is shelved; kept working) |
 
 ## How the fakes work
 
@@ -38,7 +37,6 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `systemctl` | tracks "active" units as files in `$FAKE_STATE` and "enabled" ones as symlinks in `$FAKE_UNITS/multi-user.target.wants` |
 | `pkexec` | runs the command as-is, with no root |
 | `busctl` | answers the desktop's dark/light question from `$FAKE_SCHEME` (0 none, 1 dark, 2 light) |
-| `flatpak-spawn` | logs the call to `$FAKE_SPAWN_LOG`, drops `--host`, runs the command |
 | `journalctl` | prints `fake journal line` |
 
 Failure switches (create a file in `$FAKE_ROOT`; `common.flag("name")` does it): `fail_start`

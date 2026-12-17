@@ -44,7 +44,6 @@ run "connecting panel"                  test_connecting.py
 run "password window (polkit)"          test_polkit.py
 run "appearance (Fusion, like AppImage)" test_theme.py
 run "appearance (native style)"         test_theme.py Windows
-run "Flatpak mode (shelved)"            test_flatpak_mode.py
 
 echo
 if [ $fails -eq 0 ]; then echo "All suites passed."; else echo "$fails suite(s) failed."; exit 1; fi

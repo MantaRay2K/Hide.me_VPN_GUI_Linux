@@ -75,7 +75,7 @@ pol = ET.fromstring(gui.policy_text())
 actions = pol.findall("action")
 check("the policy has one action with its own id", len(actions) == 1 and actions[0].get("id") == gui.POLKIT_ID, [a.get("id") for a in actions])
 act = actions[0]
-check("the action id is a reverse-domain name like the Flatpak's", gui.POLKIT_ID.startswith("io.github.hidemevpngui."))
+check("the action id is a reverse-domain name", gui.POLKIT_ID.startswith("io.github.hidemevpngui."))
 check("it has our own message", act.findtext("message") == gui.POLKIT_MESSAGE and "hide.me" in gui.POLKIT_MESSAGE)
 check("it has our icon name", act.findtext("icon_name") == gui.APP_ID)
 check("it is tied to the helper by path", [a.text for a in act.findall("annotate") if a.get("key") == "org.freedesktop.policykit.exec.path"] == [str(paths["helper"])])
@@ -131,10 +131,6 @@ check("remove works", quiet(gui.uninstall_polkit) == 0)
 check("it removes all three files", not any(p.exists() for p in paths.values()) and gui.polkit_state() == "none")
 check("removing again is fine", quiet(gui.uninstall_polkit) == 0)
 
-gui.IN_FLATPAK = True
-check("inside a Flatpak it is unavailable", gui.polkit_state() == "unavailable" and quiet(gui.install_polkit) == 1)
-check("and commands keep the old way", gui.privileged("start", ["pl"], ["old"]) == ["old"])
-gui.IN_FLATPAK = False
 
 # ---- the helper itself ----------------------------------------------------------------------------------
 root = fresh()
@@ -285,11 +281,6 @@ os.environ["APPIMAGE"] = "/x/hideme.AppImage"
 check("in an AppImage it runs the AppImage itself", gui.self_command() == ["/x/hideme.AppImage"])
 del os.environ["APPIMAGE"]
 
-gui.IN_FLATPAK = True
-about.refresh_password()
-check("in a Flatpak the About panel has no password button", about.btn_password.isHidden() and about.password_line.isHidden())
-gui.IN_FLATPAK = False
-about.refresh_password()
 w.close()
 
 # ---- the command line --------------------------------------------------------------------------------------

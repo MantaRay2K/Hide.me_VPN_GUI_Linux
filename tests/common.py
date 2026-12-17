@@ -18,7 +18,7 @@ _count = {"pass": 0, "fail": 0}
 _USER_DIR = __import__("pathlib").Path(__import__("tempfile").mkdtemp(prefix="hm-user-"))
 
 
-def load_gui(flatpak=False):
+def load_gui():
     """Import the app script as a module, pointed at the fake unit directory."""
     loader = importlib.machinery.SourceFileLoader("hideme_gui", str(SCRIPT))
     spec = importlib.util.spec_from_loader("hideme_gui", loader)
@@ -28,10 +28,6 @@ def load_gui(flatpak=False):
     gui.USER_DIR = _USER_DIR  # never read or write the real settings
     gui.CACHE_FILE = _USER_DIR / "locations.json"
     gui.LATEST_URL = (_USER_DIR / "no-network").as_uri()  # tests never ask the real GitHub
-    if flatpak:  # behave as if running inside a Flatpak sandbox
-        gui.IN_FLATPAK = True
-        gui.HOST = ["flatpak-spawn", "--host"]
-        gui.FLATPAK_ID = "io.github.hidemevpngui.HideMeVpnGui"
     return gui
 
 
