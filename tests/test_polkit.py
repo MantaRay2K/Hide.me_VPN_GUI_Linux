@@ -90,7 +90,7 @@ check("the helper, policy and icon are in place", all(p.is_file() for p in paths
 mode = lambda p: stat.S_IMODE(p.stat().st_mode)
 check("the helper is executable and only its owner can write it", mode(paths["helper"]) == 0o755, oct(mode(paths["helper"])))
 check("the policy and icon are readable by everyone, writable by the owner", mode(paths["policy"]) == 0o644 and mode(paths["icon"]) == 0o644)
-check("the icon is the app icon", paths["icon"].read_bytes() == gui.ICON_FILE.read_bytes())
+check("the icon is the app icon", paths["icon"].read_bytes() == gui.config.ICON_FILE.read_bytes())
 check("no half-written files are left", not list(root.rglob("*.new")))
 check("it is installed", gui.polkit.polkit_state() == "installed")
 check("installing again is fine", quiet(gui.polkit.install_polkit) == 0 and gui.polkit.polkit_state() == "installed")

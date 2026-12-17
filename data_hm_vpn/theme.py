@@ -7,6 +7,7 @@ import subprocess
 from PyQt6.QtCore import QPointF, QRect, QRectF, Qt
 from PyQt6.QtGui import QColor, QGuiApplication, QIcon, QPainter, QPainterPath, QPalette, QPen, QPixmap
 
+from data_hm_vpn.config import ICON_FILE
 from data_hm_vpn.launcher import clean_env
 from data_hm_vpn.mark_shapes import SHAPES
 
@@ -274,3 +275,9 @@ def mark_layout(row):
     reddit = QRect(star.left() - MARK_GAP - MARK_BOX, y, MARK_BOX, MARK_BOX)
     discord = QRect(reddit.left() - MARK_BOX, y, MARK_BOX, MARK_BOX)
     return {"discord": discord, "reddit": reddit, "star": star}
+
+
+def app_icon():
+    if ICON_FILE.exists():
+        return QIcon(str(ICON_FILE))
+    return QIcon.fromTheme("network-vpn")

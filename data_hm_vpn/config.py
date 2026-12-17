@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 
+__version__ = "1.3"   # the one place to raise at a release
 APP_ID = "hideme-vpn-gui"
 APP_TITLE = "hide.me VPN GUI"
 CREDIT = "Built by MantaRay2K with Claude AI assist"

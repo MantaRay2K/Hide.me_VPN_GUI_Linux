@@ -7,6 +7,7 @@ from pathlib import Path
 
 import common as t
 from common import check
+from PyQt6.QtCore import QRect
 
 gui = t.load_gui()
 from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
@@ -120,7 +121,7 @@ shape_ok = all(-0.01 <= gui.theme.mark_path(tag).boundingRect().left() and gui.t
                and -0.01 <= gui.theme.mark_path(tag).boundingRect().top() and gui.theme.mark_path(tag).boundingRect().bottom() <= 24.01
                and gui.theme.mark_path(tag).boundingRect().width() > 15 for tag in ("discord", "reddit", "star"))
 check("Discord, Reddit and star outlines are drawn inside a 24x24 box", shape_ok)
-row = gui.QRect(0, 0, 430, 32)
+row = QRect(0, 0, 430, 32)
 box = gui.theme.mark_layout(row)
 check("marks sit at the far right: Discord and Reddit side by side, then a clear gap, then the star",
       box["discord"].right() + 1 == box["reddit"].left() and box["star"].left() - box["reddit"].right() > 12

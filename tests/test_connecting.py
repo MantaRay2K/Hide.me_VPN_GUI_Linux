@@ -240,7 +240,7 @@ check("and it can be closed", not pan.isVisible())
 # ---- details of the panel itself -------------------------------------------------------------------
 pan.begin(gui.make_job("start", ["pl"]))
 pan.fail("a very long line of error text " * 30 + "\n" + "\n".join(f"line {i}" for i in range(20)))
-check("a long error is cut short", len(pan.detail.text()) <= gui.ERROR_CHARS and pan.detail.text().count("\n") < gui.ERROR_LINES, len(pan.detail.text()))
+check("a long error is cut short", len(pan.detail.text()) <= gui.overlays.ERROR_CHARS and pan.detail.text().count("\n") < gui.overlays.ERROR_LINES, len(pan.detail.text()))
 check("the full text is not lost, the log has it", pan.state == "error")
 w.resize(1, 1)
 t.pump(app, 0.1)

@@ -145,7 +145,7 @@ class FakeGitHub(http.server.BaseHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeGitHub)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 os.environ["no_proxy"] = "127.0.0.1"
-gui.LATEST_URL = f"http://127.0.0.1:{server.server_port}/releases/latest"
+gui.config.LATEST_URL = f"http://127.0.0.1:{server.server_port}/releases/latest"
 version_label = next(l for l in w.findChildren(QLabel) if l.text() == f"v{ver}")
 up = w.updates
 
@@ -161,16 +161,16 @@ def ask(tag):
 
 
 opened, real_popen = [], gui.subprocess.Popen
-major, minor = gui.version_tuple(ver)[:2]
-check("version tags compare as numbers", gui.version_tuple("v1.10") > gui.version_tuple("v1.9")
-      and gui.version_tuple("v1.0_stable") == (1, 0) and gui.version_tuple("nightly") == ())
+major, minor = gui.updatecheck.version_tuple(ver)[:2]
+check("version tags compare as numbers", gui.updatecheck.version_tuple("v1.10") > gui.updatecheck.version_tuple("v1.9")
+      and gui.updatecheck.version_tuple("v1.0_stable") == (1, 0) and gui.updatecheck.version_tuple("nightly") == ())
 check("same release -> up to date", ask(f"v{ver}") == "current", up.pill.text)
 check("clicking the version opens the window", up.isVisible())
 check("newer release -> update available, with its number",
       ask(f"v{major}.{minor + 1}") == "update" and f"v{major}.{minor + 1}" in up.pill.text, up.pill.text)
 check("older release -> this copy is newer", ask("v0.9") == "newer", up.pill.text)
 check("no release -> says it couldn't check", ask("") == "error", up.pill.text)
-gui.LATEST_URL = "http://127.0.0.1:9/releases/latest"
+gui.config.LATEST_URL = "http://127.0.0.1:9/releases/latest"
 check("no connection -> says it couldn't check", ask(f"v{ver}") == "error", up.pill.text)
 for width, height in ((460, 700), (w.minimumSizeHint().width(), w.minimumSizeHint().height())):
     w.resize(width, height); t.pump(app); w.grab()
@@ -181,7 +181,7 @@ check("Close is centred under the other two", up.btn_close.y() > up.btn_releases
 gui.subprocess.Popen = lambda args, **kw: opened.append(args[-1])
 up.btn_releases.click(); up.btn_github.click()
 gui.subprocess.Popen = real_popen
-check("buttons open Releases and the repository", opened == [gui.RELEASES_URL, gui.REPO_URL], opened)
+check("buttons open Releases and the repository", opened == [gui.config.RELEASES_URL, gui.REPO_URL], opened)
 up.btn_close.click()
 check("Close closes it", not up.isVisible())
 ask(f"v{ver}"); click(up, QPoint(4, 4))

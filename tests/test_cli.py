@@ -9,7 +9,7 @@ import common as t
 from common import check
 
 home = Path(os.environ["HOME"])
-src = t.SCRIPT.read_text(encoding="utf-8")
+src = (t.SCRIPT.parent / "data_hm_vpn" / "config.py").read_text(encoding="utf-8")  # the version lives in config.py
 version = re.search(r'^__version__ = "([^"]+)"', src, re.M).group(1)
 
 
