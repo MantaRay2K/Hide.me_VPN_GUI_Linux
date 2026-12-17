@@ -33,50 +33,15 @@ import urllib.request
 from pathlib import Path
 
 __version__ = "1.3"
-APP_ID = "hideme-vpn-gui"
-APP_TITLE = "hide.me VPN GUI"
-CREDIT = "Built by MantaRay2K with Claude AI assist"
-LICENSE_NAME = "GPL-3.0"
-AUTHOR = "MantaRay2K"                           # linked to the repository in the footer
-REPO_URL = "https://github.com/MantaRay2K/Hide.me_VPN_GUI_Linux"
-RELEASES_URL = REPO_URL + "/releases"           # "Go to Releases" in the update window
-LATEST_URL = RELEASES_URL + "/latest"           # redirects to the newest release (no API limit)
-LICENSE_URL = REPO_URL + "/blob/main/LICENSE"   # opened by the license in the footer
-UNIT_DIR = Path("/etc/systemd/system")
-SCRIPT_DIR = Path(__file__).resolve().parent     # resolve: --install links to us
-DATA_DIR = SCRIPT_DIR / "data_hm_vpn"
-IMAGES_DIR = DATA_DIR / "images"
-
-
-def user_dir():
-    """Where settings are saved. Portable: data_hm_vpn/ travels with the app.
-
-    An AppImage is read-only inside, so there the folder sits next to the
-    .AppImage file. If neither can be written, ~/.config is used instead."""
-    folder = DATA_DIR
-    appimage, appdir = os.environ.get("APPIMAGE"), os.environ.get("APPDIR")
-    if appimage and appdir and SCRIPT_DIR.is_relative_to(Path(appdir).resolve()):
-        base = Path(appimage).resolve().parent
-        if base == Path.home() / ".local" / "bin":   # --install: keep ~/.local/bin clean
-            base = Path.home() / ".local" / "share" / APP_ID
-        folder = base / DATA_DIR.name
-    probe = folder
-    while not probe.exists():
-        probe = probe.parent
-    if os.access(probe, os.W_OK):
-        return folder
-    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / APP_ID
-
-
-USER_DIR = user_dir()
-CACHE_FILE = USER_DIR / "locations.json"
-API_URL = "https://api.hide.me/v1/network/free/en"
-ICON_FILE = IMAGES_DIR / "app_icon.png"
-SPLASH_FILE = IMAGES_DIR / "splash.png"
-BAR_FILE = IMAGES_DIR / "loading_bar.png"
-SPLASH_MS = 3000       # the loading bar fills in this time
-FADE_MS = 1000         # then the splash screen fades out
-SPLASH_WIDTH = 640     # on-screen width; the height follows the picture
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # find data_hm_vpn/ however we are loaded
+from data_hm_vpn import config, launcher, polkit  # noqa: E402
+from data_hm_vpn.config import (  # noqa: E402
+    API_URL, APP_ID, APP_TITLE, AUTHOR, BAR_FILE, CACHE_FILE, CREDIT, FADE_MS, ICON_FILE,
+    LATEST_URL, LICENSE_NAME, LICENSE_URL, RELEASES_URL, REPO_URL, SPLASH_FILE, SPLASH_MS,
+    SPLASH_WIDTH, USER_DIR,
+)
+from data_hm_vpn.launcher import clean_env, desktop_file_installed  # noqa: E402
+from data_hm_vpn.polkit import polkit_state, privileged, self_command  # noqa: E402
 
 # --------------------------------------------------------------------------
 # Locations: short code used after "hide.me@"  ->  display name.
@@ -117,303 +82,20 @@ done
 systemctl enable @UNIT@
 """
 
-DESKTOP_ENTRY = """[Desktop Entry]
-Type=Application
-Name=hide.me VPN
-GenericName=VPN Control
-Comment=Start, stop and enable hide.me VPN locations
-Exec="{exec}"
-Icon={icon}
-Terminal=false
-Categories=Network;Security;
-StartupWMClass={app_id}
-"""
-
-
-def clean_env():
-    """Environment for system tools (systemctl, pkexec, ...): drop anything an
-    AppImage/bundled Python may have set that could confuse host binaries."""
-    env = dict(os.environ)
-    for key in ("LD_LIBRARY_PATH", "LD_PRELOAD", "PYTHONHOME", "PYTHONPATH"):
-        env.pop(key, None)
-    return env
-
-
-def desktop_file_installed():
-    """True if hideme-vpn-gui.desktop is in a standard applications folder."""
-    data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
-    data_dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
-    roots = [data_home] + [Path(d) for d in data_dirs.split(":") if d]
-    return any((r / "applications" / f"{APP_ID}.desktop").is_file() for r in roots)
-
-
-# --------------------------------------------------------------------------
-# Install / uninstall launcher (runs before Qt is imported)
-# --------------------------------------------------------------------------
-def install_launcher():
-    home = Path.home()
-    bin_dir = home / ".local" / "bin"
-    app_dir = home / ".local" / "share" / "applications"
-    icon_dir = home / ".local" / "share" / "icons" / "hicolor" / "256x256" / "apps"
-    lib_dir = home / ".local" / "share" / APP_ID  # the script and its data_hm_vpn/ folder
-    for d in (bin_dir, app_dir):
-        d.mkdir(parents=True, exist_ok=True)
-
-    appimage = os.environ.get("APPIMAGE")  # set by the AppImage runtime
-    if appimage:  # one self-contained file
-        source, target = Path(appimage), bin_dir / f"{APP_ID}.AppImage"
-        if source.resolve() != target.resolve():
-            shutil.copy2(source, target)
-        target.chmod(0o755)
-    else:  # copy script + data_hm_vpn/, and put a link to it in ~/.local/bin
-        source, script = Path(__file__).resolve(), lib_dir / f"{APP_ID}.py"
-        if source != script.resolve():
-            shutil.copytree(DATA_DIR, lib_dir / DATA_DIR.name, dirs_exist_ok=True,
-                            ignore=shutil.ignore_patterns("__pycache__", "settings.ini", "locations.json"))
-            shutil.copy2(source, script)
-        script.chmod(0o755)
-        target = bin_dir / APP_ID
-        target.unlink(missing_ok=True)  # 1.0 left a plain copy here
-        target.symlink_to(script)
-
-    icon = "network-vpn"
-    if ICON_FILE.exists():
-        icon_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(ICON_FILE, icon_dir / f"{APP_ID}.png")
-        icon = APP_ID
-    (app_dir / f"{APP_ID}.desktop").write_text(
-        DESKTOP_ENTRY.format(exec=target, app_id=APP_ID, icon=icon)
-    )
-    if shutil.which("update-desktop-database"):
-        subprocess.run(["update-desktop-database", str(app_dir)], check=False, env=clean_env())
-    print(f"Installed. Look for “hide.me VPN” in your application menu.\n  {target}")
-
-
-def uninstall_launcher():
-    home = Path.home()
-    for p in (
-        home / ".local" / "bin" / APP_ID,
-        home / ".local" / "bin" / f"{APP_ID}.AppImage",
-        home / ".local" / "share" / "applications" / f"{APP_ID}.desktop",
-        home / ".local" / "share" / "icons" / "hicolor" / "256x256" / "apps" / f"{APP_ID}.png",
-    ):
-        p.unlink(missing_ok=True)
-    lib_dir = home / ".local" / "share" / APP_ID
-    shutil.rmtree(lib_dir / DATA_DIR.name, ignore_errors=True)
-    (lib_dir / f"{APP_ID}.py").unlink(missing_ok=True)
-    if lib_dir.is_dir() and not any(lib_dir.iterdir()):
-        lib_dir.rmdir()
-    print("Removed.")
-
-
-# --------------------------------------------------------------------------
-# Password window: a polkit policy and a small root helper (one-time install)
-#
-# Without them the commands run through pkexec and the password window only says "run /bin/sh as
-# root". --install-polkit (run as root) puts three files in system folders: a helper that can only
-# start, stop, enable and disable hide.me locations; a polkit policy that gives that helper its own
-# message and icon and keeps the password for a few minutes; and the icon. The app uses the helper
-# only while it is there and exactly as this version writes it.
-# --------------------------------------------------------------------------
-POLKIT_ID = "io.github.hidemevpngui.HideMeVpnGui.control"
-POLKIT_ROOT = Path(os.environ.get("HIDEME_POLKIT_ROOT") or "/")  # the tests install into a temp folder
-SYSTEMCTL = "/usr/bin/systemctl"
-POLKIT_MESSAGE = "hide.me VPN GUI needs your password to start, stop or change a VPN connection"
-
-HELPER_SH = r"""#!/bin/sh
-# hide.me VPN GUI helper. Polkit (pkexec) runs it as root for hide.me VPN GUI. It does only this:
-#   start LOCATION       stop the other hide.me locations, then start this one
-#   stop LOCATION...     stop these locations
-#   enable LOCATION      turn off start at boot for the others, then turn it on for this one
-#   disable LOCATION...  turn off start at boot for these locations
-# A LOCATION is a short code such as pl or de; anything else is refused.
-# Installed by:  hideme-vpn-gui.py --install-polkit
-PATH=/usr/sbin:/usr/bin:/sbin:/bin
-export PATH
-SYSTEMCTL=@SYSTEMCTL@
-UNIT_DIR=@UNIT_DIR@
-
-fail() { echo "hideme-vpn-gui-helper: $1" >&2; exit 2; }
-
-action=$1
-[ "$#" -ge 2 ] || fail "usage: start|stop|enable|disable LOCATION..."
-shift
-[ "$#" -le 20 ] || fail "too many locations"
-units=""
-for code in "$@"; do
-  case "$code" in
-    ""|-*|*[!abcdefghijklmnopqrstuvwxyz0123456789-]*) fail "not a location: $code" ;;
-  esac
-  [ "${#code}" -le 41 ] || fail "not a location: $code"
-  units="$units hide.me@$code.service"
-done
-case "$action" in
-  start|enable) [ "$#" -eq 1 ] || fail "$action needs exactly one location" ;;
-esac
-unit="hide.me@$1.service"
-
-case "$action" in
-  start)
-    for u in $("$SYSTEMCTL" list-units 'hide.me@*' --plain --no-legend --no-pager | awk '$3=="active"||$3=="activating"{print $1}'); do
-      [ "$u" = "$unit" ] || "$SYSTEMCTL" stop "$u"
-    done
-    exec "$SYSTEMCTL" start "$unit" ;;
-  stop)
-    exec "$SYSTEMCTL" stop $units ;;
-  enable)
-    for u in $(find "$UNIT_DIR" -mindepth 2 -maxdepth 2 -name 'hide.me@?*.service' -printf '%f\n' | sort -u); do
-      [ "$u" = "$unit" ] || "$SYSTEMCTL" disable "$u"
-    done
-    exec "$SYSTEMCTL" enable "$unit" ;;
-  disable)
-    exec "$SYSTEMCTL" disable $units ;;
-  *)
-    fail "unknown action: $action" ;;
-esac
-"""
-
-
-def polkit_paths():
-    root = Path(POLKIT_ROOT)
-    return {"helper": root / "usr/libexec/hideme-vpn-gui-helper",
-            "policy": root / "usr/share/polkit-1/actions" / f"{POLKIT_ID}.policy",
-            "icon": root / "usr/share/icons/hicolor/256x256/apps" / f"{APP_ID}.png"}
-
-
-def helper_text():
-    return HELPER_SH.replace("@SYSTEMCTL@", shlex.quote(SYSTEMCTL)).replace("@UNIT_DIR@", shlex.quote(str(UNIT_DIR)))
-
-
-def policy_text():
-    from xml.sax.saxutils import escape
-    return f"""<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
- "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
-<policyconfig>
-  <vendor>{escape(APP_TITLE)} (unofficial)</vendor>
-  <vendor_url>{escape(REPO_URL)}</vendor_url>
-  <action id="{POLKIT_ID}">
-    <description>Control the hide.me VPN</description>
-    <message>{escape(POLKIT_MESSAGE)}</message>
-    <icon_name>{APP_ID}</icon_name>
-    <defaults>
-      <allow_any>auth_admin</allow_any>
-      <allow_inactive>auth_admin</allow_inactive>
-      <allow_active>auth_admin_keep</allow_active>
-    </defaults>
-    <annotate key="org.freedesktop.policykit.exec.path">{escape(str(polkit_paths()["helper"]))}</annotate>
-  </action>
-</policyconfig>
-"""
-
-
-def polkit_state():
-    """'none' (not installed), 'installed' (there, exactly as this version writes it, and safely
-    owned), 'outdated' (something is there but differs)."""
-    p = polkit_paths()
-    if not p["helper"].exists() and not p["policy"].exists():
-        return "none"
-    try:
-        same = (p["helper"].read_text(encoding="utf-8") == helper_text()
-                and p["policy"].read_text(encoding="utf-8") == policy_text())
-        info = p["helper"].stat()
-    except (OSError, UnicodeDecodeError):
-        return "outdated"
-    # root must own the helper and nobody else may change it, or it would be a way to become root
-    safe = (info.st_uid == 0 or Path(POLKIT_ROOT) != Path("/")) and not info.st_mode & 0o022
-    return "installed" if same and safe else "outdated"
-
-
-def self_command():
-    """How to run this program again from a command line (for pkexec and for the sudo hint)."""
-    appimage = os.environ.get("APPIMAGE")
-    return [appimage] if appimage else [sys.executable, str(Path(__file__).resolve())]
-
-
-def privileged(verb, codes, fallback):
-    """What to give pkexec: the helper when it is installed and current, otherwise the older way."""
-    if polkit_state() == "installed":
-        return [str(polkit_paths()["helper"]), verb, *codes]
-    return fallback
-
-
-def write_file(path, data, mode):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".new")
-    tmp.write_bytes(data)
-    os.chmod(tmp, mode)
-    os.replace(tmp, path)
-
-
-def refresh_icon_cache():
-    """Tell KDE and GTK that the icons changed. Both keep their own list of icons and only look again when
-    the theme folder is newer than that list, so the folder is touched (as package installers do)."""
-    theme = Path(POLKIT_ROOT) / "usr/share/icons/hicolor"
-    try:
-        os.utime(theme)
-    except OSError:
-        pass
-    if Path(POLKIT_ROOT) == Path("/") and shutil.which("gtk-update-icon-cache"):
-        subprocess.run(["gtk-update-icon-cache", "-q", "-t", "-f", str(theme)], check=False, capture_output=True)
-
-
-def need_root(flag):
-    if Path(POLKIT_ROOT) == Path("/") and os.geteuid() != 0:
-        print("This needs root. Run it like this and enter your password:\n"
-              f"  sudo {shlex.join(self_command())} {flag}", file=sys.stderr)
-        return True
-    return False
-
-
-def install_polkit():
-    if need_root("--install-polkit"):
-        return 1
-    os.umask(0o022)  # polkit must be able to read what we write, whatever sudo's umask is
-    p = polkit_paths()
-    try:
-        write_file(p["helper"], helper_text().encode("utf-8"), 0o755)
-        write_file(p["policy"], policy_text().encode("utf-8"), 0o644)
-        if ICON_FILE.exists():
-            write_file(p["icon"], ICON_FILE.read_bytes(), 0o644)
-    except OSError as e:
-        print(f"Could not install: {e}", file=sys.stderr)
-        return 1
-    refresh_icon_cache()
-    print(f"Installed {p['helper']}, {p['policy']} and the icon.")
-    print("The password window now shows the hide.me VPN GUI message and icon.")
-    return 0
-
-
-def uninstall_polkit():
-    if need_root("--uninstall-polkit"):
-        return 1
-    for path in polkit_paths().values():
-        try:
-            path.unlink()
-        except FileNotFoundError:
-            pass
-        except OSError as e:
-            print(f"Could not remove {path}: {e}", file=sys.stderr)
-            return 1
-    refresh_icon_cache()
-    print("Removed the custom password message. The standard password window is back.")
-    return 0
-
-
 if __name__ == "__main__" and len(sys.argv) > 1:
     if sys.argv[1] in ("--version", "-V"):
         print(f"{APP_TITLE} {__version__}")
         sys.exit(0)
     if sys.argv[1] == "--install":
-        install_launcher()
+        launcher.install_launcher()
         sys.exit(0)
     if sys.argv[1] == "--uninstall":
-        uninstall_launcher()
+        launcher.uninstall_launcher()
         sys.exit(0)
     if sys.argv[1] == "--install-polkit":
-        sys.exit(install_polkit())
+        sys.exit(polkit.install_polkit())
     if sys.argv[1] == "--uninstall-polkit":
-        sys.exit(uninstall_polkit())
+        sys.exit(polkit.uninstall_polkit())
 
 try:
     from PyQt6.QtCore import (QUrl, 
@@ -437,7 +119,6 @@ except ImportError:
 # --------------------------------------------------------------------------
 # Helpers
 # --------------------------------------------------------------------------
-sys.path.insert(0, str(SCRIPT_DIR))  # find data_hm_vpn/ however we are loaded
 # The app uses the last two; the tests also reach the first two through this module.
 from data_hm_vpn.flags import FLAG_PNG_B64, flag_emoji, flag_pixmap, make_flag_icon  # noqa: E402
 from data_hm_vpn.mark_shapes import SHAPES  # noqa: E402  (Discord and Reddit outlines)
@@ -733,7 +414,7 @@ def active_locations():
 
 def enabled_locations():
     """Codes of hide.me@<code> units enabled at boot (symlinks in *.wants)."""
-    names = [Path(p).name for p in glob.glob(str(UNIT_DIR / "*.wants" / "hide.me@*.service"))]
+    names = [Path(p).name for p in glob.glob(str(config.UNIT_DIR / "*.wants" / "hide.me@*.service"))]
     found = set()
     for name in names:
         m = re.match(r"^hide\.me@([a-z0-9-]+)\.service$", name)
@@ -2550,7 +2231,7 @@ class Window(QWidget):
         if not code:
             return
         u = unit_of(code)
-        script = ENABLE_SINGLE.replace("@UNIT@", u).replace("@DIR@", shlex.quote(str(UNIT_DIR)))
+        script = ENABLE_SINGLE.replace("@UNIT@", u).replace("@DIR@", shlex.quote(str(config.UNIT_DIR)))
         self.run(privileged("enable", [code], ["/bin/sh", "-c", script]),
                  f"enable {u} (disabling other locations first)", job=make_job("enable", [code]))
 

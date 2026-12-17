@@ -1,0 +1,95 @@
+"""Menu entry: --install / --uninstall (runs before Qt is imported, so no Qt in here)."""
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+from data_hm_vpn.config import APP_ID, DATA_DIR, ICON_FILE, SCRIPT_FILE
+
+DESKTOP_ENTRY = """[Desktop Entry]
+Type=Application
+Name=hide.me VPN
+GenericName=VPN Control
+Comment=Start, stop and enable hide.me VPN locations
+Exec="{exec}"
+Icon={icon}
+Terminal=false
+Categories=Network;Security;
+StartupWMClass={app_id}
+"""
+
+
+def clean_env():
+    """Environment for system tools (systemctl, pkexec, ...): drop anything an
+    AppImage/bundled Python may have set that could confuse host binaries."""
+    env = dict(os.environ)
+    for key in ("LD_LIBRARY_PATH", "LD_PRELOAD", "PYTHONHOME", "PYTHONPATH"):
+        env.pop(key, None)
+    return env
+
+
+def desktop_file_installed():
+    """True if hideme-vpn-gui.desktop is in a standard applications folder."""
+    data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+    data_dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+    roots = [data_home] + [Path(d) for d in data_dirs.split(":") if d]
+    return any((r / "applications" / f"{APP_ID}.desktop").is_file() for r in roots)
+
+
+# --------------------------------------------------------------------------
+# Install / uninstall launcher (runs before Qt is imported)
+# --------------------------------------------------------------------------
+def install_launcher():
+    home = Path.home()
+    bin_dir = home / ".local" / "bin"
+    app_dir = home / ".local" / "share" / "applications"
+    icon_dir = home / ".local" / "share" / "icons" / "hicolor" / "256x256" / "apps"
+    lib_dir = home / ".local" / "share" / APP_ID  # the script and its data_hm_vpn/ folder
+    for d in (bin_dir, app_dir):
+        d.mkdir(parents=True, exist_ok=True)
+
+    appimage = os.environ.get("APPIMAGE")  # set by the AppImage runtime
+    if appimage:  # one self-contained file
+        source, target = Path(appimage), bin_dir / f"{APP_ID}.AppImage"
+        if source.resolve() != target.resolve():
+            shutil.copy2(source, target)
+        target.chmod(0o755)
+    else:  # copy script + data_hm_vpn/, and put a link to it in ~/.local/bin
+        source, script = SCRIPT_FILE, lib_dir / f"{APP_ID}.py"
+        if source != script.resolve():
+            shutil.copytree(DATA_DIR, lib_dir / DATA_DIR.name, dirs_exist_ok=True,
+                            ignore=shutil.ignore_patterns("__pycache__", "settings.ini", "locations.json"))
+            shutil.copy2(source, script)
+        script.chmod(0o755)
+        target = bin_dir / APP_ID
+        target.unlink(missing_ok=True)  # 1.0 left a plain copy here
+        target.symlink_to(script)
+
+    icon = "network-vpn"
+    if ICON_FILE.exists():
+        icon_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ICON_FILE, icon_dir / f"{APP_ID}.png")
+        icon = APP_ID
+    (app_dir / f"{APP_ID}.desktop").write_text(
+        DESKTOP_ENTRY.format(exec=target, app_id=APP_ID, icon=icon)
+    )
+    if shutil.which("update-desktop-database"):
+        subprocess.run(["update-desktop-database", str(app_dir)], check=False, env=clean_env())
+    print(f"Installed. Look for “hide.me VPN” in your application menu.\n  {target}")
+
+
+def uninstall_launcher():
+    home = Path.home()
+    for p in (
+        home / ".local" / "bin" / APP_ID,
+        home / ".local" / "bin" / f"{APP_ID}.AppImage",
+        home / ".local" / "share" / "applications" / f"{APP_ID}.desktop",
+        home / ".local" / "share" / "icons" / "hicolor" / "256x256" / "apps" / f"{APP_ID}.png",
+    ):
+        p.unlink(missing_ok=True)
+    lib_dir = home / ".local" / "share" / APP_ID
+    shutil.rmtree(lib_dir / DATA_DIR.name, ignore_errors=True)
+    (lib_dir / f"{APP_ID}.py").unlink(missing_ok=True)
+    if lib_dir.is_dir() and not any(lib_dir.iterdir()):
+        lib_dir.rmdir()
+    print("Removed.")

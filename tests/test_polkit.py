@@ -24,17 +24,17 @@ check("tests don't use QtTest (the AppImage leaves it out)", "PyQt6.QtTest" not 
 
 FAKE_SYSTEMCTL = shutil.which("systemctl")
 check("the tests use the fake systemctl", FAKE_SYSTEMCTL is not None and str(t.ROOT) in FAKE_SYSTEMCTL, FAKE_SYSTEMCTL)
-check("and install into a temp folder, never the real /usr", str(gui.POLKIT_ROOT) != "/" and str(t.ROOT) in str(gui.POLKIT_ROOT), gui.POLKIT_ROOT)
-REAL_SYSTEMCTL, REAL_UNIT_DIR = gui.SYSTEMCTL, Path("/etc/systemd/system")  # the defaults a real install writes
+check("and install into a temp folder, never the real /usr", str(gui.polkit.POLKIT_ROOT) != "/" and str(t.ROOT) in str(gui.polkit.POLKIT_ROOT), gui.polkit.POLKIT_ROOT)
+REAL_SYSTEMCTL, REAL_UNIT_DIR = gui.polkit.SYSTEMCTL, Path("/etc/systemd/system")  # the defaults a real install writes
 
 
 def fresh(fake_systemctl=True):
     """A new empty install folder. The helper is written for the fake systemctl, so it can be run."""
     root = Path(tempfile.mkdtemp(prefix="hm-polkit-"))
-    gui.POLKIT_ROOT = root
+    gui.polkit.POLKIT_ROOT = root
     os.environ["HIDEME_POLKIT_ROOT"] = str(root)
-    gui.SYSTEMCTL = FAKE_SYSTEMCTL if fake_systemctl else REAL_SYSTEMCTL
-    gui.UNIT_DIR = t.UNITS if fake_systemctl else REAL_UNIT_DIR
+    gui.polkit.SYSTEMCTL = FAKE_SYSTEMCTL if fake_systemctl else REAL_SYSTEMCTL
+    gui.config.UNIT_DIR = t.UNITS if fake_systemctl else REAL_UNIT_DIR
     t.reset_fake_state()
     for name in ("slow", "fail_start", "fail_notfound", "cancel_pkexec"):
         t.flag(name, False)
@@ -48,7 +48,7 @@ def quiet(fn, *args):
 
 def helper(*args):
     """Run the installed helper (through sh, so a noexec temp folder doesn't matter)."""
-    return subprocess.run(["sh", str(gui.polkit_paths()["helper"]), *args], capture_output=True, text=True,
+    return subprocess.run(["sh", str(gui.polkit.polkit_paths()["helper"]), *args], capture_output=True, text=True,
                           env=dict(os.environ), timeout=20)
 
 
@@ -63,20 +63,20 @@ def wanted():
 
 # ---- the two texts ---------------------------------------------------------------------------------
 root = fresh()
-paths = gui.polkit_paths()
+paths = gui.polkit.polkit_paths()
 hp = root / "helper-check.sh"
-hp.write_text(gui.helper_text())
-check("the helper has no unfilled @ placeholders", "@SYSTEMCTL@" not in gui.helper_text() and "@UNIT_DIR@" not in gui.helper_text())
+hp.write_text(gui.polkit.helper_text())
+check("the helper has no unfilled @ placeholders", "@SYSTEMCTL@" not in gui.polkit.helper_text() and "@UNIT_DIR@" not in gui.polkit.helper_text())
 check("the helper is valid sh", subprocess.run(["sh", "-n", str(hp)]).returncode == 0)
-check("it starts with a shebang", gui.helper_text().startswith("#!/bin/sh\n"))
-check("it calls systemctl by full path", f"SYSTEMCTL={FAKE_SYSTEMCTL}" in gui.helper_text())
+check("it starts with a shebang", gui.polkit.helper_text().startswith("#!/bin/sh\n"))
+check("it calls systemctl by full path", f"SYSTEMCTL={FAKE_SYSTEMCTL}" in gui.polkit.helper_text())
 
-pol = ET.fromstring(gui.policy_text())
+pol = ET.fromstring(gui.polkit.policy_text())
 actions = pol.findall("action")
-check("the policy has one action with its own id", len(actions) == 1 and actions[0].get("id") == gui.POLKIT_ID, [a.get("id") for a in actions])
+check("the policy has one action with its own id", len(actions) == 1 and actions[0].get("id") == gui.polkit.POLKIT_ID, [a.get("id") for a in actions])
 act = actions[0]
-check("the action id is a reverse-domain name", gui.POLKIT_ID.startswith("io.github.hidemevpngui."))
-check("it has our own message", act.findtext("message") == gui.POLKIT_MESSAGE and "hide.me" in gui.POLKIT_MESSAGE)
+check("the action id is a reverse-domain name", gui.polkit.POLKIT_ID.startswith("io.github.hidemevpngui."))
+check("it has our own message", act.findtext("message") == gui.polkit.POLKIT_MESSAGE and "hide.me" in gui.polkit.POLKIT_MESSAGE)
 check("it has our icon name", act.findtext("icon_name") == gui.APP_ID)
 check("it is tied to the helper by path", [a.text for a in act.findall("annotate") if a.get("key") == "org.freedesktop.policykit.exec.path"] == [str(paths["helper"])])
 defaults = {c.tag: c.text for c in act.find("defaults")}
@@ -84,57 +84,57 @@ check("the password is asked, and kept for a few minutes at the user's own desk"
       defaults == {"allow_any": "auth_admin", "allow_inactive": "auth_admin", "allow_active": "auth_admin_keep"}, defaults)
 
 # ---- install and remove, step by step ----------------------------------------------------------------
-check("at first nothing is installed", gui.polkit_state() == "none")
-check("install works", quiet(gui.install_polkit) == 0)
+check("at first nothing is installed", gui.polkit.polkit_state() == "none")
+check("install works", quiet(gui.polkit.install_polkit) == 0)
 check("the helper, policy and icon are in place", all(p.is_file() for p in paths.values()), [p for p in paths.values() if not p.is_file()])
 mode = lambda p: stat.S_IMODE(p.stat().st_mode)
 check("the helper is executable and only its owner can write it", mode(paths["helper"]) == 0o755, oct(mode(paths["helper"])))
 check("the policy and icon are readable by everyone, writable by the owner", mode(paths["policy"]) == 0o644 and mode(paths["icon"]) == 0o644)
 check("the icon is the app icon", paths["icon"].read_bytes() == gui.ICON_FILE.read_bytes())
 check("no half-written files are left", not list(root.rglob("*.new")))
-check("it is installed", gui.polkit_state() == "installed")
-check("installing again is fine", quiet(gui.install_polkit) == 0 and gui.polkit_state() == "installed")
+check("it is installed", gui.polkit.polkit_state() == "installed")
+check("installing again is fine", quiet(gui.polkit.install_polkit) == 0 and gui.polkit.polkit_state() == "installed")
 
 theme = root / "usr/share/icons/hicolor"
 long_ago = time.time() - 3600
 os.utime(theme, (long_ago, long_ago))
 stamp = time.time() - 1
-quiet(gui.install_polkit)
+quiet(gui.polkit.install_polkit)
 check("installing touches the icon theme folder, so KDE and GTK look at the icons again", theme.stat().st_mtime >= stamp, (theme.stat().st_mtime, stamp))
 os.utime(theme, (long_ago, long_ago))
 stamp = time.time() - 1
-quiet(gui.uninstall_polkit)
+quiet(gui.polkit.uninstall_polkit)
 check("removing touches it too", theme.stat().st_mtime >= stamp)
-quiet(gui.install_polkit)
+quiet(gui.polkit.install_polkit)
 
 with open(paths["helper"], "a") as fh:
     fh.write("# changed\n")
-check("a changed helper is not trusted", gui.polkit_state() == "outdated")
-quiet(gui.install_polkit)
-check("installing repairs it", gui.polkit_state() == "installed")
+check("a changed helper is not trusted", gui.polkit.polkit_state() == "outdated")
+quiet(gui.polkit.install_polkit)
+check("installing repairs it", gui.polkit.polkit_state() == "installed")
 os.chmod(paths["helper"], 0o777)
-check("a helper anyone can write is not trusted", gui.polkit_state() == "outdated")
-quiet(gui.install_polkit)
-check("installing repairs that too", gui.polkit_state() == "installed" and mode(paths["helper"]) == 0o755)
+check("a helper anyone can write is not trusted", gui.polkit.polkit_state() == "outdated")
+quiet(gui.polkit.install_polkit)
+check("installing repairs that too", gui.polkit.polkit_state() == "installed" and mode(paths["helper"]) == 0o755)
 paths["policy"].write_text(paths["policy"].read_text().replace("auth_admin_keep", "yes"))
-check("a changed policy is not trusted", gui.polkit_state() == "outdated")
-quiet(gui.install_polkit)
+check("a changed policy is not trusted", gui.polkit.polkit_state() == "outdated")
+quiet(gui.polkit.install_polkit)
 paths["helper"].unlink()
-check("a missing helper is not trusted", gui.polkit_state() == "outdated")
-quiet(gui.install_polkit)
-check("an older copy (different text) counts as outdated", gui.polkit_state() == "installed")
-gui.SYSTEMCTL = "/somewhere/else/systemctl"
-check("a helper for another systemctl counts as outdated", gui.polkit_state() == "outdated")
-gui.SYSTEMCTL = FAKE_SYSTEMCTL
+check("a missing helper is not trusted", gui.polkit.polkit_state() == "outdated")
+quiet(gui.polkit.install_polkit)
+check("an older copy (different text) counts as outdated", gui.polkit.polkit_state() == "installed")
+gui.polkit.SYSTEMCTL = "/somewhere/else/systemctl"
+check("a helper for another systemctl counts as outdated", gui.polkit.polkit_state() == "outdated")
+gui.polkit.SYSTEMCTL = FAKE_SYSTEMCTL
 
-check("remove works", quiet(gui.uninstall_polkit) == 0)
-check("it removes all three files", not any(p.exists() for p in paths.values()) and gui.polkit_state() == "none")
-check("removing again is fine", quiet(gui.uninstall_polkit) == 0)
+check("remove works", quiet(gui.polkit.uninstall_polkit) == 0)
+check("it removes all three files", not any(p.exists() for p in paths.values()) and gui.polkit.polkit_state() == "none")
+check("removing again is fine", quiet(gui.polkit.uninstall_polkit) == 0)
 
 
 # ---- the helper itself ----------------------------------------------------------------------------------
 root = fresh()
-quiet(gui.install_polkit)
+quiet(gui.polkit.install_polkit)
 r = helper("start", "pl")
 check("start works", r.returncode == 0 and active() == ["hide.me@pl.service"], (r.returncode, r.stderr, active()))
 r = helper("start", "rs")
@@ -208,8 +208,8 @@ check("without the helper Start uses the old script", calls[-1][:2] == ["/bin/sh
 do(w.btn_stop)
 check("and Stop uses plain systemctl", calls[-1][0] == "systemctl" and calls[-1][1] == "stop", calls[-1])
 
-quiet(gui.install_polkit)
-helper_path = str(gui.polkit_paths()["helper"])
+quiet(gui.polkit.install_polkit)
+helper_path = str(gui.polkit.polkit_paths()["helper"])
 do(w.btn_start)
 check("with the helper Start uses it", calls[-1] == [helper_path, "start", "pl"], calls[-1])
 check("and it really connects", "hide.me@pl.service" in active() and "pl" in w.active and "✓ Done" in w.logw.toPlainText(), (active(), w.logw.toPlainText()[-200:]))
@@ -226,7 +226,7 @@ do(w.btn_start)
 check("a cancelled password is still an error with the helper", w.connecting.state == "idle" and "cancelled" in w.logw.toPlainText().lower())
 t.flag("cancel_pkexec", False)
 
-with open(gui.polkit_paths()["helper"], "a") as fh:
+with open(gui.polkit.polkit_paths()["helper"], "a") as fh:
     fh.write("# changed\n")
 do(w.btn_start)
 check("a changed helper is not used, the old way takes over", calls[-1][:2] == ["/bin/sh", "-c"], calls[-1][:2])
@@ -254,7 +254,7 @@ check("the button runs this program again with --install-polkit", calls and call
 check("the connecting panel says what is going on", w.connecting.isVisible() and w.connecting.message.text() == "Installing the password message…", w.connecting.message.text())
 check("the run finishes", t.wait_idle(app, w))
 check("the panel says it is installed", w.connecting.state == "done" and "installed" in w.connecting.message.text(), (w.connecting.state, w.connecting.message.text()))
-check("the files are there", gui.polkit_state() == "installed", gui.polkit_state())
+check("the files are there", gui.polkit.polkit_state() == "installed", gui.polkit.polkit_state())
 check("the log has what the installer said", "Installed" in w.logw.toPlainText())
 w.connecting.close_result()
 about.open()
@@ -264,21 +264,21 @@ calls.clear()
 about.btn_password.click()
 check("and the button removes it with --uninstall-polkit", calls[-1][-1] == "--uninstall-polkit")
 check("the remove run finishes", t.wait_idle(app, w))
-check("it is gone and the panel says so", gui.polkit_state() == "none" and "removed" in w.connecting.message.text(), w.connecting.message.text())
+check("it is gone and the panel says so", gui.polkit.polkit_state() == "none" and "removed" in w.connecting.message.text(), w.connecting.message.text())
 w.connecting.close_result()
 about.open()
 check("About offers the install again", about.btn_password.text() == "Install custom password message")
 
-quiet(gui.install_polkit)
-with open(gui.polkit_paths()["helper"], "a") as fh:
+quiet(gui.polkit.install_polkit)
+with open(gui.polkit.polkit_paths()["helper"], "a") as fh:
     fh.write("# older\n")
 about.open()
 check("an outdated copy is offered an update", about.btn_password.text() == "Update custom password message" and about.password_action == "install" and "update" in about.password_line.text(), about.btn_password.text())
-quiet(gui.uninstall_polkit)
+quiet(gui.polkit.uninstall_polkit)
 about.dismiss()
 
 os.environ["APPIMAGE"] = "/x/hideme.AppImage"
-check("in an AppImage it runs the AppImage itself", gui.self_command() == ["/x/hideme.AppImage"])
+check("in an AppImage it runs the AppImage itself", gui.polkit.self_command() == ["/x/hideme.AppImage"])
 del os.environ["APPIMAGE"]
 
 w.close()
@@ -296,9 +296,9 @@ def cli(*args, env_root=True):
 
 r = cli("--install-polkit")
 check("--install-polkit succeeds", r.returncode == 0 and "Installed" in r.stdout, r.stdout + r.stderr)
-check("and the files are in place", gui.polkit_state() == "installed")
+check("and the files are in place", gui.polkit.polkit_state() == "installed")
 r = cli("--uninstall-polkit")
-check("--uninstall-polkit succeeds", r.returncode == 0 and gui.polkit_state() == "none", r.stdout + r.stderr)
+check("--uninstall-polkit succeeds", r.returncode == 0 and gui.polkit.polkit_state() == "none", r.stdout + r.stderr)
 if os.geteuid() != 0:
     r = cli("--install-polkit", env_root=False)
     check("without root it says to use sudo and exit 1", r.returncode == 1 and "sudo" in r.stderr and "--install-polkit" in r.stderr, r.stderr)
