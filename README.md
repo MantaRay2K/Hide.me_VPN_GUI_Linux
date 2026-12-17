@@ -1,6 +1,6 @@
 ﻿<div align="center">
 
-<img src="readme_img.jpg" width="640" alt="hide.me VPN GUI for the Linux CLI, made by MantaRay2K">
+<img src="readme_img.png" width="640" alt="hide.me VPN GUI for the Linux CLI, made by MantaRay2K">
 
 # hide.me VPN GUI
 
