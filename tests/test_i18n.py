@@ -1,0 +1,102 @@
+"""Translations: the file format, fallbacks, safe {name} filling, language discovery, the real files."""
+import sys
+import tempfile
+from pathlib import Path
+
+import common as t
+from common import check
+
+sys.path.insert(0, str(t.SCRIPT.parent))
+from data_hm_vpn import config, i18n  # noqa: E402
+
+REAL_DIR = i18n.LOCALE_DIR
+tmp = Path(tempfile.mkdtemp(prefix="hm-i18n-"))
+fake_locale, fake_user = tmp / "locale", tmp / "user"
+fake_locale.mkdir()
+fake_user.mkdir()
+i18n.LOCALE_DIR, config.USER_DIR = fake_locale, fake_user   # never touch real files in the tests below
+
+
+def put(folder, name, text):
+    (folder / f"{name}.txt").write_text(text, encoding="utf-8")
+
+
+# --- the file format -------------------------------------------------------------------------
+got = i18n.parse("\ufeff# note\n\n_name = Test\na = one\n  b=  two words  \nc = x = y\nd = line\\nbreak\nno equals sign\n = nokey\n")
+check("parse: comments, blanks and bad lines are skipped", set(got) == {"_name", "a", "b", "c", "d"}, got)
+check("parse: spaces trimmed, first = splits, \\n is a line break",
+      got["b"] == "two words" and got["c"] == "x = y" and got["d"] == "line\nbreak")
+
+# --- safe filling ----------------------------------------------------------------------------
+check("fill: known name", i18n.fill("Hello {name}!", {"name": "Ann"}) == "Hello Ann!")
+check("fill: number and repeat", i18n.fill("{n} of {n}", {"n": 3}) == "3 of 3")
+check("fill: unknown name stays", i18n.fill("{a} {b}", {"a": 1}) == "1 {b}")
+bad = ["{", "}", "{}", "{0}", "{a.b}", "{a!r}", "{a:>5}", "{{a}}", "100%", "{a"]
+check("fill: odd braces never crash", all(isinstance(i18n.fill(s, {"a": 1}), str) for s in bad))
+check("fill: no values leaves the text alone", i18n.fill("{a}", {}) == "{a}")
+check("placeholders() lists the names", i18n.placeholders("{a} and {b} and {a}") == {"a", "b"})
+
+# --- fallbacks -------------------------------------------------------------------------------
+put(fake_locale, "en", "_name = English\nhello = Hello {name}\nonly_en = Only English\nempty = Not empty\n")
+put(fake_locale, "de", "_name = Deutsch\nhello = Hallo {name}\nempty =\n")
+i18n.reset()
+check("English text", i18n.t("hello", name="Ann") == "Hello Ann")
+check("missing key shows the key", i18n.t("nope") == "nope")
+check("set_language(de) works", i18n.set_language("de") and i18n.current() == "de")
+check("German text", i18n.t("hello", name="Ann") == "Hallo Ann")
+check("key missing in German falls back to English", i18n.t("only_en") == "Only English")
+check("empty text falls back to English", i18n.t("empty") == "Not empty")
+check("wrong placeholder in a translation cannot crash", i18n.t("hello", other=1) == "Hallo {name}")
+check("unknown language gives English", i18n.set_language("xx") is False and i18n.current() == "en"
+      and i18n.t("hello", name="Ann") == "Hello Ann")
+check("set_language(en) back", i18n.set_language("en") and i18n.current() == "en")
+check("language code with a path is refused", i18n.set_language("../x") is False)
+
+# --- finding the languages -------------------------------------------------------------------
+put(fake_locale, "pt_BR", "_name = Português (Brasil)\n")
+put(fake_locale, "fr", "_name = Français\n")
+put(fake_locale, "noname", "hello = x\n")        # code is wrong, too
+put(fake_locale, "es", "hello = no name line\n")  # valid code, but no _name
+put(fake_locale, "English", "_name = English\n")
+put(fake_locale, "xx_yy", "_name = Bad case\n")
+(fake_locale / "ru.txt").write_bytes(b"\xff\xfe\x00bad bytes")   # unreadable: skipped, no crash
+check("languages: English first, then by own name, bad files skipped",
+      list(i18n.languages().items()) == [("en", "English"), ("de", "Deutsch"), ("fr", "Français"),
+                                         ("pt_BR", "Português (Brasil)")], i18n.languages())
+
+# --- a folder next to the AppImage -----------------------------------------------------------
+(fake_user / "locale").mkdir()
+put(fake_user / "locale", "de", "hello = Servus {name}\n")
+put(fake_user / "locale", "it", "_name = Italiano\nhello = Ciao {name}\n")
+i18n.reset()
+check("user folder adds a language", i18n.languages().get("it") == "Italiano")
+i18n.set_language("de")
+check("user folder overrides one text, the rest stays", i18n.t("hello", name="Ann") == "Servus Ann"
+      and i18n.languages()["de"] == "Deutsch")
+
+# --- the real files in the repo --------------------------------------------------------------
+i18n.LOCALE_DIR, config.USER_DIR = REAL_DIR, fake_user / "none"
+i18n.reset()
+files = sorted(REAL_DIR.glob("*.txt"))
+check("data_hm_vpn/locale/en.txt exists", (REAL_DIR / "en.txt").exists())
+english = i18n.read_file(REAL_DIR / "en.txt")
+check("en.txt has _name = English", english.get("_name") == "English")
+for path in files:
+    lines = [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines()]
+    first = next((ln for ln in lines if ln and not ln.startswith("#")), "")
+    check(f"{path.name}: first line is _name", first.startswith("_name"), first)
+    keys = [ln.partition("=")[0].strip() for ln in lines if ln and not ln.startswith("#")]
+    check(f"{path.name}: every line is key = text, no repeated key",
+          all("=" in ln for ln in lines if ln and not ln.startswith("#")) and len(keys) == len(set(keys)))
+    if path.name == "en.txt":
+        continue
+    texts = i18n.read_file(path)
+    check(f"{path.name}: same keys as English", set(texts) == set(english),
+          f"missing {sorted(set(english) - set(texts))} extra {sorted(set(texts) - set(english))}")
+    check(f"{path.name}: same {{placeholders}} as English",
+          all(i18n.placeholders(texts.get(k, "")) == i18n.placeholders(v) for k, v in english.items()),
+          [k for k, v in english.items() if i18n.placeholders(texts.get(k, "")) != i18n.placeholders(v)])
+check("every real language has a code the loader accepts",
+      all(i18n._CODE.match(p.stem) for p in files), [p.name for p in files])
+
+t.finish()

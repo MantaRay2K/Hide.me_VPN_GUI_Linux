@@ -1,0 +1,9 @@
+# hide.me VPN GUI - English (the original; every other language is a copy of this file).
+#
+# How to translate: copy this file to your language code (de.txt, fr.txt, pt_BR.txt), change
+# the first line (_name) to your language's own name, and translate the text after each "=".
+#   - Never change the part before the "=" (the key).
+#   - Keep every {name} exactly as it is; it is filled in by the program (you may move it).
+#   - \n is a line break. Lines starting with # are notes and are never shown.
+#   - A line you leave out or empty shows the English text instead.
+_name = English

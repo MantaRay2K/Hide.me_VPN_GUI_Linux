@@ -58,7 +58,7 @@ def install_launcher():
         source, script = SCRIPT_FILE, lib_dir / f"{APP_ID}.py"
         if source != script.resolve():
             shutil.copytree(DATA_DIR, lib_dir / DATA_DIR.name, dirs_exist_ok=True,
-                            ignore=shutil.ignore_patterns("__pycache__", "settings.ini", "locations.json"))
+                            ignore=shutil.ignore_patterns("__pycache__", "settings.ini", "locations.json", "marks.json"))
             shutil.copy2(source, script)
         script.chmod(0o755)
         target = bin_dir / APP_ID

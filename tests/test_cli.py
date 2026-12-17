@@ -44,4 +44,19 @@ check("AppImage mode copies the AppImage itself", target.exists() and os.access(
 check("... and points the menu entry at it", f'Exec="{target}"' in (desktop.read_text() if desktop.exists() else ""))
 run("--uninstall")
 check("uninstall removes the AppImage copy too", not target.exists())
+
+# --install must not carry the user's own files along (settings, locations, favorites/marks)
+import shutil
+import tempfile
+copy = Path(tempfile.mkdtemp(prefix="hm-copy-")) / "app"
+shutil.copytree(t.SCRIPT.parent, copy, ignore=shutil.ignore_patterns(".git", "__pycache__", "tests", "packaging", "*.png"))
+for name in ("settings.ini", "locations.json", "marks.json"):
+    (copy / "data_hm_vpn" / name).write_text("{}")
+r = subprocess.run([sys.executable, str(copy / "hideme-vpn-gui.py"), "--install"], capture_output=True, text=True,
+                   env={k: v for k, v in os.environ.items() if k != "APPIMAGE"}, timeout=30)
+lib = home / ".local/share/hideme-vpn-gui/data_hm_vpn"
+check("--install copies the program files", r.returncode == 0 and (lib / "config.py").exists(), r.stderr)
+check("--install leaves settings.ini, locations.json and marks.json behind",
+      not any((lib / n).exists() for n in ("settings.ini", "locations.json", "marks.json")))
+run("--uninstall")
 t.finish()
