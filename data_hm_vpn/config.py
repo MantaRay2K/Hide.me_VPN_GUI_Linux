@@ -23,13 +23,12 @@ def user_dir():
     """Where settings are saved. Portable: data_hm_vpn/ travels with the app.
 
     An AppImage is read-only inside, so there the folder sits next to the
-    .AppImage file. If neither can be written, ~/.config is used instead."""
+    .AppImage file (always, also after --install: it stays portable).
+    If neither can be written, ~/.config is used instead."""
     folder = DATA_DIR
     appimage, appdir = os.environ.get("APPIMAGE"), os.environ.get("APPDIR")
     if appimage and appdir and SCRIPT_DIR.is_relative_to(Path(appdir).resolve()):
         base = Path(appimage).resolve().parent
-        if base == Path.home() / ".local" / "bin":   # --install: keep ~/.local/bin clean
-            base = Path.home() / ".local" / "share" / APP_ID
         folder = base / DATA_DIR.name
     probe = folder
     while not probe.exists():

@@ -59,4 +59,14 @@ check("--install copies the program files", r.returncode == 0 and (lib / "config
 check("--install leaves settings.ini, locations.json and marks.json behind",
       not any((lib / n).exists() for n in ("settings.ini", "locations.json", "marks.json")))
 run("--uninstall")
+
+# an AppImage is portable: its data_hm_vpn folder is always next to the .AppImage file, also after --install
+sys.path.insert(0, str(t.SCRIPT.parent))
+from data_hm_vpn import config  # noqa: E402
+old_env = {k: os.environ.get(k) for k in ("APPIMAGE", "APPDIR")}
+for place in (home / "Downloads", home / ".local/bin"):
+    os.environ["APPIMAGE"], os.environ["APPDIR"] = str(place / "x.AppImage"), str(config.SCRIPT_DIR)
+    check(f"AppImage in {place.relative_to(home)}: settings go next to it", config.user_dir() == place / "data_hm_vpn", config.user_dir())
+for k, v in old_env.items():
+    os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
 t.finish()

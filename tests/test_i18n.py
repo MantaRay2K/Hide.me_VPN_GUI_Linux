@@ -74,6 +74,32 @@ i18n.set_language("de")
 check("user folder overrides one text, the rest stays", i18n.t("hello", name="Ann") == "Servus Ann"
       and i18n.languages()["de"] == "Deutsch")
 
+# --- the panels really use the chosen language ----------------------------------------------
+put(fake_locale, "zz", "_name = Zed\nbutton.close = ZZ-Close\nabout.summary = ZZ summary\nupdate.available = ZZ new v{latest}\n"
+                       "job.start.text_working = ZZ connecting {name}\nfavfull.message = ZZ {max} full, add {new}\n")
+put(fake_locale, "en", (REAL_DIR / "en.txt").read_text(encoding="utf-8"))   # the real English texts
+gui = t.load_gui()
+from PyQt6.QtWidgets import QApplication, QWidget  # noqa: E402
+app = QApplication([])
+host = QWidget()
+host.resize(520, 640)
+i18n.reset()
+i18n.set_language("zz")
+about = gui.AboutOverlay(host, lambda url: None)
+check("About: translated text and Close button", about.summary.text() == "ZZ summary" and about.btn_close.text() == "ZZ-Close")
+check("About: a text the language lacks shows English", about.btn_github.text() == "Go to GitHub")
+job = gui.make_job("start", ["pl"])
+check("connecting texts use the language and fill {name}", job["texts"]["working"] == "ZZ connecting " + gui.name_of("pl"), job["texts"])
+fav = gui.FavoritesFullOverlay(host)
+fav.fill("pl", ["rs", "de", "fr", "at", "ch"])
+check("Favorites-full message uses the language", fav.message.text() == f"ZZ {gui.MARKS_MAX} full, add {gui.name_of('pl')}", fav.message.text())
+i18n.set_language("en")
+about.open()
+check("opening a panel again picks up a changed language", about.summary.text().startswith("An unofficial desktop app")
+      and about.btn_close.text() == "Close")
+about.hide()
+i18n.reset()
+
 # --- the real files in the repo --------------------------------------------------------------
 i18n.LOCALE_DIR, config.USER_DIR = REAL_DIR, fake_user / "none"
 i18n.reset()

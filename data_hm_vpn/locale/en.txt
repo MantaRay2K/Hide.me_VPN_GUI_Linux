@@ -7,3 +7,91 @@
 #   - \n is a line break. Lines starting with # are notes and are never shown.
 #   - A line you leave out or empty shows the English text instead.
 _name = English
+
+# ---- Shared
+button.close = Close
+button.github = Go to GitHub
+
+# ---- About window
+about.summary = An unofficial desktop app for the hide.me VPN command-line client on Linux. Connect and disconnect, choose a location to start at boot, and see your connection status at a glance.
+about.not_affiliated = Not affiliated with hide.me.
+about.license = License: {license}
+about.password_standard = The password window is the standard system one.
+about.password_custom = The password window shows this app's own message and icon.
+about.password_outdated = The custom password message needs an update.
+about.password_install = Install custom password message
+about.password_remove = Remove custom password message
+about.password_update = Update custom password message
+
+# ---- Update window (v{latest} / v{mine} are version numbers, keep the v)
+update.releases = Go to Releases
+update.checking = Checking for updates…
+update.asking = Asking GitHub for the latest release
+update.error = Couldn’t check for updates
+update.error_detail = Check your connection, then try again.
+update.available = Update available: v{latest}
+update.available_detail = You have v{mine}. Get v{latest} from Releases.
+update.newer = Newer than the latest release
+update.latest = Latest release: v{latest}
+update.current = You’re up to date
+
+# ---- Favorites full
+favfull.message = All {max} favorite slots are full. To add {new}, first unselect one of these:
+favfull.replace = Replace {old} with {new}
+
+# ---- Connecting window
+connecting.log_note = More details are in the log.
+connecting.password_hint = A password prompt may appear. This can take a few seconds.
+connecting.n_locations = {n} locations
+
+# ---- What the connecting window says for each command: a title and a message for working / done / error.
+# {name} is the location (or the command).
+
+job.start.title_working = Connecting
+job.start.title_done = Connected
+job.start.title_error = Connection failed
+job.start.text_working = Connecting to {name}…
+job.start.text_done = Connected to {name}.
+job.start.text_error = Could not connect to {name}.
+
+job.stop.title_working = Disconnecting
+job.stop.title_done = Disconnected
+job.stop.title_error = Disconnect failed
+job.stop.text_working = Disconnecting from {name}…
+job.stop.text_done = Disconnected from {name}.
+job.stop.text_error = Could not disconnect from {name}.
+
+job.enable.title_working = Start at boot
+job.enable.title_done = Start at boot
+job.enable.title_error = Failed
+job.enable.text_working = Setting {name} to start at boot…
+job.enable.text_done = {name} will start at boot.
+job.enable.text_error = Could not set {name} to start at boot.
+
+job.disable.title_working = Start at boot
+job.disable.title_done = Start at boot
+job.disable.title_error = Failed
+job.disable.text_working = Turning off start at boot…
+job.disable.text_done = Start at boot is off.
+job.disable.text_error = Could not turn off start at boot.
+
+job.polkit_install.title_working = Password message
+job.polkit_install.title_done = Installed
+job.polkit_install.title_error = Install failed
+job.polkit_install.text_working = Installing the password message…
+job.polkit_install.text_done = The custom password message is installed.
+job.polkit_install.text_error = Could not install the password message.
+
+job.polkit_remove.title_working = Password message
+job.polkit_remove.title_done = Removed
+job.polkit_remove.title_error = Remove failed
+job.polkit_remove.text_working = Removing the password message…
+job.polkit_remove.text_done = The custom password message is removed.
+job.polkit_remove.text_error = Could not remove the password message.
+
+job.other.title_working = Working
+job.other.title_done = Done
+job.other.title_error = Failed
+job.other.text_working = {name}…
+job.other.text_done = Done.
+job.other.text_error = The command failed.

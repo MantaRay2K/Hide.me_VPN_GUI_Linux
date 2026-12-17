@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import QApplication, QGridLayout, QHBoxLayout, QLabel, QPus
 
 from data_hm_vpn.config import CREDIT, LICENSE_NAME, LICENSE_URL, RELEASES_URL, REPO_URL, __version__
 from data_hm_vpn.countries import name_of
+from data_hm_vpn.i18n import t
 from data_hm_vpn.marks import MARKS_MAX
 from data_hm_vpn.polkit import polkit_state
 from data_hm_vpn.theme import info_icon
@@ -13,24 +14,8 @@ from data_hm_vpn.updatecheck import ReleaseCheck, version_tuple
 from data_hm_vpn.widgets import Banner, ChipButton, ProgressBanner, StatusPill, WarningBanner
 
 
-# What the connecting panel says for each command: the title while it works / when it worked / when it
-# failed, then the message for each of those three.
-JOB_WORDS = {
-    "start": ("Connecting", "Connected", "Connection failed",
-              "Connecting to {name}…", "Connected to {name}.", "Could not connect to {name}."),
-    "stop": ("Disconnecting", "Disconnected", "Disconnect failed",
-             "Disconnecting from {name}…", "Disconnected from {name}.", "Could not disconnect from {name}."),
-    "enable": ("Start at boot", "Start at boot", "Failed",
-               "Setting {name} to start at boot…", "{name} will start at boot.",
-               "Could not set {name} to start at boot."),
-    "disable": ("Start at boot", "Start at boot", "Failed",
-                "Turning off start at boot…", "Start at boot is off.", "Could not turn off start at boot."),
-    "polkit_install": ("Password message", "Installed", "Install failed", "Installing the password message…",
-                       "The custom password message is installed.", "Could not install the password message."),
-    "polkit_remove": ("Password message", "Removed", "Remove failed", "Removing the password message…",
-                      "The custom password message is removed.", "Could not remove the password message."),
-    "other": ("Working", "Done", "Failed", "{name}…", "Done.", "The command failed."),
-}
+# What the connecting panel says for each command is in the language files: job.<kind>.<field>.
+JOB_FIELDS = ("title_working", "title_done", "title_error", "text_working", "text_done", "text_error")
 
 
 ERROR_LINES, ERROR_CHARS = 4, 160   # how much of a command's error the panel shows (the log has it all)
@@ -42,12 +27,11 @@ RESULT_MS = 1500                    # how long a success stays on screen
 def make_job(kind, codes=(), label=""):
     """What the connecting panel shows for one command: its words, and the flag when it is about one country."""
     one = codes[0] if len(codes) == 1 else None
-    name = name_of(one) if one else (f"{len(codes)} locations" if codes else label)
-    working, done, failed, doing, did, didnt = JOB_WORDS[kind]
+    name = name_of(one) if one else (t("connecting.n_locations", n=len(codes)) if codes else label)
+    word = {field: t(f"job.{kind}.{field}", name=name) for field in JOB_FIELDS}
     return {"code": one, "number": one.upper() if one else "VPN",
-            "titles": {"working": working, "done": done, "error": failed},
-            "texts": {"working": doing.format(name=name), "done": did.format(name=name),
-                      "error": didnt.format(name=name)}}
+            "titles": {"working": word["title_working"], "done": word["title_done"], "error": word["title_error"]},
+            "texts": {"working": word["text_working"], "done": word["text_done"], "error": word["text_error"]}}
 
 
 def shorten(text):
@@ -98,7 +82,7 @@ class Overlay(QWidget):
             row.addWidget(b, 1)
             buttons.append(b)
         body.addLayout(row)
-        self.btn_close = QPushButton("Close")
+        self.btn_close = QPushButton(t("button.close"))
         self.btn_close.clicked.connect(self.dismiss)
         self.btn_close.setMinimumWidth(130)
         body.addWidget(self.btn_close, 0, Qt.AlignmentFlag.AlignHCenter)
@@ -109,7 +93,13 @@ class Overlay(QWidget):
             b.setCursor(Qt.CursorShape.PointingHandCursor)
         return buttons
 
+    def retranslate(self):
+        """Put the texts in the current language (each panel adds its own; runs every time it opens)."""
+        if hasattr(self, "btn_close"):
+            self.btn_close.setText(t("button.close"))
+
     def open(self):
+        self.retranslate()
         self.before = QApplication.focusWidget()
         self.setGeometry(self.parentWidget().rect())
         self.raise_()
@@ -161,13 +151,10 @@ class AboutOverlay(Overlay):
         super().__init__(parent)
         self.password_action = "install"
         body = self.banner_layout()
-        summary = QLabel(
-            "An unofficial desktop app for the hide.me VPN command-line client on Linux. "
-            "Connect and disconnect, choose a location to start at boot, "
-            "and see your connection status at a glance.")
-        note = QLabel("Not affiliated with hide.me.")
-        note.setForegroundRole(QPalette.ColorRole.PlaceholderText)
-        for lab in (summary, note, QLabel(CREDIT)):
+        self.summary = QLabel()
+        self.note = QLabel()
+        self.note.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        for lab in (self.summary, self.note, QLabel(CREDIT)):
             lab.setAlignment(Qt.AlignmentFlag.AlignCenter)
             lab.setWordWrap(True)
             body.addWidget(lab)
@@ -183,18 +170,26 @@ class AboutOverlay(Overlay):
         body.addSpacing(4)
         self.btn_github, self.btn_license = self.add_buttons(
             body,
-            ("Go to GitHub", lambda: on_open(REPO_URL)),
-            (f"License: {LICENSE_NAME}", lambda: on_open(LICENSE_URL)))
+            ("", lambda: on_open(REPO_URL)),
+            ("", lambda: on_open(LICENSE_URL)))
         self.btn_password.setMinimumHeight(32)
         self.btn_password.setAutoDefault(True)
         self.btn_password.setCursor(Qt.CursorShape.PointingHandCursor)
         self.stops.insert(0, self.btn_password)
+        self.retranslate()
+
+    def retranslate(self):
+        super().retranslate()
+        self.summary.setText(t("about.summary"))
+        self.note.setText(t("about.not_affiliated"))
+        self.btn_github.setText(t("button.github"))
+        self.btn_license.setText(t("about.license", license=LICENSE_NAME))
         self.refresh_password()
 
     def refresh_password(self):
-        words = {"none": ("install", "The password window is the standard system one.", "Install custom password message"),
-                 "installed": ("remove", "The password window shows this app's own message and icon.", "Remove custom password message"),
-                 "outdated": ("install", "The custom password message needs an update.", "Update custom password message")}
+        words = {"none": ("install", t("about.password_standard"), t("about.password_install")),
+                 "installed": ("remove", t("about.password_custom"), t("about.password_remove")),
+                 "outdated": ("install", t("about.password_outdated"), t("about.password_update"))}
         state = polkit_state()
         self.password_line.setHidden(state not in words)
         self.btn_password.setHidden(state not in words)
@@ -202,10 +197,6 @@ class AboutOverlay(Overlay):
             self.password_action, line, button = words[state]
             self.password_line.setText(line)
             self.btn_password.setText(button)
-
-    def open(self):
-        self.refresh_password()
-        super().open()
 
 
 class UpdateOverlay(Overlay):
@@ -229,36 +220,42 @@ class UpdateOverlay(Overlay):
 
         self.btn_releases, self.btn_github = self.add_buttons(
             body,
-            ("Go to Releases", lambda: on_open(RELEASES_URL)),
-            ("Go to GitHub", lambda: on_open(REPO_URL)))
+            ("", lambda: on_open(RELEASES_URL)),
+            ("", lambda: on_open(REPO_URL)))
+        self.retranslate()
+
+    def retranslate(self):
+        super().retranslate()
+        self.btn_releases.setText(t("update.releases"))
+        self.btn_github.setText(t("button.github"))
 
     def open(self):
         super().open()
         if not self.checking:  # ask again each time the window is opened
             self.checking = True
-            self.pill.show_state("checking", "Checking for updates…")
-            self.detail.setText("Asking GitHub for the latest release")
+            self.pill.show_state("checking", t("update.checking"))
+            self.detail.setText(t("update.asking"))
             self.detail.setToolTip("")
             self.checker.start()
 
     def show_result(self, tag, error):
         self.checking = False
         if error:
-            self.pill.show_state("error", "Couldn’t check for updates")
-            self.detail.setText("Check your connection, then try again.")
+            self.pill.show_state("error", t("update.error"))
+            self.detail.setText(t("update.error_detail"))
             self.detail.setToolTip(error)
             return
         latest, mine = version_tuple(tag), version_tuple(__version__)
         number = ".".join(map(str, latest))
         if latest > mine:
-            self.pill.show_state("update", f"Update available: v{number}")
-            self.detail.setText(f"You have v{__version__}. Get v{number} from Releases.")
+            self.pill.show_state("update", t("update.available", latest=number))
+            self.detail.setText(t("update.available_detail", mine=__version__, latest=number))
         elif latest < mine:
-            self.pill.show_state("newer", "Newer than the latest release")
-            self.detail.setText(f"Latest release: v{number}")
+            self.pill.show_state("newer", t("update.newer"))
+            self.detail.setText(t("update.latest", latest=number))
         else:
-            self.pill.show_state("current", "You’re up to date")
-            self.detail.setText(f"Latest release: v{number}")
+            self.pill.show_state("current", t("update.current"))
+            self.detail.setText(t("update.latest", latest=number))
 
 
 class FavoritesFullOverlay(Overlay):
@@ -292,15 +289,14 @@ class FavoritesFullOverlay(Overlay):
         self.new_code = new_code
         color = self.palette().color(QPalette.ColorRole.WindowText)
         self.info_sign.setPixmap(info_icon(color).pixmap(20, 20))
-        self.message.setText(f"All {MARKS_MAX} favorite slots are full. To add {name_of(new_code)}, "
-                             f"first unselect one of these:")
+        self.message.setText(t("favfull.message", max=MARKS_MAX, new=name_of(new_code)))
         for chip in self.chips:
             chip.setParent(None)
             chip.deleteLater()
         self.chips = []
         for i, code in enumerate(favorites[:MARKS_MAX]):
             chip = ChipButton(code)
-            chip.setToolTip(f"Replace {name_of(code)} with {name_of(new_code)}")
+            chip.setToolTip(t("favfull.replace", old=name_of(code), new=name_of(new_code)))
             chip.clicked.connect(lambda _c=False, c=code: self.swap(c))
             self.grid.addWidget(chip, i // 3, i % 3, Qt.AlignmentFlag.AlignCenter)
             self.chips.append(chip)
@@ -337,7 +333,7 @@ class ConnectingOverlay(Overlay):
         self.detail = QLabel()
         self.detail.setForegroundRole(QPalette.ColorRole.PlaceholderText)
         self.detail.setMinimumHeight(2 * self.detail.fontMetrics().lineSpacing())
-        self.note = QLabel("More details are in the log.")
+        self.note = QLabel()
         self.note.setForegroundRole(QPalette.ColorRole.PlaceholderText)
         for lab in (self.message, self.detail, self.note):
             lab.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
@@ -352,6 +348,11 @@ class ConnectingOverlay(Overlay):
         self.close_timer = QTimer(self)  # closes a success
         self.close_timer.setSingleShot(True)
         self.close_timer.timeout.connect(self.close_result)
+        self.retranslate()
+
+    def retranslate(self):
+        super().retranslate()
+        self.note.setText(t("connecting.log_note"))
 
     def show_job(self, state, message=None, detail=""):
         self.state = state
@@ -365,7 +366,7 @@ class ConnectingOverlay(Overlay):
     def begin(self, job):
         self.close_timer.stop()
         self.job = job
-        self.show_job("working", detail="A password prompt may appear. This can take a few seconds.")
+        self.show_job("working", detail=t("connecting.password_hint"))
         if not self.isVisible():
             self.open()
         self.spin.start()
