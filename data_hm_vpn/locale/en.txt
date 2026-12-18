@@ -120,6 +120,7 @@ tip.mark_off = Mark: {service} works with {country}
 # ---- Main window
 main.search = Search country or code…
 main.appearance = Appearance
+main.language = Language
 main.about = About
 main.about_tip = About {title}
 main.start = Start
@@ -141,6 +142,7 @@ theme.light = Light
 theme.dark = Dark
 theme.system = System
 theme.tooltip = Appearance: {mode}
+language.tooltip = Language: {name}
 
 # ---- Words after a country in the list
 row.connected = connected

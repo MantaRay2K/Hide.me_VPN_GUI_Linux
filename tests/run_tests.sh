@@ -37,6 +37,7 @@ run() {   # run <title> <test file> [args...]
 run "data, flags, version consistency" test_data.py
 run "command line (--version/--install)" test_cli.py
 run "languages (translation files)"      test_i18n.py
+run "language setting and menu"          test_language.py
 run "buttons and status logic"          test_functional.py
 run "error handling"                    test_errors.py
 run "status area, title, footer"        test_status_ui.py

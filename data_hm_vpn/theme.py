@@ -159,6 +159,26 @@ def info_icon(color):
     return QIcon(pm)
 
 
+def language_icon(color):
+    """A globe (circle, meridian, equator and two parallels) in `color`, drawn like the other icons."""
+    size, dpr = 20, 2
+    pm = QPixmap(size * dpr, size * dpr)
+    pm.setDevicePixelRatio(dpr)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pm)
+    p.setRenderHints(QPainter.RenderHint.Antialiasing)
+    pen = QPen(color, 1.5)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    p.setPen(pen)
+    p.drawEllipse(QPointF(10, 10), 7.2, 7.2)
+    p.drawEllipse(QPointF(10, 10), 3.2, 7.2)
+    p.drawLine(QPointF(2.8, 10), QPointF(17.2, 10))
+    p.drawLine(QPointF(4.2, 6.2), QPointF(15.8, 6.2))
+    p.drawLine(QPointF(4.2, 13.8), QPointF(15.8, 13.8))
+    p.end()
+    return QIcon(pm)
+
+
 def appearance_icon(mode, color):
     """Sun (light), crescent moon (dark) or half-filled circle (system), in `color`."""
     size, dpr = 20, 2

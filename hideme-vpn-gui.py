@@ -58,7 +58,7 @@ except ImportError:
 # Helpers
 # --------------------------------------------------------------------------
 from data_hm_vpn.flags import FLAG_PNG_B64, flag_emoji, flag_pixmap, make_flag_icon  # noqa: E402  (the app uses make_flag_icon; the tests the rest)
-from data_hm_vpn import countries, countrylist, locations, overlays, settings, theme, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
+from data_hm_vpn import countries, countrylist, language, locations, overlays, settings, theme, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
 from data_hm_vpn.config import APP_ID, AUTHOR, CREDIT, LICENSE_NAME, LICENSE_URL, REPO_URL  # noqa: E402
 from data_hm_vpn.countries import name_of  # noqa: E402
 from data_hm_vpn.countrylist import CountryList  # noqa: E402
@@ -72,7 +72,7 @@ from data_hm_vpn.overlays import AboutOverlay, ConnectingOverlay, FavoritesFullO
 from data_hm_vpn.polkit import privileged, self_command  # noqa: E402
 from data_hm_vpn.settings import Appearance  # noqa: E402
 from data_hm_vpn.splash import make_splash, splash_wanted  # noqa: E402
-from data_hm_vpn.theme import app_icon, appearance_icon, info_icon, mark_icon  # noqa: E402
+from data_hm_vpn.theme import app_icon, appearance_icon, info_icon, language_icon, mark_icon  # noqa: E402
 from data_hm_vpn.widgets import ChipStrip, LinkLabel, StatusPanel  # noqa: E402
 
 
@@ -81,6 +81,7 @@ class Window(QWidget):
         super().__init__()
         self.appearance = appearance or Appearance(QApplication.instance())
         self.appearance.apply()
+        language.start(self.appearance.settings)   # before any text is made
         self.setWindowTitle(f"{APP_TITLE} v{__version__}")
         self.setWindowIcon(app_icon())
         self.resize(460, 700)
@@ -113,10 +114,17 @@ class Window(QWidget):
         self.info_btn.setFixedSize(self.theme_btn.size())
         self.info_btn.setCursor(Qt.CursorShape.PointingHandCursor)
 
+        self.lang_btn = QToolButton()
+        self.lang_btn.setIconSize(self.theme_btn.iconSize())
+        self.lang_btn.setFixedSize(self.theme_btn.size())
+        self.lang_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.lang_btn.clicked.connect(self.show_language_menu)
+
         top = QHBoxLayout()
         top.setSpacing(6)
         top.addWidget(self.search, 1)
         top.addWidget(self.info_btn)
+        top.addWidget(self.lang_btn)
         top.addWidget(self.theme_btn)
         root.addLayout(top)
 
@@ -244,6 +252,7 @@ class Window(QWidget):
         """Put the fixed texts of the window and its panels in the current language."""
         self.search.setPlaceholderText(t("main.search"))
         self.theme_btn.setAccessibleName(t("main.appearance"))
+        self.lang_btn.setAccessibleName(t("main.language"))
         self.info_btn.setAccessibleName(t("main.about"))
         self.info_btn.setToolTip(t("main.about_tip", title=APP_TITLE))
         self.btn_start.setText(t("main.start"))
@@ -288,6 +297,8 @@ class Window(QWidget):
         self.theme_btn.setIcon(appearance_icon(self.appearance.mode, color))
         self.info_btn.setIcon(info_icon(color))
         self.theme_btn.setToolTip(t("theme.tooltip", mode=t(f"theme.{self.appearance.mode}")))
+        self.lang_btn.setIcon(language_icon(color))
+        self.lang_btn.setToolTip(t("language.tooltip", name=language.current_name()))
 
     def show_appearance_menu(self):
         menu = QMenu(self)
@@ -308,6 +319,25 @@ class Window(QWidget):
         self.appearance.set_mode(mode)
         self.update_theme_button()
         self.paint_items()
+
+    # ---- language ----------------------------------------------------------
+    def show_language_menu(self):
+        menu = language.build_menu(self, self.apply_language)
+        x = self.lang_btn.width() - menu.sizeHint().width()
+        menu.exec(self.lang_btn.mapToGlobal(QPoint(x, self.lang_btn.height())))
+
+    def apply_language(self, code):
+        """Switch language now: save it and redraw every text, like the Light / Dark change."""
+        language.choose(self.appearance.settings, code)
+        self.retranslate()
+        self.paint_items()
+        self.refresh_chips()
+        self.update_buttons()
+        self.update_theme_button()      # also the language button's tooltip
+        if self.busy:
+            self.status.show_text(t("main.working"))
+        else:
+            self.update_status()        # draws the status lines again in the new language
 
     def changeEvent(self, event):
         if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.ApplicationPaletteChange):

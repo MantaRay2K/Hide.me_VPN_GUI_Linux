@@ -1,0 +1,110 @@
+"""Choosing a language: saved in settings.ini, read at start, every text redrawn at once, the menu."""
+import tempfile
+from pathlib import Path
+
+import common as t
+from common import check
+
+gui = t.load_gui()
+from data_hm_vpn import config, i18n  # noqa: E402
+from PyQt6.QtWidgets import QApplication  # noqa: E402
+
+app = QApplication([])
+REAL = i18n.LOCALE_DIR
+tmp = Path(tempfile.mkdtemp(prefix="hm-lang-"))
+fake = tmp / "locale"
+fake.mkdir()
+i18n.LOCALE_DIR = fake
+
+
+def put(name, text):
+    (fake / f"{name}.txt").write_text(text, encoding="utf-8")
+
+
+put("en", (REAL / "en.txt").read_text(encoding="utf-8"))
+put("de", "_name = Deutsch\nmain.start = Starten\nmain.search = Land oder Code suchen…\ntab.favorites = Favoriten\n"
+          "status.not_connected = Nicht verbunden\nstatus.connected = Verbunden:\nrow.connected = verbunden\n"
+          "tip.stop_none = Nichts verbunden\nlanguage.tooltip = Sprache: {name}\nmain.working = Arbeite…\n")
+put("fr", "_name = Français & Co\nmain.start = Démarrer\n")
+i18n.reset()
+t.set_active()
+
+# --- a first start: English, nothing saved ----------------------------------------------------
+w = gui.Window()
+check("fresh start is English", i18n.current() == "en" and w.btn_start.text() == "Start")
+check("language button exists with an icon and a tooltip",
+      not w.lang_btn.icon().isNull() and w.lang_btn.toolTip() == "Language: English", w.lang_btn.toolTip())
+check("language button has an accessible name", w.lang_btn.accessibleName() == "Language")
+check("nothing is saved until a language is chosen", w.appearance.settings.value("language") is None)
+
+# --- the menu ---------------------------------------------------------------------------------
+menu = gui.language.build_menu(w, w.apply_language)
+names = [a.text() for a in menu.actions()]
+check("menu lists the languages by their own names, English first", names == ["English", "Deutsch", "Français && Co"], names)
+check("menu: an & in a name is shown as it is (not a shortcut)", "&&" in names[2])
+check("menu: the current language is ticked", [a.isChecked() for a in menu.actions()] == [True, False, False])
+menu.actions()[1].trigger()
+check("menu: clicking a language switches to it", i18n.current() == "de" and w.btn_start.text() == "Starten")
+check("menu: the new menu ticks the new language",
+      [a.isChecked() for a in gui.language.build_menu(w, w.apply_language).actions()] == [False, True, False])
+
+# --- switching redraws everything at once -----------------------------------------------------
+check("setting is saved", w.appearance.settings.value("language") == "de")
+check("search box, tab and tooltip are redrawn",
+      w.search.placeholderText().startswith("Land oder") and w.chips.tabs["favorites"].text() == "Favoriten"
+      and w.lang_btn.toolTip() == "Sprache: Deutsch", (w.search.placeholderText(), w.lang_btn.toolTip()))
+check("a text the language lacks shows English", w.btn_stop.text() == "Stop")
+check("status lines are redrawn", w.status.text().startswith("Nicht verbunden"), w.status.text())
+check("idle Stop tooltip is redrawn", w.btn_stop.toolTip() == "Nichts verbunden", w.btn_stop.toolTip())
+w.active = {"pl"}
+w.paint_items()
+check("list rows are redrawn", any("verbunden" in w.listw.item(i).text() for i in range(w.listw.count())))
+w.update_status()
+check("status of a connection is redrawn", w.status.text().startswith("Verbunden: "), w.status.text())
+w.busy = True
+w.apply_language("en")
+check("while busy the status stays 'working'", w.status.text().startswith("Working"), w.status.text())
+w.busy = False
+w.apply_language("de")
+w.apply_language("en")
+check("back to English at once", w.btn_start.text() == "Start" and w.chips.tabs["favorites"].text() == "Favorites"
+      and w.status.text().startswith("Connected: "), w.status.text())
+check("English is saved too", w.appearance.settings.value("language") == "en")
+check("window is never shorter than its panels need", w.minimumHeight() >= w.minimumSizeHint().height())
+
+# --- an unknown language ----------------------------------------------------------------------
+w.apply_language("zz")
+check("unknown language -> English, and English is saved", i18n.current() == "en" and w.btn_start.text() == "Start"
+      and w.appearance.settings.value("language") == "en")
+w.apply_language("../etc/passwd")
+check("a bad code never leaves the language folder", i18n.current() == "en")
+
+# --- the next start reads the saved language --------------------------------------------------
+w.apply_language("de")
+w.appearance.settings.sync()
+i18n.reset()
+w2 = gui.Window(gui.Appearance(app))
+check("next start uses the saved language", i18n.current() == "de" and w2.btn_start.text() == "Starten", w2.btn_start.text())
+check("the new window's tooltip and menu are in it too", w2.lang_btn.toolTip() == "Sprache: Deutsch")
+(fake / "de.txt").unlink()
+i18n.reset()
+w3 = gui.Window(gui.Appearance(app))
+check("a saved language whose file is gone -> English, no crash", i18n.current() == "en" and w3.btn_start.text() == "Start")
+check("...and the setting is kept (the file may come back)", w3.appearance.settings.value("language") == "de")
+put("de", "_name = Deutsch\nmain.start = Starten\n")
+w3.apply_language("de")
+check("a language file that comes back works again", w3.btn_start.text() == "Starten")
+
+# --- only English: the menu still works -------------------------------------------------------
+for f in fake.glob("*.txt"):
+    if f.name != "en.txt":
+        f.unlink()
+w3.apply_language("en")
+check("only English: the menu has one ticked entry", [(a.text(), a.isChecked()) for a in
+      gui.language.build_menu(w3, w3.apply_language).actions()] == [("English", True)])
+(fake / "en.txt").unlink()
+i18n.reset()
+check("no files at all: the menu still shows English", [a.text() for a in
+      gui.language.build_menu(w3, w3.apply_language).actions()] == ["English"])
+
+t.finish()

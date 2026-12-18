@@ -115,7 +115,9 @@ check("status lines use the language", panel.text() == f"ZZ on: {gui.name_of('pl
 panel.set_state([], [], green, red)
 check("not connected uses the language", panel.text().startswith("ZZ off"), panel.text())
 check("warning banner name uses the language", gui.widgets.WarningBanner().accessibleName() == "ZZ full")
-win = gui.Window()
+appearance = gui.Appearance(app)
+appearance.settings.setValue("language", "zz")   # the window reads this at start
+win = gui.Window(appearance)
 win.retranslate()
 check("main window: button and search box use the language", win.btn_start.text() == "ZZ-Start" and win.search.placeholderText() == "ZZ search")
 check("main window: a text the language lacks shows English", win.btn_stop.text() == "Stop")
