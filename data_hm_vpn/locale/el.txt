@@ -1,0 +1,219 @@
+# hide.me VPN GUI - Ελληνικά (Greek). Translated from en.txt; see the notes at the top of en.txt.
+#   {name}, {title}, ... are filled in by the program. Country names are put in «quotes» where a
+#   sentence would need a Greek grammatical case that a name cannot take.
+_name = Ελληνικά
+
+# ---- Shared
+button.close = Κλείσιμο
+button.github = Μετάβαση στο GitHub
+
+# ---- About window
+about.summary = Μια ανεπίσημη εφαρμογή επιφάνειας εργασίας για τον πελάτη γραμμής εντολών του hide.me VPN στο Linux. Συνδεθείτε και αποσυνδεθείτε, επιλέξτε μια τοποθεσία που θα ξεκινά κατά την εκκίνηση και δείτε με μια ματιά την κατάσταση της σύνδεσής σας.
+about.not_affiliated = Δεν συνδέεται με το hide.me.
+about.license = Άδεια χρήσης: {license}
+about.password_standard = Το παράθυρο κωδικού πρόσβασης είναι το τυπικό του συστήματος.
+about.password_custom = Το παράθυρο κωδικού πρόσβασης εμφανίζει το δικό του μήνυμα και εικονίδιο αυτής της εφαρμογής.
+about.password_outdated = Το προσαρμοσμένο μήνυμα κωδικού πρόσβασης χρειάζεται ενημέρωση.
+about.password_install = Εγκατάσταση προσαρμοσμένου μηνύματος
+about.password_remove = Αφαίρεση προσαρμοσμένου μηνύματος
+about.password_update = Ενημέρωση προσαρμοσμένου μηνύματος
+
+# ---- Update window
+update.releases = Μετάβαση στις Εκδόσεις
+update.checking = Έλεγχος για ενημερώσεις…
+update.asking = Ερώτηση στο GitHub για την τελευταία έκδοση
+update.error = Αδυναμία ελέγχου ενημερώσεων
+update.error_detail = Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.
+update.available = Διαθέσιμη ενημέρωση: v{latest}
+update.available_detail = Έχετε την v{mine}. Κατεβάστε την v{latest} από τις Εκδόσεις.
+update.newer = Νεότερη από την τελευταία έκδοση
+update.latest = Τελευταία έκδοση: v{latest}
+update.current = Είστε ενημερωμένοι
+
+# ---- Favorites full
+favfull.message = Και οι {max} θέσεις αγαπημένων είναι γεμάτες. Για να προσθέσετε «{new}», αφαιρέστε πρώτα ένα από τα παρακάτω:
+favfull.replace = Αντικατάσταση «{old}» με «{new}»
+
+# ---- Connecting window
+connecting.log_note = Περισσότερες λεπτομέρειες υπάρχουν στην καταγραφή.
+connecting.password_hint = Μπορεί να εμφανιστεί αίτημα κωδικού πρόσβασης. Αυτό μπορεί να διαρκέσει μερικά δευτερόλεπτα.
+connecting.n_locations = {n} τοποθεσίες
+
+job.start.title_working = Σύνδεση
+job.start.title_done = Συνδέθηκε
+job.start.title_error = Η σύνδεση απέτυχε
+job.start.text_working = Σύνδεση σε: {name}…
+job.start.text_done = Συνδεθήκατε: {name}.
+job.start.text_error = Δεν ήταν δυνατή η σύνδεση σε: {name}.
+
+job.stop.title_working = Αποσύνδεση
+job.stop.title_done = Αποσυνδέθηκε
+job.stop.title_error = Η αποσύνδεση απέτυχε
+job.stop.text_working = Αποσύνδεση από: {name}…
+job.stop.text_done = Αποσυνδεθήκατε από: {name}.
+job.stop.text_error = Δεν ήταν δυνατή η αποσύνδεση από: {name}.
+
+job.enable.title_working = Έναρξη στην εκκίνηση
+job.enable.title_done = Έναρξη στην εκκίνηση
+job.enable.title_error = Απέτυχε
+job.enable.text_working = Ρύθμιση έναρξης κατά την εκκίνηση: {name}…
+job.enable.text_done = Θα ξεκινά κατά την εκκίνηση: {name}.
+job.enable.text_error = Δεν ήταν δυνατή η ρύθμιση έναρξης κατά την εκκίνηση: {name}.
+
+job.disable.title_working = Έναρξη στην εκκίνηση
+job.disable.title_done = Έναρξη στην εκκίνηση
+job.disable.title_error = Απέτυχε
+job.disable.text_working = Απενεργοποίηση της έναρξης κατά την εκκίνηση…
+job.disable.text_done = Η έναρξη κατά την εκκίνηση είναι απενεργοποιημένη.
+job.disable.text_error = Δεν ήταν δυνατή η απενεργοποίηση της έναρξης κατά την εκκίνηση.
+
+job.polkit_install.title_working = Μήνυμα κωδικού
+job.polkit_install.title_done = Εγκαταστάθηκε
+job.polkit_install.title_error = Η εγκατάσταση απέτυχε
+job.polkit_install.text_working = Εγκατάσταση του μηνύματος κωδικού…
+job.polkit_install.text_done = Το προσαρμοσμένο μήνυμα κωδικού εγκαταστάθηκε.
+job.polkit_install.text_error = Δεν ήταν δυνατή η εγκατάσταση του μηνύματος κωδικού.
+
+job.polkit_remove.title_working = Μήνυμα κωδικού
+job.polkit_remove.title_done = Αφαιρέθηκε
+job.polkit_remove.title_error = Η αφαίρεση απέτυχε
+job.polkit_remove.text_working = Αφαίρεση του μηνύματος κωδικού…
+job.polkit_remove.text_done = Το προσαρμοσμένο μήνυμα κωδικού αφαιρέθηκε.
+job.polkit_remove.text_error = Δεν ήταν δυνατή η αφαίρεση του μηνύματος κωδικού.
+
+job.other.title_working = Εκτέλεση
+job.other.title_done = Ολοκληρώθηκε
+job.other.title_error = Απέτυχε
+job.other.text_working = {name}…
+job.other.text_done = Ολοκληρώθηκε.
+job.other.text_error = Η εντολή απέτυχε.
+
+# ---- Banner, tabs, country chips
+banner.accessible = {title}, έκδοση {version}
+banner.favorites_full = Τα αγαπημένα είναι γεμάτα
+chip.not_listed = {name} (δεν υπάρχει στην τρέχουσα λίστα)
+tab.favorites = Αγαπημένα
+tab.recent = Πρόσφατα
+hint.favorites = Δεν υπάρχουν αγαπημένα ακόμη. Πατήστε το αστέρι δίπλα σε μια χώρα.
+hint.recent = Τίποτα ακόμη. Οι χώρες στις οποίες συνδέεστε από εδώ θα εμφανίζονται εδώ.
+
+# ---- Status area
+status.connected = Συνδεδεμένο:
+status.not_connected = Μη συνδεδεμένο
+status.boot = Ξεκινά κατά την εκκίνηση:
+status.disabled = Απενεργοποιημένο
+
+# ---- Tooltips in the country list
+tip.favorite_remove = Αγαπημένο (κλικ για αφαίρεση)
+tip.favorite_add = Προσθήκη στα αγαπημένα
+tip.mark_on = {country}: το {service} λειτουργεί (κλικ για απενεργοποίηση)
+tip.mark_off = {country}: σήμανση ότι το {service} λειτουργεί
+
+# ---- Main window
+main.search = Αναζήτηση χώρας ή κωδικού…
+main.appearance = Εμφάνιση
+main.language = Γλώσσα
+main.about = Πληροφορίες
+main.about_tip = Πληροφορίες για το {title}
+main.start = Έναρξη
+main.stop = Διακοπή
+main.enable = Ενεργοποίηση στην εκκίνηση
+main.disable = Απενεργοποίηση στην εκκίνηση
+main.single_note = Μία τοποθεσία τη φορά
+main.single_tip = Έναρξη: σταματά πρώτα κάθε άλλη τοποθεσία hide.me που εκτελείται.\nΕνεργοποίηση: απενεργοποιεί κάθε άλλη τοποθεσία που ξεκινά κατά την εκκίνηση.
+main.splash = Εμφάνιση οθόνης υποδοχής
+main.update_list = Ενημέρωση λίστας από το hide.me
+main.footer_tip = {title} v{version}: ανεπίσημη εφαρμογή, δεν συνδέεται με το hide.me
+main.check_updates = Έλεγχος για ενημερώσεις
+main.working = Εκτέλεση… (η σύνδεση μπορεί να διαρκέσει μερικά δευτερόλεπτα)
+tip.stop_none = Τίποτα δεν είναι συνδεδεμένο
+tip.disable_none = Τίποτα δεν ξεκινά κατά την εκκίνηση
+
+# ---- Light / dark / system
+theme.light = Φωτεινή
+theme.dark = Σκοτεινή
+theme.system = Σύστημα
+theme.tooltip = Εμφάνιση: {mode}
+language.tooltip = Γλώσσα: {name}
+
+# ---- Words after a country in the list
+row.connected = συνδεδεμένο
+row.boot = ξεκινά κατά την εκκίνηση
+
+# ---- Right-click menu of a country
+menu.discord = Το Discord λειτουργεί εδώ
+menu.reddit = Το Reddit λειτουργεί εδώ
+menu.star = Αγαπημένο
+
+# ---- Error messages in the connecting window
+error.pkexec_detail = Είναι εγκατεστημένο το polkit;
+error.pkexec_message = Δεν ήταν δυνατή η εκτέλεση του pkexec, του βοηθού κωδικού πρόσβασης.
+error.not_run = Η εντολή δεν εκτελέστηκε.
+error.auth_failed = Η ταυτοποίηση ακυρώθηκε ή απέτυχε.
+error.cli_missing = Είναι εγκατεστημένος ο πελάτης hide.me CLI; (github.com/eventure/hide.client.linux)
+error.exit_code = Κωδικός εξόδου {code}
+
+# ---- Password window of the system (polkit) and the application menu entry
+polkit.description = Έλεγχος του hide.me VPN
+polkit.message = Το hide.me VPN GUI χρειάζεται τον κωδικό πρόσβασής σας για να ξεκινήσει, να σταματήσει ή να αλλάξει μια σύνδεση VPN
+desktop.generic_name = Έλεγχος VPN
+desktop.comment = Έναρξη, διακοπή και ενεργοποίηση τοποθεσιών του hide.me VPN
+
+# ---- Country names
+country.al = Αλβανία
+country.ar = Αργεντινή
+country.au = Αυστραλία
+country.at = Αυστρία
+country.bd = Μπανγκλαντές
+country.be = Βέλγιο
+country.br = Βραζιλία
+country.bg = Βουλγαρία
+country.kh = Καμπότζη
+country.ca = Καναδάς
+country.cl = Χιλή
+country.co = Κολομβία
+country.hr = Κροατία
+country.cz = Τσεχία
+country.dk = Δανία
+country.eg = Αίγυπτος
+country.fi = Φινλανδία
+country.fr = Γαλλία
+country.de = Γερμανία
+country.gr = Ελλάδα
+country.hk = Χονγκ Κονγκ
+country.hu = Ουγγαρία
+country.is = Ισλανδία
+country.id = Ινδονησία
+country.ie = Ιρλανδία
+country.it = Ιταλία
+country.jp = Ιαπωνία
+country.lt = Λιθουανία
+country.lu = Λουξεμβούργο
+country.my = Μαλαισία
+country.mx = Μεξικό
+country.md = Μολδαβία
+country.nl = Ολλανδία
+country.nz = Νέα Ζηλανδία
+country.no = Νορβηγία
+country.pe = Περού
+country.ph = Φιλιππίνες
+country.pl = Πολωνία
+country.pt = Πορτογαλία
+country.ro = Ρουμανία
+country.sa = Σαουδική Αραβία
+country.rs = Σερβία
+country.sg = Σιγκαπούρη
+country.sk = Σλοβακία
+country.za = Νότια Αφρική
+country.kr = Νότια Κορέα
+country.es = Ισπανία
+country.se = Σουηδία
+country.ch = Ελβετία
+country.tw = Ταϊβάν
+country.th = Ταϊλάνδη
+country.tr = Τουρκία
+country.ua = Ουκρανία
+country.ae = Ηνωμένα Αραβικά Εμιράτα
+country.uk = Ηνωμένο Βασίλειο
+country.us = Ηνωμένες Πολιτείες
+country.vn = Βιετνάμ

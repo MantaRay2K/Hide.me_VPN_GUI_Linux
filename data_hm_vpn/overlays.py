@@ -226,6 +226,7 @@ class UpdateOverlay(Overlay):
         self.pill = StatusPill()
         self.detail = QLabel()
         self.detail.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.detail.setWordWrap(True)      # a long translation goes on a second line
         self.detail.setForegroundRole(QPalette.ColorRole.PlaceholderText)
         body.addWidget(self.pill)
         body.addWidget(self.detail)

@@ -1,0 +1,219 @@
+# hide.me VPN GUI - Magyar (Hungarian). Translated from en.txt; see the notes at the top of en.txt.
+#   {name}, {title}, ... are filled in by the program. Hungarian adds endings to words, which a
+#   country name cannot take, so names stand after a colon or in „quotes”.
+_name = Magyar
+
+# ---- Shared
+button.close = Bezárás
+button.github = GitHub megnyitása
+
+# ---- About window
+about.summary = Nem hivatalos asztali alkalmazás a hide.me VPN Linuxos parancssori klienséhez. Csatlakozzon és bontsa a kapcsolatot, válasszon egy helyet, amely rendszerindításkor automatikusan elindul, és egy pillantással nézze meg a kapcsolat állapotát.
+about.not_affiliated = Nem áll kapcsolatban a hide.me-vel.
+about.license = Licenc: {license}
+about.password_standard = A jelszóablak a rendszer szokásos ablaka.
+about.password_custom = A jelszóablak az alkalmazás saját üzenetét és ikonját mutatja.
+about.password_outdated = Az egyéni jelszóüzenet frissítésre szorul.
+about.password_install = Egyéni üzenet telepítése
+about.password_remove = Egyéni üzenet eltávolítása
+about.password_update = Egyéni üzenet frissítése
+
+# ---- Update window
+update.releases = Kiadások megnyitása
+update.checking = Frissítések keresése…
+update.asking = A legfrissebb kiadás lekérdezése a GitHubról
+update.error = A frissítések keresése nem sikerült
+update.error_detail = Ellenőrizze a kapcsolatot, majd próbálja újra.
+update.available = Frissítés érhető el: v{latest}
+update.available_detail = Az Ön verziója: v{mine}. A v{latest} a Kiadások oldalról tölthető le.
+update.newer = Újabb, mint a legfrissebb kiadás
+update.latest = Legfrissebb kiadás: v{latest}
+update.current = A program naprakész
+
+# ---- Favorites full
+favfull.message = Mind a(z) {max} kedvenc hely foglalt. „{new}” hozzáadásához előbb szüntesse meg az alábbiak egyikének kijelölését:
+favfull.replace = „{old}” cseréje erre: „{new}”
+
+# ---- Connecting window
+connecting.log_note = További részletek a naplóban találhatók.
+connecting.password_hint = Előfordulhat, hogy a rendszer jelszót kér. Ez eltarthat néhány másodpercig.
+connecting.n_locations = {n} hely
+
+job.start.title_working = Csatlakozás
+job.start.title_done = Csatlakozva
+job.start.title_error = Sikertelen csatlakozás
+job.start.text_working = Csatlakozás: {name}…
+job.start.text_done = Csatlakozva: {name}.
+job.start.text_error = Nem sikerült csatlakozni: {name}.
+
+job.stop.title_working = Kapcsolat bontása
+job.stop.title_done = Kapcsolat bontva
+job.stop.title_error = A bontás sikertelen
+job.stop.text_working = Kapcsolat bontása: {name}…
+job.stop.text_done = A kapcsolat bontva: {name}.
+job.stop.text_error = Nem sikerült bontani a kapcsolatot: {name}.
+
+job.enable.title_working = Indítás rendszerindításkor
+job.enable.title_done = Indítás rendszerindításkor
+job.enable.title_error = Sikertelen
+job.enable.text_working = Beállítás rendszerindításkori indításra: {name}…
+job.enable.text_done = Rendszerindításkor elindul: {name}.
+job.enable.text_error = Nem sikerült beállítani a rendszerindításkori indítást: {name}.
+
+job.disable.title_working = Indítás rendszerindításkor
+job.disable.title_done = Indítás rendszerindításkor
+job.disable.title_error = Sikertelen
+job.disable.text_working = A rendszerindításkori indítás kikapcsolása…
+job.disable.text_done = A rendszerindításkori indítás ki van kapcsolva.
+job.disable.text_error = Nem sikerült kikapcsolni a rendszerindításkori indítást.
+
+job.polkit_install.title_working = Jelszóüzenet
+job.polkit_install.title_done = Telepítve
+job.polkit_install.title_error = A telepítés sikertelen
+job.polkit_install.text_working = A jelszóüzenet telepítése…
+job.polkit_install.text_done = Az egyéni jelszóüzenet telepítve.
+job.polkit_install.text_error = Nem sikerült telepíteni a jelszóüzenetet.
+
+job.polkit_remove.title_working = Jelszóüzenet
+job.polkit_remove.title_done = Eltávolítva
+job.polkit_remove.title_error = Az eltávolítás sikertelen
+job.polkit_remove.text_working = A jelszóüzenet eltávolítása…
+job.polkit_remove.text_done = Az egyéni jelszóüzenet eltávolítva.
+job.polkit_remove.text_error = Nem sikerült eltávolítani a jelszóüzenetet.
+
+job.other.title_working = Folyamatban
+job.other.title_done = Kész
+job.other.title_error = Sikertelen
+job.other.text_working = {name}…
+job.other.text_done = Kész.
+job.other.text_error = A parancs nem sikerült.
+
+# ---- Banner, tabs, country chips
+banner.accessible = {title}, {version} verzió
+banner.favorites_full = A kedvencek megteltek
+chip.not_listed = {name} (nincs a jelenlegi listában)
+tab.favorites = Kedvencek
+tab.recent = Legutóbbiak
+hint.favorites = Még nincsenek kedvencek. Kattintson egy ország melletti csillagra.
+hint.recent = Még nincs semmi. Az innen csatlakoztatott országok itt jelennek meg.
+
+# ---- Status area
+status.connected = Csatlakozva:
+status.not_connected = Nincs kapcsolat
+status.boot = Rendszerindításkor indul:
+status.disabled = Letiltva
+
+# ---- Tooltips in the country list
+tip.favorite_remove = Kedvenc (kattintson az eltávolításhoz)
+tip.favorite_add = Hozzáadás a kedvencekhez
+tip.mark_on = {country}: a(z) {service} működik (kattintson a kikapcsoláshoz)
+tip.mark_off = {country}: megjelölés – a(z) {service} működik
+
+# ---- Main window
+main.search = Ország vagy kód keresése…
+main.appearance = Megjelenés
+main.language = Nyelv
+main.about = Névjegy
+main.about_tip = {title} névjegye
+main.start = Indítás
+main.stop = Leállítás
+main.enable = Engedélyezés rendszerindításkor
+main.disable = Letiltás rendszerindításkor
+main.single_note = Egyszerre csak egy hely
+main.single_tip = Indítás: előbb leállít minden más futó hide.me helyet.\nEngedélyezés: letilt minden más, rendszerindításkor induló helyet.
+main.splash = Indítóképernyő megjelenítése
+main.update_list = Lista frissítése a hide.me-ből
+main.footer_tip = {title} v{version}: nem hivatalos, nincs kapcsolatban a hide.me-vel
+main.check_updates = Frissítések keresése
+main.working = Folyamatban… (a csatlakozás eltarthat néhány másodpercig)
+tip.stop_none = Nincs aktív kapcsolat
+tip.disable_none = Semmi sem indul rendszerindításkor
+
+# ---- Light / dark / system
+theme.light = Világos
+theme.dark = Sötét
+theme.system = Rendszer
+theme.tooltip = Megjelenés: {mode}
+language.tooltip = Nyelv: {name}
+
+# ---- Words after a country in the list
+row.connected = csatlakozva
+row.boot = rendszerindításkor indul
+
+# ---- Right-click menu of a country
+menu.discord = A Discord itt működik
+menu.reddit = A Reddit itt működik
+menu.star = Kedvenc
+
+# ---- Error messages in the connecting window
+error.pkexec_detail = Telepítve van a polkit?
+error.pkexec_message = Nem sikerült futtatni a pkexec-et, a jelszósegédet.
+error.not_run = A parancs nem futott le.
+error.auth_failed = A hitelesítést megszakították, vagy sikertelen volt.
+error.cli_missing = Telepítve van a hide.me CLI kliens? (github.com/eventure/hide.client.linux)
+error.exit_code = Kilépési kód: {code}
+
+# ---- Password window of the system (polkit) and the application menu entry
+polkit.description = A hide.me VPN vezérlése
+polkit.message = A hide.me VPN GUI-nak szüksége van a jelszavára VPN-kapcsolat indításához, leállításához vagy módosításához
+desktop.generic_name = VPN-vezérlés
+desktop.comment = hide.me VPN helyek indítása, leállítása és engedélyezése
+
+# ---- Country names
+country.al = Albánia
+country.ar = Argentína
+country.au = Ausztrália
+country.at = Ausztria
+country.bd = Banglades
+country.be = Belgium
+country.br = Brazília
+country.bg = Bulgária
+country.kh = Kambodzsa
+country.ca = Kanada
+country.cl = Chile
+country.co = Kolumbia
+country.hr = Horvátország
+country.cz = Csehország
+country.dk = Dánia
+country.eg = Egyiptom
+country.fi = Finnország
+country.fr = Franciaország
+country.de = Németország
+country.gr = Görögország
+country.hk = Hongkong
+country.hu = Magyarország
+country.is = Izland
+country.id = Indonézia
+country.ie = Írország
+country.it = Olaszország
+country.jp = Japán
+country.lt = Litvánia
+country.lu = Luxemburg
+country.my = Malajzia
+country.mx = Mexikó
+country.md = Moldova
+country.nl = Hollandia
+country.nz = Új-Zéland
+country.no = Norvégia
+country.pe = Peru
+country.ph = Fülöp-szigetek
+country.pl = Lengyelország
+country.pt = Portugália
+country.ro = Románia
+country.sa = Szaúd-Arábia
+country.rs = Szerbia
+country.sg = Szingapúr
+country.sk = Szlovákia
+country.za = Dél-afrikai Köztársaság
+country.kr = Dél-Korea
+country.es = Spanyolország
+country.se = Svédország
+country.ch = Svájc
+country.tw = Tajvan
+country.th = Thaiföld
+country.tr = Törökország
+country.ua = Ukrajna
+country.ae = Egyesült Arab Emírségek
+country.uk = Egyesült Királyság
+country.us = Egyesült Államok
+country.vn = Vietnám

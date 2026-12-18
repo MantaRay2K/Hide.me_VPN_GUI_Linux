@@ -1,5 +1,5 @@
-"""A fake language whose texts are about 1.5 times longer than English (like German or Finnish):
-nothing in the window or in the panels may be cut off. Prints what is clipped, if anything."""
+"""Long texts must not be cut off. Two kinds of language are scanned: a fake one whose texts are about
+1.5 to 2 times longer than English, and every real language file in data_hm_vpn/locale/."""
 import re
 import tempfile
 import time
@@ -15,9 +15,8 @@ from PyQt6.QtWidgets import QAbstractButton, QApplication, QLabel, QWidget  # no
 app = QApplication([])
 REAL = i18n.LOCALE_DIR
 tmp = Path(tempfile.mkdtemp(prefix="hm-padded-"))
-fake = tmp / "locale"
-fake.mkdir()
-i18n.LOCALE_DIR = fake
+fake = config.USER_DIR / "locale"     # the user's own folder: read in addition to the real one
+fake.mkdir(exist_ok=True)
 
 
 def pad(text):
@@ -36,7 +35,6 @@ for line in (REAL / "en.txt").read_text(encoding="utf-8").splitlines():
         lines.append("_name = Padded")
     else:
         lines.append(f"{key.strip()} = {pad(value.strip())}")
-(fake / "en.txt").write_text((REAL / "en.txt").read_text(encoding="utf-8"), encoding="utf-8")
 (fake / "xp.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 i18n.reset()
 
@@ -70,99 +68,110 @@ def words_fit(panel, banner_texts):
     return bad
 
 
-appearance = gui.Appearance(app)
-appearance.settings.setValue("language", "xp")
-w = gui.Window(appearance)
-check("the padded language is in use", i18n.current() == "xp" and w.btn_start.text() != "Start", w.btn_start.text())
-w.resize(460, 700)
-w.show()
-app.processEvents()
-check("panels may be wider than usual, but fit in the window",
-      all(330 <= p.card.width() <= w.width() - 24 for p in (w.about, w.updates, w.favfull, w.connecting)),
-      [p.card.width() for p in (w.about, w.updates, w.favfull, w.connecting)])
-
-check("main window: no cut-off text at 460 x 700", not clipped(w), clipped(w))
-check("main window: still not wider than 640 px with long texts", w.minimumSizeHint().width() <= 640, w.minimumSizeHint().width())
 from PyQt6.QtCore import QEvent, QPoint  # noqa: E402
 from PyQt6.QtGui import QHelpEvent  # noqa: E402
 from PyQt6.QtWidgets import QToolTip  # noqa: E402
 
 
-def hover_text(code):
-    for i in range(w.listw.count()):
-        if w.listw.item(i).data(gui.Qt.ItemDataRole.UserRole) == code:
-            item = w.listw.item(i)
-    w.listw.scrollToItem(item)
+def scan(code, label, padded=False):
+    """Open the window in one language and look at it, its panels and (padded only) the hover text."""
+    appearance = gui.Appearance(app)
+    appearance.settings.setValue("language", code)
+    w = gui.Window(appearance)
+    check(f"{label}: the language is in use", i18n.current() == code, i18n.current())
+    w.resize(460, 700)
+    w.show()
     app.processEvents()
-    rect = w.listw.visualRect(w.listw.indexFromItem(item))
-    pos = QPoint(rect.left() + 60, rect.center().y())
-    QToolTip.hideText()   # Qt takes about 0.3 s to really hide an old tip
-    end = time.time() + 0.45
-    while time.time() < end:
+    panels = (w.about, w.updates, w.favfull, w.connecting)
+    check(f"{label}: panels may be wider than usual, but fit in the window",
+          all(330 <= p.card.width() <= w.width() - 24 for p in panels), [p.card.width() for p in panels])
+    check(f"{label}: main window: no cut-off text at 460 x 700", not clipped(w), clipped(w))
+    check(f"{label}: main window: not wider than 640 px", w.minimumSizeHint().width() <= 640, w.minimumSizeHint().width())
+
+    def hover_text(country):
+        for i in range(w.listw.count()):
+            if w.listw.item(i).data(gui.Qt.ItemDataRole.UserRole) == country:
+                item = w.listw.item(i)
+        w.listw.scrollToItem(item)
         app.processEvents()
-    QApplication.sendEvent(w.listw.viewport(), QHelpEvent(QEvent.Type.ToolTip, pos, w.listw.viewport().mapToGlobal(pos)))
+        rect = w.listw.visualRect(w.listw.indexFromItem(item))
+        pos = QPoint(rect.left() + 60, rect.center().y())
+        QToolTip.hideText()   # Qt takes about 0.3 s to really hide an old tip
+        end = time.time() + 0.45
+        while time.time() < end:
+            app.processEvents()
+        QApplication.sendEvent(w.listw.viewport(), QHelpEvent(QEvent.Type.ToolTip, pos, w.listw.viewport().mapToGlobal(pos)))
+        app.processEvents()
+        return item.text(), QToolTip.text()
+
+    if padded:
+        w.active, w.enabled = {"uk"}, {"uk"}
+        w.paint_items()
+        text, tip = hover_text("uk")
+        check(f"{label}: a row cut short by long texts shows the whole text when hovered", tip == text and "…" not in tip and len(tip) > 40, (text, tip))
+        w.active, w.enabled = set(), set()
+        w.paint_items()
+        text, tip = hover_text("pl")
+        check(f"{label}: a row that fits has no hover text", tip == "", (text, tip))
+    w.active, w.enabled = {"pl", "uk"}, {"pl", "uk"}      # the longest status lines
+    w.paint_items()
+    w.update_status()
+    check(f"{label}: main window with connections: no cut-off text", not clipped(w), clipped(w))
+    w.active, w.enabled = set(), set()
+    w.paint_items()
+    w.update_status()
+
+    w.resize(w.minimumSize())
     app.processEvents()
-    return item.text(), QToolTip.text()
-
-
-w.active, w.enabled = {"uk"}, {"uk"}
-w.paint_items()
-text, tip = hover_text("uk")
-check("a row cut short by long texts shows the whole text when hovered", tip == text and "…" not in tip and len(tip) > 40, (text, tip))
-w.active, w.enabled = set(), set()
-w.paint_items()
-text, tip = hover_text("pl")
-check("a row that fits has no hover text", tip == "", (text, tip))
-
-w.resize(w.minimumSize())
-app.processEvents()
-check("main window: no cut-off text at its smallest size", not clipped(w), clipped(w))
-w.resize(460, 700)
-app.processEvents()
-
-
-def panel_ok(label, panel, texts=()):
+    check(f"{label}: main window: no cut-off text at its smallest size", not clipped(w), clipped(w))
+    w.resize(460, 700)
     app.processEvents()
-    panel.card.layout().activate()
-    app.processEvents()
-    problems = clipped(panel.card) + words_fit(panel, texts)
-    if panel.card.height() > panel.height():
-        problems.append(f"panel taller than the window ({panel.card.height()} > {panel.height()})")
-    check(label, not problems, problems)
+
+    def panel_ok(what, panel, texts=()):
+        app.processEvents()
+        panel.card.layout().activate()
+        app.processEvents()
+        problems = clipped(panel.card) + words_fit(panel, texts)
+        if panel.card.height() > panel.height():
+            problems.append(f"panel taller than the window ({panel.card.height()} > {panel.height()})")
+        check(f"{label}: {what}", not problems, problems)
+
+    w.about.open()
+    panel_ok("About panel: fits", w.about, [("hide.me VPN GUI", 19, 127)])
+    w.about.dismiss()
+    w.updates.checker.start = lambda: None   # no network
+    w.updates.open()
+    for tag, error, what in (("v9.9", "", "newer version"), ("v1.0", "", "older version"), (f"v{gui.__version__}", "", "up to date"), ("", "oops", "error")):
+        w.updates.show_result(tag, error)
+        panel_ok(f"Update panel ({what}): fits", w.updates)
+    w.updates.dismiss()
+    w.favfull.open_for("pl", ["rs", "de", "fr", "at", "ch"])
+    panel_ok("Favorites-full panel: fits", w.favfull, [(i18n.t("banner.favorites_full"), 19, 127)])
+    w.favfull.dismiss()
+    for kind in ("start", "stop", "enable", "disable", "update"):
+        codes = ["pl"] if kind != "update" else []
+        job = gui.make_job(kind, codes, label="the list")
+        w.connecting.begin(job)
+        panel_ok(f"Connecting panel ({kind}, working): fits", w.connecting, [(job["titles"]["working"], 19, 127)])
+        w.connecting.succeed()
+        panel_ok(f"Connecting panel ({kind}, done): fits", w.connecting, [(job["titles"]["done"], 19, 127)])
+        w.connecting.fail("\n".join(["Some long error line number %d from the hide.me program, long enough to wrap" % i for i in range(6)]))
+        panel_ok(f"Connecting panel ({kind}, error): fits", w.connecting, [(job["titles"]["error"], 19, 127)])
+        w.connecting.close_result()
+    w.connecting.dismiss()
+    return w
 
 
-w.about.open()
-panel_ok("About panel: fits", w.about, [("hide.me VPN GUI", 19, 127)])
-w.about.dismiss()
-
-w.updates.checker.start = lambda: None   # no network
-w.updates.open()
-for tag, error, what in (("v9.9", "", "newer version"), ("v1.0", "", "older version"), (f"v{gui.__version__}", "", "up to date"), ("", "oops", "error")):
-    w.updates.show_result(tag, error)
-    panel_ok(f"Update panel ({what}): fits", w.updates)
-w.updates.dismiss()
-
-w.favfull.open_for("pl", ["rs", "de", "fr", "at", "ch"])
-panel_ok("Favorites-full panel: fits", w.favfull, [(i18n.t("banner.favorites_full"), 19, 127)])
-w.favfull.dismiss()
-
-for kind in ("start", "stop", "enable", "disable", "update"):
-    codes = ["pl"] if kind != "update" else []
-    job = gui.make_job(kind, codes, label="the list")
-    w.connecting.begin(job)
-    panel_ok(f"Connecting panel ({kind}, working): fits", w.connecting, [(job["titles"]["working"], 19, 127)])
-    w.connecting.succeed()
-    panel_ok(f"Connecting panel ({kind}, done): fits", w.connecting, [(job["titles"]["done"], 19, 127)])
-    w.connecting.fail("\n".join(["Some long error line number %d from the hide.me program, long enough to wrap" % i for i in range(6)]))
-    panel_ok(f"Connecting panel ({kind}, error): fits", w.connecting, [(job["titles"]["error"], 19, 127)])
-    w.connecting.close_result()
-w.connecting.dismiss()
-
+w = scan("xp", "padded", padded=True)
 w.apply_language("en")
 check("English panels are 330 px wide, as before",
       [p.card.width() for p in (w.about, w.updates, w.favfull, w.connecting)] == [330, 330, 330, 330],
       [p.card.width() for p in (w.about, w.updates, w.favfull, w.connecting)])
 w.about.open()
 check("English About panel is still 330 px wide when opened", w.about.card.width() == 330, w.about.card.width())
+w.about.dismiss()
+
+for real in sorted(f.stem for f in REAL.glob("*.txt") if f.stem != "en"):
+    scan(real, real)
 
 t.finish()
