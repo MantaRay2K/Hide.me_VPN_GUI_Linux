@@ -20,5 +20,6 @@ reset_env() {   # clean slate: no active/enabled units, no saved settings, no fa
   mkdir -p "$FAKE_STATE" "$FAKE_UNITS/multi-user.target.wants" "$XDG_CONFIG_HOME" "$HOME"
   rm -f "$FAKE_ROOT"/fail_start "$FAKE_ROOT"/fail_notfound "$FAKE_ROOT"/cancel_pkexec "$FAKE_ROOT"/slow
   echo 0 > "$FAKE_SCHEME"
+  touch "$FAKE_UNITS/hide.me@.service"     # the hide.me CLI counts as installed
 }
 reset_env

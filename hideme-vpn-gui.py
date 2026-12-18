@@ -58,7 +58,7 @@ except ImportError:
 # Helpers
 # --------------------------------------------------------------------------
 from data_hm_vpn.flags import FLAG_PNG_B64, flag_emoji, flag_pixmap, make_flag_icon  # noqa: E402  (the app uses make_flag_icon; the tests the rest)
-from data_hm_vpn import countries, countrylist, language, locations, overlays, settings, theme, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
+from data_hm_vpn import clicheck, countries, countrylist, language, locations, overlays, settings, theme, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
 from data_hm_vpn.config import APP_ID, AUTHOR, CREDIT, LICENSE_NAME, LICENSE_URL, REPO_URL  # noqa: E402
 from data_hm_vpn.countries import name_of  # noqa: E402
 from data_hm_vpn.countrylist import CountryList  # noqa: E402
@@ -141,8 +141,13 @@ class Window(QWidget):
         self.listw.currentItemChanged.connect(self.update_buttons)
         root.addWidget(self.listw, 1)
 
+        status_box = QVBoxLayout()
+        status_box.setSpacing(3)
+        self.cli_line = clicheck.CliLine()     # the hide.me CLI check, above the connection status
+        status_box.addWidget(self.cli_line)
         self.status = StatusPanel()
-        root.addWidget(self.status)
+        status_box.addWidget(self.status)
+        root.addLayout(status_box)
 
         grid = QGridLayout()
         self.btn_start = QPushButton()
@@ -224,6 +229,7 @@ class Window(QWidget):
         self.favfull.chosen.connect(self.swap_favorite)
         self.connecting = ConnectingOverlay(self)
         self.connecting.fallback = self.listw
+        self.clipanel = clicheck.CliMissingOverlay(self, self.open_url)
         self.retranslate()
 
         self.fill_list()
@@ -267,19 +273,21 @@ class Window(QWidget):
         for lab in self.credit_labels:
             lab.setToolTip(t("main.footer_tip", title=APP_TITLE, version=__version__))
         self.chips.retranslate()
-        for panel in (self.about, self.updates, self.connecting):
+        for panel in (self.about, self.updates, self.connecting, self.clipanel):
             panel.retranslate()
+        self.cli_line.retranslate()
         self.update_minimum_height()
 
     def update_minimum_height(self):
         """Never let the window get so short that the About or favorites panel is cut off."""
         self.favfull.retranslate()
-        for panel in (self.about, self.updates, self.favfull, self.connecting):
+        for panel in (self.about, self.updates, self.favfull, self.connecting, self.clipanel):
             panel.fit_width()   # long translations can make a panel wider than 330 pixels
         self.favfull.fill("xx", ["aa", "bb", "cc", "dd", "ee"])  # sample, to size the panel
         self.setMinimumHeight(max(self.minimumSizeHint().height(),
                                   self.about.card.heightForWidth(self.about.card.width()) + 12,
                                   self.favfull.card.heightForWidth(self.favfull.card.width()) + 12,
+                                  self.clipanel.card.heightForWidth(self.clipanel.card.width()) + 12,
                                   self.connecting.tallest() + 12))
 
     def showEvent(self, event):
@@ -287,6 +295,7 @@ class Window(QWidget):
         if not self.shown:  # first time only: don't move the list while it is being browsed
             self.shown = True
             QTimer.singleShot(0, self.center_current)  # once the list has its real height
+            self.cli_line.begin(clicheck.cli_installed())  # "Checking ..." for a moment, then the answer
 
     def center_current(self):
         item = self.listw.currentItem()
@@ -301,6 +310,9 @@ class Window(QWidget):
         self.theme_btn.setToolTip(t("theme.tooltip", mode=t(f"theme.{self.appearance.mode}")))
         self.lang_btn.setIcon(language_icon(color))
         self.lang_btn.setToolTip(t("language.tooltip", name=language.current_name()))
+        green, red = self.lock_colors()
+        dark = self.palette().color(QPalette.ColorRole.Base).lightness() < 128
+        self.cli_line.set_colors(green, red, QColor("#ffb02e") if dark else QColor("#e08a00"))
 
     def show_appearance_menu(self):
         menu = QMenu(self)
@@ -535,9 +547,20 @@ class Window(QWidget):
     def log(self, text):
         self.logw.appendPlainText(text)
 
+    def cli_ready(self):
+        """Look again whether the hide.me CLI is installed (it may have been installed since the start).
+        If not, say so in the window and return False."""
+        installed = clicheck.cli_installed()
+        if installed != (self.cli_line.state == "installed") or self.cli_line.state == "checking":
+            self.cli_line.set_result(installed)
+        if not installed:
+            self.log("✗ The hide.me CLI client is not installed (hide.me@.service not found)")
+            self.clipanel.open()
+        return installed
+
     def do_start(self):
         code = self.current_code()
-        if not code:
+        if not code or not self.cli_ready():
             return
         u = unit_of(code)
         script = START_SINGLE.replace("@UNIT@", u)
@@ -555,7 +578,7 @@ class Window(QWidget):
 
     def do_enable(self):
         code = self.current_code()
-        if not code:
+        if not code or not self.cli_ready():
             return
         u = unit_of(code)
         script = ENABLE_SINGLE.replace("@UNIT@", u).replace("@DIR@", shlex.quote(str(config.UNIT_DIR)))

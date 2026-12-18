@@ -3,6 +3,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import os
+
 import common as t
 from common import check
 
@@ -10,6 +12,7 @@ sys.path.insert(0, str(t.SCRIPT.parent))
 from data_hm_vpn import config, i18n  # noqa: E402
 
 REAL_DIR = i18n.LOCALE_DIR
+RELEASE_CHECK = os.environ.get("HIDEME_RELEASE_CHECK") == "1"    # at release: every language must have every text
 tmp = Path(tempfile.mkdtemp(prefix="hm-i18n-"))
 fake_locale, fake_user = tmp / "locale", tmp / "user"
 fake_locale.mkdir()
@@ -182,11 +185,15 @@ for path in files:
     if path.name == "en.txt":
         continue
     texts = i18n.read_file(path)
-    check(f"{path.name}: same keys as English", set(texts) == set(english),
-          f"missing {sorted(set(english) - set(texts))} extra {sorted(set(texts) - set(english))}")
-    check(f"{path.name}: same {{placeholders}} as English",
-          all(i18n.placeholders(texts.get(k, "")) == i18n.placeholders(v) for k, v in english.items()),
-          [k for k, v in english.items() if i18n.placeholders(texts.get(k, "")) != i18n.placeholders(v)])
+    missing = sorted(set(english) - set(texts))
+    check(f"{path.name}: no text that English does not have", not set(texts) - set(english), sorted(set(texts) - set(english)))
+    if RELEASE_CHECK:
+        check(f"{path.name}: release check: every English text is translated", not missing, missing)
+    elif missing:
+        print(f"note: {path.name}: {len(missing)} text(s) not translated yet, shown in English")
+    check(f"{path.name}: same {{placeholders}} as English (for the texts it has)",
+          all(i18n.placeholders(v) == i18n.placeholders(english[k]) for k, v in texts.items() if k in english),
+          [k for k, v in texts.items() if k in english and i18n.placeholders(v) != i18n.placeholders(english[k])])
 check("every real language has a code the loader accepts",
       all(i18n._CODE.match(p.stem) for p in files), [p.name for p in files])
 

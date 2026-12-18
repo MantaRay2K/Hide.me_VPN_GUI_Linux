@@ -207,15 +207,19 @@ class WarningBanner(Banner):
         super().__init__()
         self.retranslate()
 
+    def words(self):
+        """(the chrome title, the big neon text) of this warning."""
+        return t("banner.favorites_full"), f"{MARKS_MAX} / {MARKS_MAX}"
+
     def retranslate(self):
-        self.setAccessibleName(t("banner.favorites_full"))
+        self.setAccessibleName(self.words()[0])
 
     def paintEvent(self, event):
         p = QPainter(self)
         p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
         self.paint_backdrop(p)
         self.paint_badge(p)
-        self.paint_words(p, t("banner.favorites_full"), f"{MARKS_MAX} / {MARKS_MAX}")
+        self.paint_words(p, *self.words())
         self.paint_edge(p)
         p.end()
 
@@ -516,6 +520,11 @@ class StatusPanel(QWidget):
         return self._text
 
     @staticmethod
+    def prefix_width(fm):
+        """One width for the words that start the status rows (also the hide.me CLI line above), so what follows lines up."""
+        return max(fm.horizontalAdvance(t(key)) for key in ("status.connected", "status.boot", "cli.label"))
+
+    @staticmethod
     def _parts(prefix, codes):
         parts = [prefix]
         for i, code in enumerate(codes):
@@ -548,9 +557,7 @@ class StatusPanel(QWidget):
             else:
                 lab.setText(part)
                 if prefix and part is parts[0]:  # same width for both prefixes: flags line up
-                    fm = self.fontMetrics()
-                    lab.setMinimumWidth(max(fm.horizontalAdvance(t("status.connected")),
-                                            fm.horizontalAdvance(t("status.boot"))))
+                    lab.setMinimumWidth(self.prefix_width(self.fontMetrics()))
             lay.addWidget(lab)
         lay.addStretch(1)
         row.setVisible(icon is not None or bool(parts))

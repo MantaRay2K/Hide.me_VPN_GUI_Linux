@@ -30,6 +30,11 @@ gets ticked, crossed out and tagged with the version it was added in, for exampl
 - [ ] Maybe: tray icon or Plasma widget
 - [ ] Maybe: a theme inspired by the hide.me desktop app (Windows-app style)
 - [ ] Update the wiki (it is only updated on special releases like 2.0)
+  - Wiki note (languages): the first time a real translation file is added, an installed custom password window shows as "outdated" in About. One click on Update, with your password, adds the translation. (The password window and the menu entry use the language of the computer, not the one chosen in the app.)
+
+## 2.x
+
+- [ ] Install the hide.me CLI with the press of a button (the "hide.me CLI not found" window already shows the install command)
 
 ## Done
 

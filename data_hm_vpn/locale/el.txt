@@ -8,7 +8,7 @@ button.close = Κλείσιμο
 button.github = Μετάβαση στο GitHub
 
 # ---- About window
-about.summary = Μια ανεπίσημη εφαρμογή επιφάνειας εργασίας για τον πελάτη γραμμής εντολών του hide.me VPN στο Linux. Συνδεθείτε και αποσυνδεθείτε, επιλέξτε μια τοποθεσία που θα ξεκινά κατά την εκκίνηση και δείτε με μια ματιά την κατάσταση της σύνδεσής σας.
+about.summary = Μια ανεπίσημη εφαρμογή επιφάνειας εργασίας για το πρόγραμμα γραμμής εντολών του hide.me VPN στο Linux. Συνδεθείτε και αποσυνδεθείτε, επιλέξτε μια τοποθεσία που θα ξεκινά κατά την εκκίνηση και δείτε με μια ματιά την κατάσταση της σύνδεσής σας.
 about.not_affiliated = Δεν συνδέεται με το hide.me.
 about.license = Άδεια χρήσης: {license}
 about.password_standard = Το παράθυρο κωδικού πρόσβασης είναι το τυπικό του συστήματος.
@@ -129,6 +129,19 @@ main.working = Εκτέλεση… (η σύνδεση μπορεί να διαρ
 tip.stop_none = Τίποτα δεν είναι συνδεδεμένο
 tip.disable_none = Τίποτα δεν ξεκινά κατά την εκκίνηση
 
+# ---- Έλεγχος του hide.me CLI (η γραμμή πάνω από την κατάσταση σύνδεσης και το παράθυρο προειδοποίησης)
+cli.label = hide.me CLI:
+cli.checking = Έλεγχος
+cli.installed = Εγκατεστημένο
+cli.missing = Μη εγκατεστημένο
+cli.banner_title = hide.me CLI
+cli.banner_big = Δεν βρέθηκε
+cli.message = Το πρόγραμμα hide.me CLI δεν είναι εγκατεστημένο και η εφαρμογή το χρειάζεται για να συνδεθεί.
+cli.steps = Για να το εγκαταστήσετε:\n1. Ανοίξτε ένα τερματικό σε έναν κενό φάκελο.\n2. Εκτελέστε την παρακάτω εντολή. Κατεβάζει το πρόγραμμα και ξεκινά το πρόγραμμα εγκατάστασής του.\n3. Εισαγάγετε τα στοιχεία σύνδεσης hide.me όταν τα ζητήσει το πρόγραμμα εγκατάστασης και δοκιμάστε ξανά.
+cli.open_page = Άνοιγμα σελίδας λήψης
+cli.copy = Αντιγραφή εντολής
+cli.copied = Αντιγράφηκε!
+
 # ---- Light / dark / system
 theme.light = Φωτεινή
 theme.dark = Σκοτεινή
@@ -150,7 +163,7 @@ error.pkexec_detail = Είναι εγκατεστημένο το polkit;
 error.pkexec_message = Δεν ήταν δυνατή η εκτέλεση του pkexec, του βοηθού κωδικού πρόσβασης.
 error.not_run = Η εντολή δεν εκτελέστηκε.
 error.auth_failed = Η ταυτοποίηση ακυρώθηκε ή απέτυχε.
-error.cli_missing = Είναι εγκατεστημένος ο πελάτης hide.me CLI; (github.com/eventure/hide.client.linux)
+error.cli_missing = Είναι εγκατεστημένο το πρόγραμμα hide.me CLI; (github.com/eventure/hide.client.linux)
 error.exit_code = Κωδικός εξόδου {code}
 
 # ---- Password window of the system (polkit) and the application menu entry

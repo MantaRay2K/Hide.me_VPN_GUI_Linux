@@ -8,7 +8,7 @@ button.close = Bezárás
 button.github = GitHub megnyitása
 
 # ---- About window
-about.summary = Nem hivatalos asztali alkalmazás a hide.me VPN Linuxos parancssori klienséhez. Csatlakozzon és bontsa a kapcsolatot, válasszon egy helyet, amely rendszerindításkor automatikusan elindul, és egy pillantással nézze meg a kapcsolat állapotát.
+about.summary = Nem hivatalos asztali alkalmazás a hide.me VPN Linuxos parancssori programjához. Csatlakozzon és bontsa a kapcsolatot, válasszon egy helyet, amely rendszerindításkor automatikusan elindul, és egy pillantással nézze meg a kapcsolat állapotát.
 about.not_affiliated = Nem áll kapcsolatban a hide.me-vel.
 about.license = Licenc: {license}
 about.password_standard = A jelszóablak a rendszer szokásos ablaka.
@@ -129,6 +129,19 @@ main.working = Folyamatban… (a csatlakozás eltarthat néhány másodpercig)
 tip.stop_none = Nincs aktív kapcsolat
 tip.disable_none = Semmi sem indul rendszerindításkor
 
+# ---- A hide.me CLI ellenőrzése (a kapcsolat állapota feletti sor és a figyelmeztető ablak)
+cli.label = hide.me CLI:
+cli.checking = Ellenőrzés
+cli.installed = Telepítve
+cli.missing = Nincs telepítve
+cli.banner_title = hide.me CLI
+cli.banner_big = Nem található
+cli.message = A hide.me CLI program nincs telepítve, az alkalmazásnak pedig szüksége van rá a csatlakozáshoz.
+cli.steps = Telepítés:\n1. Nyisson meg egy terminált egy üres mappában.\n2. Futtassa az alábbi parancsot. Letölti a programot, és elindítja a telepítőjét.\n3. Adja meg a hide.me bejelentkezési adatait, amikor a telepítő kéri, majd próbálja újra.
+cli.open_page = Letöltési oldal megnyitása
+cli.copy = Parancs másolása
+cli.copied = Másolva!
+
 # ---- Light / dark / system
 theme.light = Világos
 theme.dark = Sötét
@@ -150,7 +163,7 @@ error.pkexec_detail = Telepítve van a polkit?
 error.pkexec_message = Nem sikerült futtatni a pkexec-et, a jelszósegédet.
 error.not_run = A parancs nem futott le.
 error.auth_failed = A hitelesítést megszakították, vagy sikertelen volt.
-error.cli_missing = Telepítve van a hide.me CLI kliens? (github.com/eventure/hide.client.linux)
+error.cli_missing = Telepítve van a hide.me CLI program? (github.com/eventure/hide.client.linux)
 error.exit_code = Kilépési kód: {code}
 
 # ---- Password window of the system (polkit) and the application menu entry

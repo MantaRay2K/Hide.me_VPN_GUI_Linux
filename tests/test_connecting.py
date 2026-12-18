@@ -217,7 +217,7 @@ w = new_window()
 pan = w.connecting
 w.select_code("pl")
 run_and_wait(w, w.btn_start)
-check("a missing CLI client is explained", pan.state == "error" and "CLI client installed" in pan.detail.text(), pan.detail.text())
+check("a missing CLI program is explained", pan.state == "error" and "program hide.me CLI installed" in pan.detail.text(), pan.detail.text())
 pan.btn_close.click()
 t.flag("fail_notfound", False)
 

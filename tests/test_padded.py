@@ -52,6 +52,8 @@ def clipped(root):
                     found.append(f"label too short for its words: {text[:40]!r}")
             elif max(fm.horizontalAdvance(ln) for ln in text.split("\n")) > wd.width():
                 found.append(f"label too narrow: {text[:40]!r} ({wd.width()}px)")
+        elif isinstance(wd, QLabel) and wd.text() and wd.pixmap().isNull() and wd.sizeHint().width() > wd.width() + 1:
+            found.append(f"coloured label too narrow: {wd.text()[:40]!r} ({wd.width()} < {wd.sizeHint().width()})")
         elif isinstance(wd, QAbstractButton) and wd.text() and wd.sizeHint().width() > wd.width() + 1:
             found.append(f"button too narrow: {wd.text()[:40]!r} ({wd.width()} < {wd.sizeHint().width()})")
     return found
@@ -82,7 +84,7 @@ def scan(code, label, padded=False):
     w.resize(460, 700)
     w.show()
     app.processEvents()
-    panels = (w.about, w.updates, w.favfull, w.connecting)
+    panels = (w.about, w.updates, w.favfull, w.connecting, w.clipanel)
     check(f"{label}: panels may be wider than usual, but fit in the window",
           all(330 <= p.card.width() <= w.width() - 24 for p in panels), [p.card.width() for p in panels])
     check(f"{label}: main window: no cut-off text at 460 x 700", not clipped(w), clipped(w))
@@ -121,6 +123,24 @@ def scan(code, label, padded=False):
     w.paint_items()
     w.update_status()
 
+    for answer in (True, False):                          # the hide.me CLI line, both answers
+        w.cli_line.set_result(answer)
+        app.processEvents()
+        check(f"{label}: hide.me CLI line ({'installed' if answer else 'missing'}): not cut off", not clipped(w), clipped(w))
+    w.cli_line.begin(True)                                # and while it counts its dots
+    for _ in range(40):
+        w.cli_line.elapsed += 60
+        w.cli_line._tick()
+        if w.cli_line.state != "checking":
+            break
+        app.processEvents()
+    w.cli_line.dots = 24
+    w.cli_line.state = "checking"
+    w.cli_line.draw()
+    app.processEvents()
+    check(f"{label}: hide.me CLI line with all its dots: not cut off", not clipped(w), clipped(w))
+    w.cli_line.set_result(True)
+
     w.resize(w.minimumSize())
     app.processEvents()
     check(f"{label}: main window: no cut-off text at its smallest size", not clipped(w), clipped(w))
@@ -139,6 +159,9 @@ def scan(code, label, padded=False):
     w.about.open()
     panel_ok("About panel: fits", w.about, [("hide.me VPN GUI", 19, 127)])
     w.about.dismiss()
+    w.clipanel.open()
+    panel_ok("hide.me CLI warning panel: fits", w.clipanel, [(i18n.t("cli.banner_title"), 19, 127), (i18n.t("cli.banner_big"), 46, 179)])
+    w.clipanel.dismiss()
     w.updates.checker.start = lambda: None   # no network
     w.updates.open()
     for tag, error, what in (("v9.9", "", "newer version"), ("v1.0", "", "older version"), (f"v{gui.__version__}", "", "up to date"), ("", "oops", "error")):

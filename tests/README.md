@@ -22,7 +22,8 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `test_cli.py` | `--version`, `--install` / `--uninstall` (source mode and AppImage mode; your own settings, locations and marks are not copied) |
 | `test_i18n.py` | translation files: format, English fallback, safe `{name}` filling, language list, same keys as English |
 | `test_language.py` | choosing a language: saved in settings.ini, read at start, all texts redrawn at once, the language menu |
-| `test_padded.py` | a fake language with long texts: nothing in the window or the panels may be cut off |
+| `test_clicheck.py` | the hide.me CLI check: real check, animated status line, warning window, Start/Enable guard |
+| `test_padded.py` | long texts (a fake language and every real one): nothing in the window or the panels may be cut off |
 | `test_functional.py` | Start / Stop / Enable / Disable, one-location-at-a-time, search, outside changes, list position at start |
 | `test_errors.py` | failed start (+ journal tail), missing hide.me client, cancelled password prompt, busy state |
 | `test_status_ui.py` | window title, footer, lock icons, flags in the status area, About and update windows (with a local stand-in for GitHub) |
@@ -56,3 +57,13 @@ Copy a small suite such as `test_errors.py`: `import common as t`, `gui = t.load
 
 Real hide.me server codes and the online list, a Wayland window, KDE's dark/light setting through the
 real portal, and a real polkit password prompt.
+
+## Translations while building and at release
+
+While a feature is built, only `en.txt` gets the new texts. A language that lacks a text shows it in English,
+so the tests only print a note ("not translated yet"). Before a release, run the strict check, which fails
+if any language lacks any English text:
+
+```
+HIDEME_RELEASE_CHECK=1 QT_QPA_PLATFORM=offscreen bash tests/run_tests.sh
+```

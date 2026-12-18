@@ -13,7 +13,7 @@ button.close = Close
 button.github = Go to GitHub
 
 # ---- About window
-about.summary = An unofficial desktop app for the hide.me VPN command-line client on Linux. Connect and disconnect, choose a location to start at boot, and see your connection status at a glance.
+about.summary = An unofficial desktop app for the hide.me VPN command-line program on Linux. Connect and disconnect, choose a location to start at boot, and see your connection status at a glance.
 about.not_affiliated = Not affiliated with hide.me.
 about.license = License: {license}
 about.password_standard = The password window is the standard system one.
@@ -137,6 +137,19 @@ main.working = Working… (connecting can take a few seconds)
 tip.stop_none = Nothing is connected
 tip.disable_none = Nothing starts at boot
 
+# ---- hide.me CLI check (the line above the connection status, and the warning window)
+cli.label = hide.me CLI:
+cli.checking = Checking
+cli.installed = Installed
+cli.missing = Not Installed
+cli.banner_title = hide.me CLI
+cli.banner_big = Not found
+cli.message = The program hide.me CLI is not installed, and this app needs it to connect.
+cli.steps = To install it:\n1. Open a terminal in an empty folder.\n2. Run the command below. It downloads the program and starts its installer.\n3. Enter your hide.me login when the installer asks, then try again.
+cli.open_page = Open the download page
+cli.copy = Copy command
+cli.copied = Copied!
+
 # ---- Light / dark / system
 theme.light = Light
 theme.dark = Dark
@@ -158,7 +171,7 @@ error.pkexec_detail = Is polkit installed?
 error.pkexec_message = Could not run pkexec, the password helper.
 error.not_run = The command was not run.
 error.auth_failed = Authentication was cancelled or failed.
-error.cli_missing = Is the hide.me CLI client installed? (github.com/eventure/hide.client.linux)
+error.cli_missing = Is the program hide.me CLI installed? (github.com/eventure/hide.client.linux)
 error.exit_code = Exit code {code}
 
 # ---- Password window of the system (polkit) and the application menu entry.

@@ -25,6 +25,7 @@ def load_gui():
     gui = importlib.util.module_from_spec(spec)
     loader.exec_module(gui)
     gui.config.UNIT_DIR = UNITS
+    gui.clicheck.SYSTEM_UNIT_DIRS = ()   # the hide.me CLI check never looks at the real /usr
     gui.config.USER_DIR = _USER_DIR  # never read or write the real settings
     gui.config.CACHE_FILE = _USER_DIR / "locations.json"
     gui.config.LATEST_URL = (_USER_DIR / "no-network").as_uri()  # tests never ask the real GitHub

@@ -39,15 +39,26 @@ check("language button has an accessible name", w.lang_btn.accessibleName() == "
 check("nothing is saved until a language is chosen", w.appearance.settings.value("language") is None)
 
 # --- the menu ---------------------------------------------------------------------------------
+DOT = gui.language.DOT
+names_of = lambda m: [a.text().split("\t")[0] for a in m.actions()]          # the text before the tab
+dots_of = lambda m: [a.text().endswith("\t" + DOT) for a in m.actions()]      # the dot after the tab: right end of the row
 menu = gui.language.build_menu(w, w.apply_language)
-names = [a.text() for a in menu.actions()]
+names = names_of(menu)
 check("menu lists the languages by their own names, English first", names == ["English", "Deutsch", "Français && Co"], names)
 check("menu: an & in a name is shown as it is (not a shortcut)", "&&" in names[2])
-check("menu: the current language is ticked", [a.isChecked() for a in menu.actions()] == [True, False, False])
+check("menu: the dot is on the current language only, at the right end of its row", dots_of(menu) == [True, False, False],
+      [a.text() for a in menu.actions()])
+check("menu: every row has a flag icon (a blank one where there is no flag)", all(not a.icon().isNull() for a in menu.actions()))
+check("menu: English has the US flag, Deutsch the German one, and those flags are not blank",
+      gui.language.flag_code("en") == "us" and gui.language.flag_code("de") == "de"
+      and menu.actions()[0].icon().pixmap(20, 15).toImage().pixelColor(15, 12).alpha() > 0)
+check("menu: a language with no flag file (fr here has one, a made-up one has none)",
+      gui.language.flag_code("fr") == "fr" and gui.language.flag_code("zz") is None and gui.language.flag_code("be") is None)
+check("menu: nothing is checkable any more (the dot is text)", not any(a.isCheckable() for a in menu.actions()))
 menu.actions()[1].trigger()
 check("menu: clicking a language switches to it", i18n.current() == "de" and w.btn_start.text() == "Starten")
 check("menu: the new menu ticks the new language",
-      [a.isChecked() for a in gui.language.build_menu(w, w.apply_language).actions()] == [False, True, False])
+      dots_of(gui.language.build_menu(w, w.apply_language)) == [False, True, False])
 
 # --- switching redraws everything at once -----------------------------------------------------
 check("setting is saved", w.appearance.settings.value("language") == "de")
@@ -131,11 +142,10 @@ for f in fake.glob("*.txt"):
     if f.name != "en.txt":
         f.unlink()
 w3.apply_language("en")
-check("only English: the menu has one ticked entry", [(a.text(), a.isChecked()) for a in
-      gui.language.build_menu(w3, w3.apply_language).actions()] == [("English", True)])
+check("only English: the menu has one entry with the dot", [a.text() for a in
+      gui.language.build_menu(w3, w3.apply_language).actions()] == ["English\t" + DOT])
 (fake / "en.txt").unlink()
 i18n.reset()
-check("no files at all: the menu still shows English", [a.text() for a in
-      gui.language.build_menu(w3, w3.apply_language).actions()] == ["English"])
+check("no files at all: the menu still shows English", names_of(gui.language.build_menu(w3, w3.apply_language)) == ["English"])
 
 t.finish()
