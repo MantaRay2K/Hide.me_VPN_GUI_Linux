@@ -116,3 +116,37 @@ tip.favorite_remove = Favorite (click to remove)
 tip.favorite_add = Add to favorites
 tip.mark_on = {service} works with {country} (click to turn off)
 tip.mark_off = Mark: {service} works with {country}
+
+# ---- Main window
+main.search = Search country or code…
+main.appearance = Appearance
+main.about = About
+main.about_tip = About {title}
+main.start = Start
+main.stop = Stop
+main.enable = Enable at boot
+main.disable = Disable at boot
+main.single_note = Only one location at a time
+main.single_tip = Start: stops any other running hide.me location first.\nEnable: disables any other location that starts at boot.
+main.splash = Show splash screen at start
+main.update_list = Update list from hide.me
+main.footer_tip = {title} v{version}: unofficial, not affiliated with hide.me
+main.check_updates = Check for updates
+main.working = Working… (connecting can take a few seconds)
+tip.stop_none = Nothing is connected
+tip.disable_none = Nothing starts at boot
+
+# ---- Light / dark / system
+theme.light = Light
+theme.dark = Dark
+theme.system = System
+theme.tooltip = Appearance: {mode}
+
+# ---- Words after a country in the list
+row.connected = connected
+row.boot = starts at boot
+
+# ---- Right-click menu of a country
+menu.discord = Discord works here
+menu.reddit = Reddit works here
+menu.star = Favorite

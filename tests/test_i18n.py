@@ -79,7 +79,9 @@ put(fake_locale, "zz", "_name = Zed\nbutton.close = ZZ-Close\nabout.summary = ZZ
                        "job.start.text_working = ZZ connecting {name}\nfavfull.message = ZZ {max} full, add {new}\n"
                        "tab.favorites = ZZ-Fav\ntab.recent = ZZ-Rec\nhint.favorites = ZZ no favorites\nstatus.connected = ZZ on:\n"
                        "status.not_connected = ZZ off\nstatus.boot = ZZ boot:\nstatus.disabled = ZZ none\n"
-                       "chip.not_listed = {name} ZZ unlisted\nbanner.favorites_full = ZZ full\n")
+                       "chip.not_listed = {name} ZZ unlisted\nbanner.favorites_full = ZZ full\n"
+                       "main.start = ZZ-Start\nmain.search = ZZ search\nmain.single_tip = ZZ one\\nat a time\ntheme.system = ZZ-System\n"
+                       "theme.tooltip = ZZ look: {mode}\nrow.connected = zz-on\nmenu.star = ZZ-Star\ntip.stop_none = ZZ idle\n")
 put(fake_locale, "en", (REAL_DIR / "en.txt").read_text(encoding="utf-8"))   # the real English texts
 gui = t.load_gui()
 from PyQt6.QtGui import QColor  # noqa: E402
@@ -112,7 +114,26 @@ check("status lines use the language", panel.text() == f"ZZ on: {gui.name_of('pl
 panel.set_state([], [], green, red)
 check("not connected uses the language", panel.text().startswith("ZZ off"), panel.text())
 check("warning banner name uses the language", gui.widgets.WarningBanner().accessibleName() == "ZZ full")
+win = gui.Window()
+win.retranslate()
+check("main window: button and search box use the language", win.btn_start.text() == "ZZ-Start" and win.search.placeholderText() == "ZZ search")
+check("main window: a text the language lacks shows English", win.btn_stop.text() == "Stop")
+check("main window: multi-line tooltip (\\n) works", win.single_note.toolTip() == "ZZ one\nat a time", win.single_note.toolTip())
+win.update_theme_button()
+check("appearance tooltip names the mode in the language",
+      win.theme_btn.toolTip() == "ZZ look: " + {"system": "ZZ-System", "light": "Light", "dark": "Dark"}[win.appearance.mode], win.theme_btn.toolTip())
+win.active = set()
+win.update_buttons()
+check("tooltip of an idle Stop uses the language", win.btn_stop.toolTip() == "ZZ idle", win.btn_stop.toolTip())
+check("country menu uses the language", "ZZ-Star" in [a.text() for a in win.build_mark_menu("pl").actions()])
+win.active = {"pl"}
+win.paint_items()
+check("list rows use the language", any("zz-on" in win.listw.item(i).text() for i in range(win.listw.count())))
 i18n.set_language("en")
+win.retranslate()
+win.active = set()
+win.paint_items()
+check("main window switches back to English at once", win.btn_start.text() == "Start" and win.search.placeholderText().startswith("Search country"))
 strip.retranslate()
 panel.retranslate()
 about.open()

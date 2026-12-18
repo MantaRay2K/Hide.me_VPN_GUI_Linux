@@ -63,6 +63,7 @@ from data_hm_vpn.config import APP_ID, AUTHOR, CREDIT, LICENSE_NAME, LICENSE_URL
 from data_hm_vpn.countries import name_of  # noqa: E402
 from data_hm_vpn.countrylist import CountryList  # noqa: E402
 from data_hm_vpn.launcher import clean_env, desktop_file_installed  # noqa: E402
+from data_hm_vpn.i18n import t  # noqa: E402
 from data_hm_vpn.locations import (  # noqa: E402
     ENABLE_SINGLE, Fetcher, START_SINGLE, active_locations, code_of_unit, enabled_locations, load_codes, unit_of,
 )
@@ -98,7 +99,6 @@ class Window(QWidget):
         root = QVBoxLayout(self)
 
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Search country or code…")
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.apply_filter)
 
@@ -106,15 +106,12 @@ class Window(QWidget):
         self.theme_btn.setIconSize(QSize(20, 20))
         self.theme_btn.setFixedSize(self.search.sizeHint().height(), self.search.sizeHint().height())
         self.theme_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.theme_btn.setAccessibleName("Appearance")
         self.theme_btn.clicked.connect(self.show_appearance_menu)
 
         self.info_btn = QToolButton()
         self.info_btn.setIconSize(self.theme_btn.iconSize())
         self.info_btn.setFixedSize(self.theme_btn.size())
         self.info_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.info_btn.setAccessibleName("About")
-        self.info_btn.setToolTip(f"About {APP_TITLE}")
 
         top = QHBoxLayout()
         top.setSpacing(6)
@@ -140,10 +137,10 @@ class Window(QWidget):
         root.addWidget(self.status)
 
         grid = QGridLayout()
-        self.btn_start = QPushButton("Start")
-        self.btn_stop = QPushButton("Stop")
-        self.btn_enable = QPushButton("Enable at boot")
-        self.btn_disable = QPushButton("Disable at boot")
+        self.btn_start = QPushButton()
+        self.btn_stop = QPushButton()
+        self.btn_enable = QPushButton()
+        self.btn_disable = QPushButton()
         grid.addWidget(self.btn_start, 0, 0)
         grid.addWidget(self.btn_stop, 0, 1)
         grid.addWidget(self.btn_enable, 1, 0)
@@ -157,19 +154,15 @@ class Window(QWidget):
         self.btn_disable.clicked.connect(self.do_disable)
 
         # Information, not a setting: the hide.me client can't run a second tunnel properly.
-        self.single_note = QLabel("Only one location at a time")
-        self.single_note.setToolTip(
-            "Start: stops any other running hide.me location first.\n"
-            "Enable: disables any other location that starts at boot."
-        )
+        self.single_note = QLabel()
         grid.addWidget(self.single_note, 2, 0)
 
-        self.splash_box = QCheckBox("Show splash screen at start")
+        self.splash_box = QCheckBox()
         self.splash_box.setChecked(splash_wanted())
         self.splash_box.toggled.connect(lambda on: self.appearance.settings.setValue("splash", on))
         grid.addWidget(self.splash_box, 2, 1)  # under "Disable at boot"
 
-        self.btn_update = QPushButton("Update list from hide.me")
+        self.btn_update = QPushButton()
         self.btn_update.clicked.connect(self.do_update_list)
         root.addWidget(self.btn_update)
 
@@ -193,6 +186,7 @@ class Window(QWidget):
         before, _, after = CREDIT.partition(AUTHOR)
         by, assist = QLabel(before.strip()), QLabel(after.strip())
         author = LinkLabel(AUTHOR, REPO_URL, self.open_url)
+        self.credit_labels = []   # their tooltip is set in retranslate()
         for lab in (left, by, author, assist, right):
             lab.setFont(small)
             if isinstance(lab, LinkLabel):  # blue and underlined, like a web link
@@ -202,8 +196,8 @@ class Window(QWidget):
                 lab.setForegroundRole(QPalette.ColorRole.Link)
             else:
                 lab.setForegroundRole(QPalette.ColorRole.PlaceholderText)
-                lab.setToolTip(f"{APP_TITLE} v{__version__}: unofficial, not affiliated with hide.me")
-        left.setToolTip("Check for updates")
+                self.credit_labels.append(lab)
+        self.version_link = left
         mid = QHBoxLayout()
         mid.setSpacing(by.fontMetrics().horizontalAdvance(" "))
         mid.addStretch(1)
@@ -220,14 +214,9 @@ class Window(QWidget):
         self.updates = UpdateOverlay(self, self.open_url)
         self.favfull = FavoritesFullOverlay(self)
         self.favfull.chosen.connect(self.swap_favorite)
-        self.favfull.fill("xx", ["aa", "bb", "cc", "dd", "ee"])  # sample, to size the panel
         self.connecting = ConnectingOverlay(self)
         self.connecting.fallback = self.listw
-        # never let the window get so short that the About or favorites panel is cut off
-        self.setMinimumHeight(max(self.minimumSizeHint().height(),
-                                  self.about.card.heightForWidth(self.about.card.width()) + 12,
-                                  self.favfull.card.heightForWidth(self.favfull.card.width()) + 12,
-                                  self.connecting.tallest() + 12))
+        self.retranslate()
 
         self.fill_list()
         self.refresh_chips()
@@ -251,6 +240,37 @@ class Window(QWidget):
         except AttributeError:
             pass
 
+    def retranslate(self):
+        """Put the fixed texts of the window and its panels in the current language."""
+        self.search.setPlaceholderText(t("main.search"))
+        self.theme_btn.setAccessibleName(t("main.appearance"))
+        self.info_btn.setAccessibleName(t("main.about"))
+        self.info_btn.setToolTip(t("main.about_tip", title=APP_TITLE))
+        self.btn_start.setText(t("main.start"))
+        self.btn_stop.setText(t("main.stop"))
+        self.btn_enable.setText(t("main.enable"))
+        self.btn_disable.setText(t("main.disable"))
+        self.single_note.setText(t("main.single_note"))
+        self.single_note.setToolTip(t("main.single_tip"))
+        self.splash_box.setText(t("main.splash"))
+        self.btn_update.setText(t("main.update_list"))
+        self.version_link.setToolTip(t("main.check_updates"))
+        for lab in self.credit_labels:
+            lab.setToolTip(t("main.footer_tip", title=APP_TITLE, version=__version__))
+        self.chips.retranslate()
+        for panel in (self.about, self.updates, self.connecting):
+            panel.retranslate()
+        self.update_minimum_height()
+
+    def update_minimum_height(self):
+        """Never let the window get so short that the About or favorites panel is cut off."""
+        self.favfull.retranslate()
+        self.favfull.fill("xx", ["aa", "bb", "cc", "dd", "ee"])  # sample, to size the panel
+        self.setMinimumHeight(max(self.minimumSizeHint().height(),
+                                  self.about.card.heightForWidth(self.about.card.width()) + 12,
+                                  self.favfull.card.heightForWidth(self.favfull.card.width()) + 12,
+                                  self.connecting.tallest() + 12))
+
     def showEvent(self, event):
         super().showEvent(event)
         if not self.shown:  # first time only: don't move the list while it is being browsed
@@ -267,7 +287,7 @@ class Window(QWidget):
         color = self.palette().color(QPalette.ColorRole.ButtonText)
         self.theme_btn.setIcon(appearance_icon(self.appearance.mode, color))
         self.info_btn.setIcon(info_icon(color))
-        self.theme_btn.setToolTip(f"Appearance: {self.appearance.mode.capitalize()}")
+        self.theme_btn.setToolTip(t("theme.tooltip", mode=t(f"theme.{self.appearance.mode}")))
 
     def show_appearance_menu(self):
         menu = QMenu(self)
@@ -275,7 +295,7 @@ class Window(QWidget):
         group.setExclusive(True)
         color = self.palette().color(QPalette.ColorRole.WindowText)
         for mode in Appearance.MODES:
-            act = QAction(appearance_icon(mode, color), mode.capitalize(), menu)
+            act = QAction(appearance_icon(mode, color), t(f"theme.{mode}"), menu)
             act.setCheckable(True)
             act.setChecked(mode == self.appearance.mode)
             act.triggered.connect(lambda _checked=False, m=mode: self.set_appearance(m))
@@ -359,14 +379,14 @@ class Window(QWidget):
         head.setEnabled(False)
         menu.addSeparator()
         dark = self.palette().color(QPalette.ColorRole.Base).lightness() < 128
-        for tag, text in (("discord", "Discord works here"), ("reddit", "Reddit works here"),
-                          ("star", "Favorite")):
+        for tag in ("discord", "reddit", "star"):
+            text = t(f"menu.{tag}")
             on = self.marks.is_favorite(code) if tag == "star" else self.marks.has_tag(code, tag)
             act = menu.addAction(mark_icon(tag, True, dark), text)
             act.setCheckable(True)
             act.setChecked(on)
             act.setData(tag)
-            act.triggered.connect(lambda _checked=False, c=code, t=tag: self.toggle_mark(c, t))
+            act.triggered.connect(lambda _checked=False, c=code, g=tag: self.toggle_mark(c, g))
         return menu
 
     def popup_menu(self, menu, pos):
@@ -407,9 +427,9 @@ class Window(QWidget):
             code = it.data(Qt.ItemDataRole.UserRole)
             tags = []
             if code in self.active:
-                tags.append("connected")
+                tags.append(t("row.connected"))
             if code in self.enabled:
-                tags.append("starts at boot")
+                tags.append(t("row.boot"))
             text = f"{name_of(code)}   ({code})"
             if tags:
                 text += "   — " + ", ".join(tags)
@@ -463,11 +483,11 @@ class Window(QWidget):
         # Stop acts on whatever is connected, not on the selected country.
         self.btn_stop.setEnabled(bool(self.active) and not self.busy)
         running = " ".join(unit_of(c) for c in sorted(self.active))
-        self.btn_stop.setToolTip(f"systemctl stop {running}" if running else "Nothing is connected")
+        self.btn_stop.setToolTip(f"systemctl stop {running}" if running else t("tip.stop_none"))
         # Disable acts on whatever starts at boot, not on the selected country.
         self.btn_disable.setEnabled(bool(self.enabled) and not self.busy)
         boot = " ".join(unit_of(c) for c in sorted(self.enabled))
-        self.btn_disable.setToolTip(f"systemctl disable {boot}" if boot else "Nothing starts at boot")
+        self.btn_disable.setToolTip(f"systemctl disable {boot}" if boot else t("tip.disable_none"))
         if code:
             u = unit_of(code)
             self.btn_start.setToolTip(f"systemctl start {u}")
@@ -478,7 +498,7 @@ class Window(QWidget):
         self.btn_update.setEnabled(not busy)
         self.update_buttons()
         if busy:
-            self.status.show_text("Working… (connecting can take a few seconds)")
+            self.status.show_text(t("main.working"))
 
     # ---- actions ---------------------------------------------------------
     def log(self, text):
