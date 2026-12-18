@@ -78,6 +78,23 @@ def languages():
     return {code: names[code] for code in order}
 
 
+def builtin(key):
+    """{code: text} of one key in every built-in language file, English included. The user's own
+    "locale" folder is not read: the password-window policy and the menu entry are written once into
+    system folders and must depend only on this version of the program."""
+    found = {}
+    try:
+        files = sorted(LOCALE_DIR.glob("*.txt"))
+    except OSError:
+        return found
+    for path in files:
+        if _CODE.match(path.stem):
+            text = read_file(path).get(key)
+            if text:
+                found[path.stem] = " ".join(text.split())      # one line, whatever the file says
+    return found
+
+
 def reset():
     """Forget everything that was read (tests and a changed folder)."""
     global _english, _strings, _code

@@ -190,8 +190,89 @@ for path in files:
 check("every real language has a code the loader accepts",
       all(i18n._CODE.match(p.stem) for p in files), [p.name for p in files])
 
+# --- built-in entries for the password window (polkit) and the menu entry -------------------------
+import contextlib  # noqa: E402
+import io  # noqa: E402
+import re  # noqa: E402
+import xml.etree.ElementTree as ET  # noqa: E402
+from data_hm_vpn import launcher, polkit  # noqa: E402
+
+XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
+pol_dir = tmp / "pol"
+pol_dir.mkdir()
+i18n.LOCALE_DIR = pol_dir
+_real_en = (REAL_DIR / "en.txt").read_text(encoding="utf-8")
+
+
+def put_pol(name, text):
+    (pol_dir / f"{name}.txt").write_text(text, encoding="utf-8")
+
+
+def policy_messages(tag):
+    act = ET.fromstring(polkit.policy_text()).find("action")
+    return [(e.get(XML_LANG), e.text) for e in act.findall(tag)]
+
+
+def quiet(func):
+    with contextlib.redirect_stdout(io.StringIO()):
+        return func()
+
+
+put_pol("en", _real_en)
+i18n.reset()
+check("English only: the policy has no xml:lang lines at all", "xml:lang" not in polkit.policy_text())
+check("English only: the message and description are the built-in English ones",
+      policy_messages("message") == [(None, polkit.POLKIT_MESSAGE)] and policy_messages("description") == [(None, polkit.POLKIT_DESCRIPTION)])
+check("English only: the menu entry has no [xx] lines", "[" not in launcher.desktop_text("/x/app", "icon").split("\n", 1)[1].replace("[Desktop Entry]", ""))
+
+put_pol("de", "_name = Deutsch\npolkit.message = Passwort für <VPN> & mehr\\nzweite Zeile\npolkit.description = Das hide.me VPN steuern\n"
+              "desktop.generic_name = VPN-Steuerung\ndesktop.comment = hide.me VPN-Orte starten\\nund stoppen\n")
+put_pol("fr", "_name = Français\npolkit.message = Mot de passe requis\n")
+put_pol("pt_BR", "_name = Português\ndesktop.comment = Iniciar C:\\dir\n")
+(fake_user / "locale").mkdir(exist_ok=True)
+(fake_user / "locale" / "es.txt").write_text("_name = Español\npolkit.message = del usuario\ndesktop.comment = del usuario\n", encoding="utf-8")
+i18n.reset()
+i18n.set_language("de")      # the language chosen in the program must not change what is written
+msgs = policy_messages("message")
+check("policy: English message first, then the languages that have one", [m[0] for m in msgs] == [None, "de", "fr"], msgs)
+check("policy: the first (unmarked) message is English, whatever the program's language", msgs[0][1] == polkit.POLKIT_MESSAGE)
+check("policy: < & and a line break are safe (one line, well-formed XML)", dict(msgs)["de"] == "Passwort für <VPN> & mehr zweite Zeile", msgs)
+check("policy: a language without a description gets the English one", [d[0] for d in policy_messages("description")] == [None, "de"])
+check("policy: the user's own locale folder is not used", "es" not in [m[0] for m in msgs] and "del usuario" not in polkit.policy_text())
+check("policy: still has its id, icon and path", "hideme-vpn-gui" in polkit.policy_text() and "exec.path" in polkit.policy_text())
+
+menu = launcher.desktop_text("/x/app", "icon")
+lines = [ln for ln in menu.split("\n") if ln]
+check("menu entry: translated GenericName and Comment per language",
+      "GenericName[de]=VPN-Steuerung" in lines and "Comment[de]=hide.me VPN-Orte starten und stoppen" in lines, lines)
+check("menu entry: a backslash is escaped", "Comment[pt_BR]=Iniciar C:\\\\dir" in lines, [ln for ln in lines if "pt_BR" in ln])
+check("menu entry: no entry for a language that lacks the text", not any(ln.startswith("GenericName[fr]") or ln.startswith("GenericName[pt_BR]") for ln in lines))
+check("menu entry: every line is a section header or Key=value or Key[xx]=value (no injected lines)",
+      all(re.fullmatch(r"\[Desktop Entry\]|[A-Za-z-]+(\[[a-zA-Z_]+\])?=.*", ln) for ln in lines), lines)
+check("menu entry: English comes first and the name is not translated",
+      "GenericName=VPN Control" in lines and lines.index("GenericName=VPN Control") < lines.index("GenericName[de]=VPN-Steuerung") and "Name=hide.me VPN" in lines and not any(ln.startswith("Name[") for ln in lines))
+check("menu entry: the user's own locale folder is not used", "del usuario" not in menu)
+
+# a new language makes an installed policy 'outdated' (so About offers the update); reinstalling fixes it
+for f in ("de", "fr", "pt_BR"):
+    (pol_dir / f"{f}.txt").unlink()
+i18n.reset()
+check("no policy installed at first", polkit.polkit_state() == "none")
+check("install (English only)", quiet(polkit.install_polkit) == 0 and polkit.polkit_state() == "installed")
+put_pol("de", "_name = Deutsch\npolkit.message = Passwort nötig\n")
+i18n.reset()
+check("a new language file makes the installed policy outdated", polkit.polkit_state() == "outdated")
+check("installing again brings it up to date", quiet(polkit.install_polkit) == 0 and polkit.polkit_state() == "installed")
+check("the installed policy has the German message", 'xml:lang="de">Passwort nötig<' in polkit.polkit_paths()["policy"].read_text(encoding="utf-8"))
+quiet(polkit.uninstall_polkit)
+i18n.LOCALE_DIR = fake_locale
+i18n.reset()
+
 from data_hm_vpn import countries  # noqa: E402
 _en = i18n.parse((REAL_DIR / "en.txt").read_text(encoding="utf-8"))
+check("en.txt: the policy and menu texts are the built-in English ones",
+      _en.get("polkit.message") == polkit.POLKIT_MESSAGE and _en.get("polkit.description") == polkit.POLKIT_DESCRIPTION
+      and _en.get("desktop.generic_name") == "VPN Control" and _en.get("desktop.comment") == "Start, stop and enable hide.me VPN locations")
 check("en.txt has every country name, the same as the built-in English ones",
       {k[len("country."):]: v for k, v in _en.items() if k.startswith("country.")} == countries.COUNTRIES)
 

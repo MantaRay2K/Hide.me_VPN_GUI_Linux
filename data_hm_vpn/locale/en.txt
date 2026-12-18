@@ -161,6 +161,15 @@ error.auth_failed = Authentication was cancelled or failed.
 error.cli_missing = Is the hide.me CLI client installed? (github.com/eventure/hide.client.linux)
 error.exit_code = Exit code {code}
 
+# ---- Password window of the system (polkit) and the application menu entry.
+# These are written once into system folders by "Install custom password window" and by --install,
+# and the computer shows the one that matches ITS language (not the one chosen in the program).
+# Keep each on one line; the program name is not translated.
+polkit.description = Control the hide.me VPN
+polkit.message = hide.me VPN GUI needs your password to start, stop or change a VPN connection
+desktop.generic_name = VPN Control
+desktop.comment = Start, stop and enable hide.me VPN locations
+
 # ---- Country names (the list on the main window; keep the part before the = as it is)
 country.al = Albania
 country.ar = Argentina

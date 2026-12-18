@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from data_hm_vpn import config
+from data_hm_vpn import config, i18n
 from data_hm_vpn.config import APP_ID, APP_TITLE, ICON_FILE, REPO_URL, SCRIPT_FILE
 
 # Password window: a polkit policy and a small root helper (one-time install)
@@ -21,6 +21,7 @@ POLKIT_ID = "io.github.hidemevpngui.HideMeVpnGui.control"
 POLKIT_ROOT = Path(os.environ.get("HIDEME_POLKIT_ROOT") or "/")  # the tests install into a temp folder
 SYSTEMCTL = "/usr/bin/systemctl"
 POLKIT_MESSAGE = "hide.me VPN GUI needs your password to start, stop or change a VPN connection"
+POLKIT_DESCRIPTION = "Control the hide.me VPN"
 
 HELPER_SH = r"""#!/bin/sh
 # hide.me VPN GUI helper. Polkit (pkexec) runs it as root for hide.me VPN GUI. It does only this:
@@ -86,6 +87,16 @@ def helper_text():
     return HELPER_SH.replace("@SYSTEMCTL@", shlex.quote(SYSTEMCTL)).replace("@UNIT_DIR@", shlex.quote(str(config.UNIT_DIR)))
 
 
+def localized(tag, key, default):
+    """The XML lines of one policy text: English first, then one line per built-in language that has it.
+    Polkit shows the one that fits the language of the computer (not the one chosen in the program)."""
+    from xml.sax.saxutils import escape
+    texts = i18n.builtin(key)
+    lines = [f"    <{tag}>{escape(texts.pop('en', default))}</{tag}>"]
+    lines += [f'    <{tag} xml:lang="{code}">{escape(text)}</{tag}>' for code, text in texts.items()]
+    return "\n".join(lines)
+
+
 def policy_text():
     from xml.sax.saxutils import escape
     return f"""<?xml version="1.0" encoding="UTF-8"?>
@@ -95,8 +106,8 @@ def policy_text():
   <vendor>{escape(APP_TITLE)} (unofficial)</vendor>
   <vendor_url>{escape(REPO_URL)}</vendor_url>
   <action id="{POLKIT_ID}">
-    <description>Control the hide.me VPN</description>
-    <message>{escape(POLKIT_MESSAGE)}</message>
+{localized("description", "polkit.description", POLKIT_DESCRIPTION)}
+{localized("message", "polkit.message", POLKIT_MESSAGE)}
     <icon_name>{APP_ID}</icon_name>
     <defaults>
       <allow_any>auth_admin</allow_any>

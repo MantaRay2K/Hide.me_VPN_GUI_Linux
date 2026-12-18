@@ -4,19 +4,36 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from data_hm_vpn import i18n
 from data_hm_vpn.config import APP_ID, DATA_DIR, ICON_FILE, SCRIPT_FILE
 
 DESKTOP_ENTRY = """[Desktop Entry]
 Type=Application
 Name=hide.me VPN
-GenericName=VPN Control
-Comment=Start, stop and enable hide.me VPN locations
+{generic}
+{comment}
 Exec="{exec}"
 Icon={icon}
 Terminal=false
 Categories=Network;Security;
 StartupWMClass={app_id}
 """
+
+
+def desktop_lines(field, key, default):
+    """`Field=English` and one `Field[xx]=text` per built-in language: the desktop picks its own language.
+    (Also used by packaging/build-appimage.sh for the AppImage's menu entry.)"""
+    texts = i18n.builtin(key)
+    lines = [f"{field}={texts.pop('en', default)}"]
+    lines += [f"{field}[{code}]={text}" for code, text in texts.items()]
+    return "\n".join(line.replace("\\", "\\\\") for line in lines)    # a backslash is an escape in .desktop files
+
+
+def desktop_text(target, icon):
+    return DESKTOP_ENTRY.format(
+        exec=target, app_id=APP_ID, icon=icon,
+        generic=desktop_lines("GenericName", "desktop.generic_name", "VPN Control"),
+        comment=desktop_lines("Comment", "desktop.comment", "Start, stop and enable hide.me VPN locations"))
 
 
 def clean_env():
@@ -71,7 +88,7 @@ def install_launcher():
         shutil.copy2(ICON_FILE, icon_dir / f"{APP_ID}.png")
         icon = APP_ID
     (app_dir / f"{APP_ID}.desktop").write_text(
-        DESKTOP_ENTRY.format(exec=target, app_id=APP_ID, icon=icon)
+        desktop_text(target, icon)
     )
     if shutil.which("update-desktop-database"):
         subprocess.run(["update-desktop-database", str(app_dir)], check=False, env=clean_env())
