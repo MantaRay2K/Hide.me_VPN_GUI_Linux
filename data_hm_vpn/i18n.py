@@ -113,9 +113,14 @@ def fill(text, values):
         return text
 
 
-def t(key, **values):
-    """The text for key in the current language (else English, else the key itself)."""
+def get(key, default=None):
+    """The text for key in the current language, else English, else `default` (None if not given)."""
     global _english
     if _english is None:
         _english = load(DEFAULT)
-    return fill(_strings.get(key) or _english.get(key) or key, values)
+    return _strings.get(key) or _english.get(key) or default
+
+
+def t(key, **values):
+    """The text for key in the current language (else English, else the key itself)."""
+    return fill(get(key, key), values)

@@ -190,4 +190,9 @@ for path in files:
 check("every real language has a code the loader accepts",
       all(i18n._CODE.match(p.stem) for p in files), [p.name for p in files])
 
+from data_hm_vpn import countries  # noqa: E402
+_en = i18n.parse((REAL_DIR / "en.txt").read_text(encoding="utf-8"))
+check("en.txt has every country name, the same as the built-in English ones",
+      {k[len("country."):]: v for k, v in _en.items() if k.startswith("country.")} == countries.COUNTRIES)
+
 t.finish()

@@ -2,6 +2,7 @@
 nothing in the window or in the panels may be cut off. Prints what is clipped, if anything."""
 import re
 import tempfile
+import time
 from pathlib import Path
 
 import common as t
@@ -82,6 +83,37 @@ check("panels may be wider than usual, but fit in the window",
 
 check("main window: no cut-off text at 460 x 700", not clipped(w), clipped(w))
 check("main window: still not wider than 640 px with long texts", w.minimumSizeHint().width() <= 640, w.minimumSizeHint().width())
+from PyQt6.QtCore import QEvent, QPoint  # noqa: E402
+from PyQt6.QtGui import QHelpEvent  # noqa: E402
+from PyQt6.QtWidgets import QToolTip  # noqa: E402
+
+
+def hover_text(code):
+    for i in range(w.listw.count()):
+        if w.listw.item(i).data(gui.Qt.ItemDataRole.UserRole) == code:
+            item = w.listw.item(i)
+    w.listw.scrollToItem(item)
+    app.processEvents()
+    rect = w.listw.visualRect(w.listw.indexFromItem(item))
+    pos = QPoint(rect.left() + 60, rect.center().y())
+    QToolTip.hideText()   # Qt takes about 0.3 s to really hide an old tip
+    end = time.time() + 0.45
+    while time.time() < end:
+        app.processEvents()
+    QApplication.sendEvent(w.listw.viewport(), QHelpEvent(QEvent.Type.ToolTip, pos, w.listw.viewport().mapToGlobal(pos)))
+    app.processEvents()
+    return item.text(), QToolTip.text()
+
+
+w.active, w.enabled = {"uk"}, {"uk"}
+w.paint_items()
+text, tip = hover_text("uk")
+check("a row cut short by long texts shows the whole text when hovered", tip == text and "…" not in tip and len(tip) > 40, (text, tip))
+w.active, w.enabled = set(), set()
+w.paint_items()
+text, tip = hover_text("pl")
+check("a row that fits has no hover text", tip == "", (text, tip))
+
 w.resize(w.minimumSize())
 app.processEvents()
 check("main window: no cut-off text at its smallest size", not clipped(w), clipped(w))

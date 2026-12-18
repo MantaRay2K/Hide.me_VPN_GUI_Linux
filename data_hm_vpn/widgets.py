@@ -9,7 +9,7 @@ from PyQt6.QtGui import (
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from data_hm_vpn.config import APP_TITLE, __version__
-from data_hm_vpn.countries import name_of
+from data_hm_vpn.countries import name_of, sort_key
 from data_hm_vpn.flags import flag_pixmap
 from data_hm_vpn.i18n import t
 from data_hm_vpn.marks import MARKS_MAX
@@ -566,7 +566,7 @@ class StatusPanel(QWidget):
 
     def set_state(self, active, enabled, green, red):
         self.last = (active, enabled, green, red)
-        by_name = lambda codes: sorted(codes, key=name_of)
+        by_name = lambda codes: sorted(codes, key=sort_key)
         label = lambda codes: ", ".join(f"{name_of(c)} ({c})" for c in by_name(codes))
         if active:
             self._fill(0, lock_pixmap(True, green), self._parts(t("status.connected"), by_name(active)), prefix=True)

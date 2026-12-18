@@ -143,7 +143,7 @@ class CountryList(QListWidget):
             if not tag and idx.isValid():  # long rows are shortened: the tooltip has the whole text
                 full = idx.data(Qt.ItemDataRole.DisplayRole) or ""
                 room = self.delegate.text_room(self.visualRect(idx).width(), self.iconSize().width())
-                if QFontMetrics(self.font()).horizontalAdvance(full) > room:
+                if QFontMetrics(idx.data(Qt.ItemDataRole.FontRole) or self.font()).horizontalAdvance(full) > room:
                     text = full
             if text:
                 QToolTip.showText(event.globalPos(), text, self.viewport())

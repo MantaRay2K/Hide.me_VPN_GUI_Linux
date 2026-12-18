@@ -24,7 +24,8 @@ def put(name, text):
 put("en", (REAL / "en.txt").read_text(encoding="utf-8"))
 put("de", "_name = Deutsch\nmain.start = Starten\nmain.search = Land oder Code suchen…\ntab.favorites = Favoriten\n"
           "status.not_connected = Nicht verbunden\nstatus.connected = Verbunden:\nrow.connected = verbunden\n"
-          "tip.stop_none = Nichts verbunden\nlanguage.tooltip = Sprache: {name}\nmain.working = Arbeite…\n")
+          "tip.stop_none = Nichts verbunden\nlanguage.tooltip = Sprache: {name}\nmain.working = Arbeite…\n"
+          "country.pl = Polen\ncountry.at = Österreich\ncountry.nl = Niederlande\n")
 put("fr", "_name = Français & Co\nmain.start = Démarrer\n")
 i18n.reset()
 t.set_active()
@@ -56,6 +57,36 @@ check("search box, tab and tooltip are redrawn",
 check("a text the language lacks shows English", w.btn_stop.text() == "Stop")
 check("status lines are redrawn", w.status.text().startswith("Nicht verbunden"), w.status.text())
 check("idle Stop tooltip is redrawn", w.btn_stop.toolTip() == "Nichts verbunden", w.btn_stop.toolTip())
+# country names: translated, sorted in the new order, searchable, the selection stays
+gui_names = gui.countries
+check("country names are translated; a missing one shows English",
+      gui.name_of("pl") == "Polen" and gui.name_of("fr") == "France" and gui.name_of("zz") == "ZZ")
+rows = lambda: [w.listw.item(i).data(gui.Qt.ItemDataRole.UserRole) for i in range(w.listw.count())]
+order = rows()
+check("list is sorted by the new names (Niederlande moves behind New Zealand)",
+      order.index("nz") < order.index("nl") < order.index("no"), order)
+check("Ö sorts under O, not after Z", order.index("no") < order.index("at") < order.index("pe"), order)
+check("list rows show the translated name", any(w.listw.item(i).text().startswith("Polen   (pl)") for i in range(w.listw.count())))
+shown = lambda: [c for i, c in enumerate(rows()) if not w.listw.item(i).isHidden()]
+for text, want in (("osterreich", "at"), ("österreich", "at"), ("austria", "at"), ("polen", "pl"), ("poland", "pl"), ("pl", "pl")):
+    w.search.setText(text)
+    check(f"search {text!r} finds {want}", want in shown(), shown())
+w.search.setText("polen")
+check("search keeps other countries out", "fr" not in shown())
+w.search.setText("")
+check("an empty search shows everything", len(shown()) == len(rows()))
+check("fold: accents and case", gui_names.fold("Österreich") == "osterreich" and gui_names.fold("Łotwa") == "lotwa"
+      and gui_names.fold("Ísland") == "island")
+w.select_code("pl")
+w.apply_language("en")
+check("the selected country stays selected after a language change", w.current_code() == "pl", w.current_code())
+check("English order is back", rows().index("nl") < rows().index("nz"))
+w.apply_language("de")
+w.active = {"nl", "nz"}
+w.update_status()
+check("status lines are sorted by the new names", w.status.text().index("(nz)") < w.status.text().index("(nl)"), w.status.text())
+w.active = set()
+w.update_status()
 w.active = {"pl"}
 w.paint_items()
 check("list rows are redrawn", any("verbunden" in w.listw.item(i).text() for i in range(w.listw.count())))

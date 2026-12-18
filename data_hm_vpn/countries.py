@@ -1,5 +1,7 @@
-"""Country names by location code (ISO alpha-2, except "uk")."""
+"""Country names by location code (ISO alpha-2, except "uk"). A language file can rename them (country.pl = Polen)."""
+import unicodedata
 
+from data_hm_vpn import i18n
 
 
 # --------------------------------------------------------------------------
@@ -26,5 +28,29 @@ COUNTRIES = {
 }
 
 
-def name_of(code):
+_LETTERS = str.maketrans({"ł": "l", "ø": "o", "đ": "d", "æ": "ae", "œ": "oe", "ı": "i", "ð": "d", "þ": "th"})
+
+
+def english_name(code):
     return COUNTRIES.get(code, code.upper())
+
+
+def name_of(code):
+    """The name in the chosen language; English (then the code) when the language has none."""
+    return i18n.get(f"country.{code}", english_name(code))
+
+
+def fold(text):
+    """Lower case and without accents: 'Österreich' is found by 'osterreich' and sorts under O."""
+    plain = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+    return plain.casefold().translate(_LETTERS)
+
+
+def sort_key(code):
+    return (fold(name_of(code)), code)
+
+
+def matches(query, code):
+    """Does the search text fit this country: its code, its name here or its English name?"""
+    q = fold(query.strip())
+    return not q or q in code or q in fold(name_of(code)) or q in fold(english_name(code))

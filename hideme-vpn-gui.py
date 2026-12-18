@@ -332,7 +332,8 @@ class Window(QWidget):
         """Switch language now: save it and redraw every text, like the Light / Dark change."""
         language.choose(self.appearance.settings, code)
         self.retranslate()
-        self.paint_items()
+        self.fill_list()                # country names changed: new texts and a new order
+        self.center_current()
         self.refresh_chips()
         self.update_buttons()
         self.update_theme_button()      # also the language button's tooltip
@@ -362,7 +363,7 @@ class Window(QWidget):
     def fill_list(self):
         keep = self.current_code()
         self.listw.clear()
-        for code in sorted(self.codes, key=lambda c: name_of(c).lower()):
+        for code in sorted(self.codes, key=countries.sort_key):
             it = QListWidgetItem(self.icon_for(code), "")
             it.setData(Qt.ItemDataRole.UserRole, code)
             self.listw.addItem(it)
@@ -474,11 +475,9 @@ class Window(QWidget):
             it.setForeground(QBrush(green) if code in self.active else QBrush())
 
     def apply_filter(self):
-        q = self.search.text().strip().lower()
         for i in range(self.listw.count()):
             it = self.listw.item(i)
-            code = it.data(Qt.ItemDataRole.UserRole)
-            it.setHidden(bool(q) and q not in code and q not in name_of(code).lower())
+            it.setHidden(not countries.matches(self.search.text(), it.data(Qt.ItemDataRole.UserRole)))
 
     # ---- state -----------------------------------------------------------
     def lock_colors(self):
