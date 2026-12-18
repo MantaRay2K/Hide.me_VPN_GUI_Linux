@@ -97,6 +97,8 @@ class Overlay(QWidget):
         """Put the texts in the current language (each panel adds its own; runs every time it opens)."""
         if hasattr(self, "btn_close"):
             self.btn_close.setText(t("button.close"))
+        for banner in self.findChildren(Banner):
+            banner.retranslate()
 
     def open(self):
         self.retranslate()

@@ -1,4 +1,5 @@
 """Small painted widgets shared by the panels: banners, pills, chips, tabs, links."""
+import html
 import math
 
 from PyQt6.QtCore import QElapsedTimer, QPoint, QPointF, QRect, QRectF, QSize, Qt, pyqtSignal
@@ -10,6 +11,7 @@ from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QVBoxLayout, Q
 from data_hm_vpn.config import APP_TITLE, __version__
 from data_hm_vpn.countries import name_of
 from data_hm_vpn.flags import flag_pixmap
+from data_hm_vpn.i18n import t
 from data_hm_vpn.marks import MARKS_MAX
 from data_hm_vpn.theme import app_icon, dot_pixmap, lock_pixmap
 
@@ -54,7 +56,10 @@ class Banner(QWidget):
     def __init__(self):
         super().__init__()
         self.setFixedHeight(198)
-        self.setAccessibleName(f"{APP_TITLE}, version {__version__}")
+        self.retranslate()
+
+    def retranslate(self):
+        self.setAccessibleName(t("banner.accessible", title=APP_TITLE, version=__version__))
 
     def paintEvent(self, event):
         p = QPainter(self)
@@ -193,14 +198,17 @@ class WarningBanner(Banner):
 
     def __init__(self):
         super().__init__()
-        self.setAccessibleName("Favorites are full")
+        self.retranslate()
+
+    def retranslate(self):
+        self.setAccessibleName(t("banner.favorites_full"))
 
     def paintEvent(self, event):
         p = QPainter(self)
         p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
         self.paint_backdrop(p)
         self.paint_badge(p)
-        self.paint_words(p, "Favorites are full", f"{MARKS_MAX} / {MARKS_MAX}")
+        self.paint_words(p, t("banner.favorites_full"), f"{MARKS_MAX} / {MARKS_MAX}")
         self.paint_edge(p)
         p.end()
 
@@ -272,7 +280,7 @@ class ChipButton(QAbstractButton):
         self.flag = flag_pixmap(code, 24, 18)  # None for a code without an embedded flag
         name = name_of(code)
         self.setAccessibleName(name)
-        self.setToolTip(name if listed else f"{name} (not in the current list)")
+        self.setToolTip(name if listed else t("chip.not_listed", name=name))
         self.setEnabled(listed)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
@@ -317,8 +325,6 @@ class ChipStrip(QWidget):
 
     picked = pyqtSignal(str)
     tabChanged = pyqtSignal(str)
-    HINTS = {"favorites": "No favorites yet. Click the star next to a country.",
-             "recent": "Nothing yet. Countries you connect to from here appear here."}
 
     def __init__(self):
         super().__init__()
@@ -329,7 +335,7 @@ class ChipStrip(QWidget):
         head = QHBoxLayout()
         head.setContentsMargins(0, 0, 0, 0)
         head.setSpacing(0)
-        self.tabs = {"favorites": TabButton("Favorites"), "recent": TabButton("Recent")}
+        self.tabs = {"favorites": TabButton(""), "recent": TabButton("")}
         for key, tab in self.tabs.items():
             head.addWidget(tab)
             tab.toggled.connect(lambda on, k=key: on and self.tabChanged.emit(k))
@@ -346,6 +352,14 @@ class ChipStrip(QWidget):
         self.hint.setForegroundRole(QPalette.ColorRole.PlaceholderText)
         self.hint.setMinimumHeight(28)
         box.addLayout(self.row)
+        self.retranslate()
+
+    def retranslate(self):
+        for key, tab in self.tabs.items():
+            tab.setText(t(f"tab.{key}"))
+            tab.updateGeometry()
+        if not self.buttons:
+            self.hint.setText(t(f"hint.{self.tab}"))
 
     @property
     def tab(self):
@@ -366,7 +380,7 @@ class ChipStrip(QWidget):
             self.row.addWidget(chip)
             self.buttons.append(chip)
         if not codes:
-            self.hint.setText(self.HINTS[self.tab])
+            self.hint.setText(t(f"hint.{self.tab}"))
             self.row.addWidget(self.hint)
             self.hint.show()
         self.row.addStretch(1)
@@ -386,6 +400,9 @@ class ProgressBanner(Banner):
         self.flag = None  # None: no flag for this code, so the app icon is drawn
         self.clock = QElapsedTimer()
         self.clock.start()
+
+    def retranslate(self):
+        pass   # its accessible name is the title the panel gives it, already in the right language
 
     def show_state(self, state, title, number, code):
         if code != self.code:
@@ -478,6 +495,7 @@ class StatusPanel(QWidget):
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(3)
         self.rows = []
+        self.last = None   # the arguments of the last set_state, to draw the lines again in another language
         for _ in range(2):
             row = QWidget()
             lay = QHBoxLayout(row)
@@ -524,8 +542,8 @@ class StatusPanel(QWidget):
                 lab.setText(part)
                 if prefix and part is parts[0]:  # same width for both prefixes: flags line up
                     fm = self.fontMetrics()
-                    lab.setMinimumWidth(max(fm.horizontalAdvance("Connected:"),
-                                            fm.horizontalAdvance("Starts at boot:")))
+                    lab.setMinimumWidth(max(fm.horizontalAdvance(t("status.connected")),
+                                            fm.horizontalAdvance(t("status.boot"))))
             lay.addWidget(lab)
         lay.addStretch(1)
         row.setVisible(icon is not None or bool(parts))
@@ -535,21 +553,26 @@ class StatusPanel(QWidget):
         self._fill(0, None, [text])
         self._text = "\n".join([text, *self._text.split("\n")[1:]])
 
+    def retranslate(self):
+        if self.last is not None:
+            self.set_state(*self.last)
+
     def set_state(self, active, enabled, green, red):
+        self.last = (active, enabled, green, red)
         by_name = lambda codes: sorted(codes, key=name_of)
         label = lambda codes: ", ".join(f"{name_of(c)} ({c})" for c in by_name(codes))
         if active:
-            self._fill(0, lock_pixmap(True, green), self._parts("Connected:", by_name(active)), prefix=True)
-            lines = ["Connected: " + label(active)]
+            self._fill(0, lock_pixmap(True, green), self._parts(t("status.connected"), by_name(active)), prefix=True)
+            lines = [t("status.connected") + " " + label(active)]
         else:
-            self._fill(0, lock_pixmap(False, red), ["Not connected"])
-            lines = ["Not connected"]
+            self._fill(0, lock_pixmap(False, red), [t("status.not_connected")])
+            lines = [t("status.not_connected")]
         if enabled:
             icon = dot_pixmap(True, green)
-            parts = self._parts("Starts at boot:", by_name(enabled))
+            parts = self._parts(t("status.boot"), by_name(enabled))
         else:
             icon = dot_pixmap(False, red)
-            parts = ["Starts at boot:", f'<span style="color:{red.name()}">Disabled</span>']
+            parts = [t("status.boot"), f'<span style="color:{red.name()}">{html.escape(t("status.disabled"))}</span>']
         self._fill(1, icon, parts, prefix=True)
-        lines.append("Starts at boot: " + (label(enabled) if enabled else "Disabled"))
+        lines.append(t("status.boot") + " " + (label(enabled) if enabled else t("status.disabled")))
         self._text = "\n".join(lines)

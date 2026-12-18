@@ -76,9 +76,13 @@ check("user folder overrides one text, the rest stays", i18n.t("hello", name="An
 
 # --- the panels really use the chosen language ----------------------------------------------
 put(fake_locale, "zz", "_name = Zed\nbutton.close = ZZ-Close\nabout.summary = ZZ summary\nupdate.available = ZZ new v{latest}\n"
-                       "job.start.text_working = ZZ connecting {name}\nfavfull.message = ZZ {max} full, add {new}\n")
+                       "job.start.text_working = ZZ connecting {name}\nfavfull.message = ZZ {max} full, add {new}\n"
+                       "tab.favorites = ZZ-Fav\ntab.recent = ZZ-Rec\nhint.favorites = ZZ no favorites\nstatus.connected = ZZ on:\n"
+                       "status.not_connected = ZZ off\nstatus.boot = ZZ boot:\nstatus.disabled = ZZ none\n"
+                       "chip.not_listed = {name} ZZ unlisted\nbanner.favorites_full = ZZ full\n")
 put(fake_locale, "en", (REAL_DIR / "en.txt").read_text(encoding="utf-8"))   # the real English texts
 gui = t.load_gui()
+from PyQt6.QtGui import QColor  # noqa: E402
 from PyQt6.QtWidgets import QApplication, QWidget  # noqa: E402
 app = QApplication([])
 host = QWidget()
@@ -93,10 +97,30 @@ check("connecting texts use the language and fill {name}", job["texts"]["working
 fav = gui.FavoritesFullOverlay(host)
 fav.fill("pl", ["rs", "de", "fr", "at", "ch"])
 check("Favorites-full message uses the language", fav.message.text() == f"ZZ {gui.MARKS_MAX} full, add {gui.name_of('pl')}", fav.message.text())
+strip = gui.widgets.ChipStrip()
+check("tabs use the language", strip.tabs["favorites"].text() == "ZZ-Fav" and strip.tabs["recent"].text() == "ZZ-Rec")
+strip.show_codes([], set())
+check("empty-tab hint uses the language", strip.hint.text() == "ZZ no favorites", strip.hint.text())
+check("a hint the language lacks shows English", (strip.tabs["recent"].setChecked(True), strip.show_codes([], set()),
+      strip.hint.text().startswith("Nothing yet"))[-1], strip.hint.text())
+chip = gui.widgets.ChipButton("pl", listed=False)
+check("chip tooltip uses the language", chip.toolTip() == gui.name_of("pl") + " ZZ unlisted", chip.toolTip())
+panel = gui.widgets.StatusPanel()
+green, red = QColor("#2fd27a"), QColor("#ff4d4d")
+panel.set_state(["pl"], [], green, red)
+check("status lines use the language", panel.text() == f"ZZ on: {gui.name_of('pl')} (pl)\nZZ boot: ZZ none", panel.text())
+panel.set_state([], [], green, red)
+check("not connected uses the language", panel.text().startswith("ZZ off"), panel.text())
+check("warning banner name uses the language", gui.widgets.WarningBanner().accessibleName() == "ZZ full")
 i18n.set_language("en")
+strip.retranslate()
+panel.retranslate()
 about.open()
 check("opening a panel again picks up a changed language", about.summary.text().startswith("An unofficial desktop app")
       and about.btn_close.text() == "Close")
+check("tabs, hint and status lines switch back to English at once",
+      strip.tabs["favorites"].text() == "Favorites" and strip.hint.text().startswith("Nothing yet")
+      and panel.text() == "Not connected\nStarts at boot: Disabled", panel.text())
 about.hide()
 i18n.reset()
 

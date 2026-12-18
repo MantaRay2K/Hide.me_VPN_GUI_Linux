@@ -5,6 +5,7 @@ from PyQt6.QtGui import QFontMetrics, QPainter, QPalette
 from PyQt6.QtWidgets import QListWidget, QStyle, QStyledItemDelegate, QToolTip
 
 from data_hm_vpn.countries import name_of
+from data_hm_vpn.i18n import t
 from data_hm_vpn.theme import MARK_AREA, draw_mark, mark_layout
 
 
@@ -130,11 +131,8 @@ class CountryList(QListWidget):
     def tip_for(self, code, tag):
         on = self.delegate.marks.is_favorite(code) if tag == "star" else self.delegate.marks.has_tag(code, tag)
         if tag == "star":
-            return "Favorite (click to remove)" if on else "Add to favorites"
-        service, where = tag.capitalize(), name_of(code)
-        if on:
-            return f"{service} works with {where} (click to turn off)"
-        return f"Mark: {service} works with {where}"
+            return t("tip.favorite_remove") if on else t("tip.favorite_add")
+        return t("tip.mark_on" if on else "tip.mark_off", service=tag.capitalize(), country=name_of(code))
 
     def viewportEvent(self, event):
         if event.type() == QEvent.Type.ToolTip:

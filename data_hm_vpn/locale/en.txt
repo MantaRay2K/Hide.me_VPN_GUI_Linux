@@ -95,3 +95,24 @@ job.other.title_error = Failed
 job.other.text_working = {name}…
 job.other.text_done = Done.
 job.other.text_error = The command failed.
+
+# ---- Banner, tabs, country chips
+banner.accessible = {title}, version {version}
+banner.favorites_full = Favorites are full
+chip.not_listed = {name} (not in the current list)
+tab.favorites = Favorites
+tab.recent = Recent
+hint.favorites = No favorites yet. Click the star next to a country.
+hint.recent = Nothing yet. Countries you connect to from here appear here.
+
+# ---- Status area (the two lines under the title)
+status.connected = Connected:
+status.not_connected = Not connected
+status.boot = Starts at boot:
+status.disabled = Disabled
+
+# ---- Tooltips in the country list ({service} is Discord or Reddit, keep it)
+tip.favorite_remove = Favorite (click to remove)
+tip.favorite_add = Add to favorites
+tip.mark_on = {service} works with {country} (click to turn off)
+tip.mark_off = Mark: {service} works with {country}
