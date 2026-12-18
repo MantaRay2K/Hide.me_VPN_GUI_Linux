@@ -81,7 +81,8 @@ put(fake_locale, "zz", "_name = Zed\nbutton.close = ZZ-Close\nabout.summary = ZZ
                        "status.not_connected = ZZ off\nstatus.boot = ZZ boot:\nstatus.disabled = ZZ none\n"
                        "chip.not_listed = {name} ZZ unlisted\nbanner.favorites_full = ZZ full\n"
                        "main.start = ZZ-Start\nmain.search = ZZ search\nmain.single_tip = ZZ one\\nat a time\ntheme.system = ZZ-System\n"
-                       "theme.tooltip = ZZ look: {mode}\nrow.connected = zz-on\nmenu.star = ZZ-Star\ntip.stop_none = ZZ idle\n")
+                       "theme.tooltip = ZZ look: {mode}\nrow.connected = zz-on\nmenu.star = ZZ-Star\ntip.stop_none = ZZ idle\n"
+                       "error.pkexec_message = ZZ no pkexec\nerror.exit_code = ZZ exit {code}\n")
 put(fake_locale, "en", (REAL_DIR / "en.txt").read_text(encoding="utf-8"))   # the real English texts
 gui = t.load_gui()
 from PyQt6.QtGui import QColor  # noqa: E402
@@ -129,6 +130,23 @@ check("country menu uses the language", "ZZ-Star" in [a.text() for a in win.buil
 win.active = {"pl"}
 win.paint_items()
 check("list rows use the language", any("zz-on" in win.listw.item(i).text() for i in range(win.listw.count())))
+win.on_process_error(gui.QProcess.ProcessError.FailedToStart)
+check("error panel uses the language", win.connecting.message.text() == "ZZ no pkexec", win.connecting.message.text())
+win.connecting.dismiss()
+
+
+class FakeProc:
+    def readAll(self):
+        return b""
+
+    def deleteLater(self):
+        pass
+
+
+win.proc = FakeProc()
+win.on_finished(5, "")
+check("failed command without output says the exit code in the language", "ZZ exit 5" in win.connecting.detail.text(), win.connecting.detail.text())
+win.connecting.dismiss()
 i18n.set_language("en")
 win.retranslate()
 win.active = set()

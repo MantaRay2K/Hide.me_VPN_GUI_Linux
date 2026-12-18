@@ -569,7 +569,7 @@ class Window(QWidget):
             self.proc = None
             self.set_busy(False)
             self.refresh_state(force=True)
-            self.connecting.fail("Is polkit installed?", "Could not run pkexec, the password helper.")
+            self.connecting.fail(t("error.pkexec_detail"), t("error.pkexec_message"))
 
     def on_finished(self, code, start_unit):
         out = bytes(self.proc.readAll()).decode(errors="replace").strip()
@@ -583,16 +583,16 @@ class Window(QWidget):
             self.record_recent(code_of_unit(start_unit))
         elif code in (126, 127):
             self.log("✗ Authentication was cancelled or failed")
-            failure = (out or "The command was not run.", "Authentication was cancelled or failed.")
+            failure = (out or t("error.not_run"), t("error.auth_failed"))
         else:
             self.log(f"✗ Failed (exit code {code})")
             hint = ""
             if "not found" in out.lower() or "not-found" in out.lower():
-                hint = "Is the hide.me CLI client installed? (github.com/eventure/hide.client.linux)\n"
-                self.log("  " + hint.strip())
+                hint = t("error.cli_missing") + "\n"
+                self.log("  Is the hide.me CLI client installed? (github.com/eventure/hide.client.linux)")
             elif start_unit:
                 self.log_journal(start_unit)
-            failure = (hint + (out or f"Exit code {code}"), None)
+            failure = (hint + (out or t("error.exit_code", code=code)), None)
         self.set_busy(False)
         self.refresh_state(force=True)
         self.about.refresh_password()

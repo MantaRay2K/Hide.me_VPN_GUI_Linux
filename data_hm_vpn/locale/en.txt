@@ -150,3 +150,11 @@ row.boot = starts at boot
 menu.discord = Discord works here
 menu.reddit = Reddit works here
 menu.star = Favorite
+
+# ---- Error messages in the connecting window. What the system itself reports (the text after them) stays as it is.
+error.pkexec_detail = Is polkit installed?
+error.pkexec_message = Could not run pkexec, the password helper.
+error.not_run = The command was not run.
+error.auth_failed = Authentication was cancelled or failed.
+error.cli_missing = Is the hide.me CLI client installed? (github.com/eventure/hide.client.linux)
+error.exit_code = Exit code {code}
