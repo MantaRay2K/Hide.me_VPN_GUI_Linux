@@ -123,13 +123,20 @@ class Banner(QWidget):
         p.fillRect(QRectF(0, h - 2, w, 2), edge)
 
     def lettering(self, text, pixels, baseline, italic=False):
-        """`text` as a shape, centred across the banner, so it can take a gradient."""
-        font = QFont(self.font())
-        font.setPixelSize(pixels)
-        font.setBold(True)
-        font.setItalic(italic)
-        path = QPainterPath()
-        path.addText(0, baseline, font, text)
+        """`text` as a shape, centred across the banner, so it can take a gradient.
+        A text too wide for the banner (a long translation) is drawn smaller, down to 10 pixels."""
+        room = max(self.width() - 16, 1)
+        while True:
+            font = QFont(self.font())
+            font.setPixelSize(pixels)
+            font.setBold(True)
+            font.setItalic(italic)
+            path = QPainterPath()
+            path.addText(0, baseline, font, text)
+            width = path.boundingRect().width()
+            if width <= room or pixels <= 10:
+                break
+            pixels = max(10, int(pixels * room / width))
         path.translate((self.width() - path.boundingRect().width()) / 2 - path.boundingRect().left(), 0)
         return path
 

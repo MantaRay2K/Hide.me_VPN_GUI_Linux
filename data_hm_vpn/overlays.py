@@ -100,8 +100,19 @@ class Overlay(QWidget):
         for banner in self.findChildren(Banner):
             banner.retranslate()
 
+    def fit_width(self):
+        """330 pixels, as always; wider only when the buttons need it (long translations), never wider than the window."""
+        layout = self.card.layout()
+        if layout is not None:
+            layout.invalidate()   # right after a text change Qt still remembers the old sizes
+            layout.activate()
+        need = layout.minimumSize().width() if layout is not None else 0
+        room = max(self.parentWidget().width() - 24, 330)
+        self.card.setFixedWidth(min(max(330, need), room))
+
     def open(self):
         self.retranslate()
+        self.fit_width()
         self.before = QApplication.focusWidget()
         self.setGeometry(self.parentWidget().rect())
         self.raise_()

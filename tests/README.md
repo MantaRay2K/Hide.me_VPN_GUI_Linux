@@ -22,6 +22,7 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `test_cli.py` | `--version`, `--install` / `--uninstall` (source mode and AppImage mode; your own settings, locations and marks are not copied) |
 | `test_i18n.py` | translation files: format, English fallback, safe `{name}` filling, language list, same keys as English |
 | `test_language.py` | choosing a language: saved in settings.ini, read at start, all texts redrawn at once, the language menu |
+| `test_padded.py` | a fake language with long texts: nothing in the window or the panels may be cut off |
 | `test_functional.py` | Start / Stop / Enable / Disable, one-location-at-a-time, search, outside changes, list position at start |
 | `test_errors.py` | failed start (+ journal tail), missing hide.me client, cancelled password prompt, busy state |
 | `test_status_ui.py` | window title, footer, lock icons, flags in the status area, About and update windows (with a local stand-in for GitHub) |

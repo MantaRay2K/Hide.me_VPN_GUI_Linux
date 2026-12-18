@@ -274,6 +274,8 @@ class Window(QWidget):
     def update_minimum_height(self):
         """Never let the window get so short that the About or favorites panel is cut off."""
         self.favfull.retranslate()
+        for panel in (self.about, self.updates, self.favfull, self.connecting):
+            panel.fit_width()   # long translations can make a panel wider than 330 pixels
         self.favfull.fill("xx", ["aa", "bb", "cc", "dd", "ee"])  # sample, to size the panel
         self.setMinimumHeight(max(self.minimumSizeHint().height(),
                                   self.about.card.heightForWidth(self.about.card.width()) + 12,
