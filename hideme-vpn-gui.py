@@ -168,12 +168,17 @@ class Window(QWidget):
 
         # Information, not a setting: the hide.me client can't run a second tunnel properly.
         self.single_note = QLabel()
-        grid.addWidget(self.single_note, 2, 0)
+        grid.addWidget(self.single_note, 2, 0, 2, 1)   # centred beside the two options
 
         self.splash_box = QCheckBox()
         self.splash_box.setChecked(splash_wanted())
         self.splash_box.toggled.connect(lambda on: self.appearance.settings.setValue("splash", on))
         grid.addWidget(self.splash_box, 2, 1)  # under "Disable at boot"
+
+        self.updates_box = QCheckBox()   # off until the user turns it on: nothing goes to GitHub by itself
+        self.updates_box.setChecked(updatecheck.wanted(self.appearance.settings))
+        self.updates_box.toggled.connect(lambda on: updatecheck.set_wanted(self.appearance.settings, on))
+        grid.addWidget(self.updates_box, 3, 1)
 
         self.btn_update = QPushButton()
         self.btn_update.clicked.connect(self.do_update_list)
@@ -225,6 +230,7 @@ class Window(QWidget):
         self.about = AboutOverlay(self, self.open_url, self.do_polkit)
         self.info_btn.clicked.connect(self.about.open)
         self.updates = UpdateOverlay(self, self.open_url)
+        self.updates.report.connect(self.log)
         self.favfull = FavoritesFullOverlay(self)
         self.favfull.chosen.connect(self.swap_favorite)
         self.connecting = ConnectingOverlay(self)
@@ -268,6 +274,8 @@ class Window(QWidget):
         self.single_note.setText(t("main.single_note"))
         self.single_note.setToolTip(t("main.single_tip"))
         self.splash_box.setText(t("main.splash"))
+        self.updates_box.setText(t("main.updates_at_start"))
+        self.updates_box.setToolTip(t("main.updates_at_start_tip"))
         self.btn_update.setText(t("main.update_list"))
         self.version_link.setToolTip(t("main.check_updates"))
         for lab in self.credit_labels:
@@ -296,6 +304,14 @@ class Window(QWidget):
             self.shown = True
             QTimer.singleShot(0, self.center_current)  # once the list has its real height
             self.cli_line.begin(clicheck.cli_installed())  # "Checking ..." for a moment, then the answer
+
+    def check_updates_at_start(self):
+        """Called once by main() after the window is shown: with the option on, ask GitHub quietly."""
+        if updatecheck.wanted(self.appearance.settings):
+            self.updates.check_quietly(self.no_panel_open)
+
+    def no_panel_open(self):
+        return not any(p.isVisible() for p in (self.about, self.favfull, self.connecting, self.clipanel))
 
     def center_current(self):
         item = self.listw.currentItem()
@@ -554,7 +570,7 @@ class Window(QWidget):
         if installed != (self.cli_line.state == "installed") or self.cli_line.state == "checking":
             self.cli_line.set_result(installed)
         if not installed:
-            self.log("✗ The hide.me CLI client is not installed (hide.me@.service not found)")
+            self.log("✗ The hide.me CLI program is not installed (hide.me@.service not found)")
             self.clipanel.open()
         return installed
 
@@ -643,7 +659,7 @@ class Window(QWidget):
             hint = ""
             if "not found" in out.lower() or "not-found" in out.lower():
                 hint = t("error.cli_missing") + "\n"
-                self.log("  Is the hide.me CLI client installed? (github.com/eventure/hide.client.linux)")
+                self.log("  Is the hide.me CLI program installed? (github.com/eventure/hide.client.linux)")
             elif start_unit:
                 self.log_journal(start_unit)
             failure = (hint + (out or t("error.exit_code", code=code)), None)
@@ -722,6 +738,7 @@ def main():
 
     def open_window():
         win.show()
+        win.check_updates_at_start()
         if splash:
             splash.close()
 

@@ -29,7 +29,7 @@ t.flag("fail_start", False); w.logw.clear()
 
 # 2. hide.me client not installed
 t.flag("fail_notfound"); pick("pl"); t.click(app, w, w.btn_start)
-check("missing unit gives an install hint", "Is the hide.me CLI client installed?" in log(), log())
+check("missing unit gives an install hint", "Is the hide.me CLI program installed?" in log(), log())
 check("... without dumping the journal", "fake journal line" not in log())
 t.flag("fail_notfound", False); w.logw.clear()
 

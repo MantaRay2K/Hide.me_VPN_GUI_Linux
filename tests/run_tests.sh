@@ -40,6 +40,7 @@ run "languages (translation files)"      test_i18n.py
 run "language setting and menu"          test_language.py
 run "hide.me CLI check and warning"        test_clicheck.py
 run "long texts (nothing cut off)"         test_padded.py
+run "check for updates at start"           test_updatestart.py
 run "buttons and status logic"          test_functional.py
 run "error handling"                    test_errors.py
 run "status area, title, footer"        test_status_ui.py

@@ -215,9 +215,13 @@ class AboutOverlay(Overlay):
 class UpdateOverlay(Overlay):
     """Opened by the version number: is there a newer release?"""
 
+    report = pyqtSignal(str)   # one English line about every check, for the log window
+
     def __init__(self, parent, on_open):
         super().__init__(parent)
         self.checking = False
+        self.quiet = False        # True: the check at start, which opens this panel only if there is news
+        self.may_open = None      # asked before opening the panel on its own: is the window free?
         self.checker = ReleaseCheck()
         self.checker.done.connect(self.show_result)
 
@@ -244,32 +248,57 @@ class UpdateOverlay(Overlay):
         self.btn_github.setText(t("button.github"))
 
     def open(self):
+        self.quiet = False     # the person asked: show the answer whatever it is
         super().open()
         if not self.checking:  # ask again each time the window is opened
-            self.checking = True
-            self.pill.show_state("checking", t("update.checking"))
-            self.detail.setText(t("update.asking"))
-            self.detail.setToolTip("")
-            self.checker.start()
+            self.begin()
+
+    def check_quietly(self, may_open=None):
+        """At start: ask in the background. The panel opens by itself only if a newer release exists
+        (and may_open() says no other panel is in the way); otherwise only the log says what happened."""
+        if self.checking:
+            return
+        self.quiet = True
+        self.may_open = may_open
+        self.begin()
+
+    def begin(self):
+        self.checking = True
+        self.pill.show_state("checking", t("update.checking"))
+        self.detail.setText(t("update.asking"))
+        self.detail.setToolTip("")
+        self.checker.start()
 
     def show_result(self, tag, error):
         self.checking = False
+        quiet, self.quiet = self.quiet, False
+        what = "Update check at start" if quiet else "Update check"
         if error:
             self.pill.show_state("error", t("update.error"))
             self.detail.setText(t("update.error_detail"))
             self.detail.setToolTip(error)
+            self.report.emit(f"{what} failed: {error}")
             return
         latest, mine = version_tuple(tag), version_tuple(__version__)
         number = ".".join(map(str, latest))
-        if latest > mine:
+        news = latest > mine
+        if news:
             self.pill.show_state("update", t("update.available", latest=number))
             self.detail.setText(t("update.available_detail", mine=__version__, latest=number))
+            self.report.emit(f"{what}: v{number} is available (you have v{__version__})")
         elif latest < mine:
             self.pill.show_state("newer", t("update.newer"))
             self.detail.setText(t("update.latest", latest=number))
+            self.report.emit(f"{what}: v{__version__} is newer than the latest release (v{number})")
         else:
             self.pill.show_state("current", t("update.current"))
             self.detail.setText(t("update.latest", latest=number))
+            self.report.emit(f"{what}: up to date (latest release v{number})")
+        if quiet and news and not self.isVisible():
+            if self.may_open is None or self.may_open():
+                Overlay.open(self)   # not self.open(): that would ask GitHub a second time
+            else:
+                self.report.emit("Open the version number (bottom left) to read about the update")
 
 
 class FavoritesFullOverlay(Overlay):

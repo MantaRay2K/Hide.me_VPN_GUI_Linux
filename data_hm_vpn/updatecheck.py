@@ -10,6 +10,15 @@ from data_hm_vpn import config
 from data_hm_vpn.config import APP_ID
 
 
+def wanted(settings):
+    """The "Check for updates at start" option. Off until the user turns it on."""
+    return settings.value("check_updates", False, type=bool)
+
+
+def set_wanted(settings, on):
+    settings.setValue("check_updates", bool(on))
+
+
 def version_tuple(text):
     """'v1.10' -> (1, 10); () if there is no number in it."""
     m = re.search(r"\d+(?:\.\d+)*", text or "")
