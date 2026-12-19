@@ -18,6 +18,7 @@ Requires PyQt6:  sudo dnf install python3-pyqt6
 """
 
 import json
+import logging
 import os
 import shlex
 import subprocess
@@ -58,9 +59,9 @@ except ImportError:
 # Helpers
 # --------------------------------------------------------------------------
 from data_hm_vpn.flags import FLAG_PNG_B64, flag_emoji, flag_pixmap, make_flag_icon  # noqa: E402  (the app uses make_flag_icon; the tests the rest)
-from data_hm_vpn import clicheck, countries, countrylist, language, locations, overlays, settings, theme, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
+from data_hm_vpn import clicheck, countries, countrylist, i18n, language, locations, logfile, overlays, settings, theme, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
 from data_hm_vpn.config import APP_ID, AUTHOR, CREDIT, LICENSE_NAME, LICENSE_URL, REPO_URL  # noqa: E402
-from data_hm_vpn.countries import name_of  # noqa: E402
+from data_hm_vpn.countries import name_of, place, places  # noqa: E402
 from data_hm_vpn.countrylist import CountryList  # noqa: E402
 from data_hm_vpn.launcher import clean_env, desktop_file_installed  # noqa: E402
 from data_hm_vpn.i18n import t  # noqa: E402
@@ -91,7 +92,9 @@ class Window(QWidget):
         self.recent = parse_recent(self.appearance.settings.value("recent", ""))
         self.icons = {}
         self.active, self.enabled = set(), set()
+        self.logged_state = None   # what the log file last said about running / starts-at-boot
         self.proc = None
+        self.proc_title = ""   # what the running command is, for the log file
         self.busy = False
         self.shown = False
         self.fetcher = Fetcher()
@@ -172,12 +175,12 @@ class Window(QWidget):
 
         self.splash_box = QCheckBox()
         self.splash_box.setChecked(splash_wanted())
-        self.splash_box.toggled.connect(lambda on: self.appearance.settings.setValue("splash", on))
+        self.splash_box.toggled.connect(self.set_splash)
         grid.addWidget(self.splash_box, 2, 1)  # under "Disable at boot"
 
         self.updates_box = QCheckBox()   # off until the user turns it on: nothing goes to GitHub by itself
         self.updates_box.setChecked(updatecheck.wanted(self.appearance.settings))
-        self.updates_box.toggled.connect(lambda on: updatecheck.set_wanted(self.appearance.settings, on))
+        self.updates_box.toggled.connect(self.set_updates_at_start)
         grid.addWidget(self.updates_box, 3, 1)
 
         self.btn_update = QPushButton()
@@ -245,6 +248,7 @@ class Window(QWidget):
         self.refresh_state(force=True, select=True)
         self.update_buttons()
         self.update_theme_button()
+        self.log_settings()
 
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh_state)
@@ -303,7 +307,34 @@ class Window(QWidget):
         if not self.shown:  # first time only: don't move the list while it is being browsed
             self.shown = True
             QTimer.singleShot(0, self.center_current)  # once the list has its real height
-            self.cli_line.begin(clicheck.cli_installed())  # "Checking ..." for a moment, then the answer
+            installed = clicheck.cli_installed()
+            logfile.event("ui", "Main window shown")
+            (logfile.event if installed else logfile.warn)(
+                "state", "hide.me CLI program: " + ("installed" if installed else "NOT installed"))
+            self.cli_line.begin(installed)  # "Checking ..." for a moment, then the answer
+
+    def log_settings(self):
+        """The log file's picture of the settings at start."""
+        s = self.appearance.settings
+        logfile.event("option", f"Language: {i18n.current()}; appearance: {self.appearance.mode}; "
+                      f"splash screen: {logfile.onoff(splash_wanted())}; "
+                      f"check for updates at start: {logfile.onoff(updatecheck.wanted(s))}")
+        tags = {tag: sorted(c for c in self.marks.tags if self.marks.has_tag(c, tag)) for tag in SERVICE_TAGS}
+        logfile.event("marks", "Favorites: {}; Recent: {}; ".format(" ".join(self.marks.favorites) or "none",
+                                                                   " ".join(self.recent) or "none")
+                      + "; ".join(f"{tag}: {' '.join(codes) or 'none'}" for tag, codes in tags.items()))
+
+    def note_closing(self):
+        logfile.event("state", f"Closing the window. hide.me keeps running in the background: connected: "
+                      f"{places(self.active)}; starts at boot: {places(self.enabled)}")
+
+    def set_splash(self, on):
+        self.appearance.settings.setValue("splash", on)
+        logfile.event("option", f"Splash screen at start: {logfile.onoff(on)}")
+
+    def set_updates_at_start(self, on):
+        updatecheck.set_wanted(self.appearance.settings, on)
+        logfile.event("option", f"Check for updates at start: {logfile.onoff(on)}")
 
     def check_updates_at_start(self):
         """Called once by main() after the window is shown: with the option on, ask GitHub quietly."""
@@ -346,6 +377,7 @@ class Window(QWidget):
         menu.exec(self.theme_btn.mapToGlobal(QPoint(x, self.theme_btn.height())))
 
     def set_appearance(self, mode):
+        logfile.event("option", f"Appearance: {self.appearance.mode} -> {mode}")
         self.appearance.set_mode(mode)
         self.update_theme_button()
         self.paint_items()
@@ -358,7 +390,9 @@ class Window(QWidget):
 
     def apply_language(self, code):
         """Switch language now: save it and redraw every text, like the Light / Dark change."""
+        before = i18n.current()
         language.choose(self.appearance.settings, code)
+        logfile.event("option", f"Language: {before} -> {i18n.current()} ({language.available().get(i18n.current(), '')})")
         self.retranslate()
         self.fill_list()                # country names changed: new texts and a new order
         self.center_current()
@@ -415,17 +449,24 @@ class Window(QWidget):
         if mark == "star":
             if self.marks.is_favorite(code):
                 self.marks.remove_favorite(code)
+                what = "Favorite removed"
             elif self.marks.full():
+                logfile.event("marks", f"Favorites are full ({MARKS_MAX}): asked which one {place(code)} should replace")
                 self.favfull.open_for(code, self.marks.favorites)  # swap one out instead
                 return
             else:
                 self.marks.add_favorite(code)
+                what = "Favorite added"
+            logfile.event("marks", f"{what}: {place(code)} (favorites now: {' '.join(self.marks.favorites) or 'none'})")
         else:
             self.marks.toggle_tag(code, mark)
+            logfile.event("marks", f"{mark.capitalize()} mark {logfile.onoff(self.marks.has_tag(code, mark))}: {place(code)}")
         self.marks_changed()
 
     def swap_favorite(self, old, new):
         self.marks.replace_favorite(old, new)
+        logfile.event("marks", f"Favorite swapped: {place(old)} -> {place(new)} "
+                      f"(favorites now: {' '.join(self.marks.favorites) or 'none'})")
         self.marks_changed()
 
     def marks_changed(self):
@@ -480,6 +521,7 @@ class Window(QWidget):
         self.recent = ([code] + [c for c in self.recent if c != code])[:RECENT_MAX]
         self.appearance.settings.setValue("recent", " ".join(self.recent))
         self.appearance.settings.sync()
+        logfile.event("marks", f"Recent list: {place(code)} first (now: {' '.join(self.recent)})")
         self.refresh_chips()
 
     def paint_items(self):
@@ -519,12 +561,22 @@ class Window(QWidget):
         green, red = self.lock_colors()
         self.status.set_state(self.active, self.enabled, green, red)
 
+    def note_state(self):
+        """One log line whenever what runs or starts at boot differs from the last line (also changes made outside)."""
+        now = (frozenset(self.active), frozenset(self.enabled))
+        if now == self.logged_state:
+            return
+        first, self.logged_state = self.logged_state is None, now
+        logfile.event("state", ("State at start" if first else "State changed")
+                      + f": connected: {places(self.active)}; starts at boot: {places(self.enabled)}")
+
     def refresh_state(self, force=False, select=False):
         if self.busy:
             return
         active, enabled = active_locations(), enabled_locations()
         if force or (active, enabled) != (self.active, self.enabled):
             self.active, self.enabled = active, enabled
+            self.note_state()
             self.paint_items()
             self.update_status()
             self.update_buttons()
@@ -562,6 +614,7 @@ class Window(QWidget):
     # ---- actions ---------------------------------------------------------
     def log(self, text):
         self.logw.appendPlainText(text)
+        logfile.window_line(text)
 
     def cli_ready(self):
         """Look again whether the hide.me CLI is installed (it may have been installed since the start).
@@ -579,6 +632,9 @@ class Window(QWidget):
         if not code or not self.cli_ready():
             return
         u = unit_of(code)
+        others = self.active - {code}
+        logfile.event("service", f"Start requested: {place(code)}"
+                      + (f"; stops first: {places(others)}" if others else ""))
         script = START_SINGLE.replace("@UNIT@", u)
         self.run(privileged("start", [code], ["/bin/sh", "-c", script]),
                  f"start {u} (stopping other locations first)", u, make_job("start", [code]))
@@ -586,6 +642,7 @@ class Window(QWidget):
     def do_stop(self):
         codes = sorted(active_locations())
         units = [unit_of(c) for c in codes]
+        logfile.event("service", f"Stop requested: connected: {places(codes)}")
         if units:
             self.run(privileged("stop", codes, ["systemctl", "stop", *units]),
                      "systemctl stop " + " ".join(units), job=make_job("stop", codes))
@@ -597,6 +654,9 @@ class Window(QWidget):
         if not code or not self.cli_ready():
             return
         u = unit_of(code)
+        others = self.enabled - {code}
+        logfile.event("service", f"Enable at boot requested: {place(code)}"
+                      + (f"; disables first: {places(others)}" if others else ""))
         script = ENABLE_SINGLE.replace("@UNIT@", u).replace("@DIR@", shlex.quote(str(config.UNIT_DIR)))
         self.run(privileged("enable", [code], ["/bin/sh", "-c", script]),
                  f"enable {u} (disabling other locations first)", job=make_job("enable", [code]))
@@ -604,6 +664,7 @@ class Window(QWidget):
     def do_disable(self):
         codes = sorted(enabled_locations())
         units = [unit_of(c) for c in codes]
+        logfile.event("service", f"Disable at boot requested: starts at boot: {places(codes)}")
         if units:
             self.run(privileged("disable", codes, ["systemctl", "disable", *units]),
                      "systemctl disable " + " ".join(units), job=make_job("disable", codes))
@@ -620,6 +681,7 @@ class Window(QWidget):
         if self.proc:
             return
         self.log(f"$ {title}")
+        self.proc_title = title
         self.connecting.begin(job or make_job("other", label=title))  # before set_busy: it remembers who had the keyboard
         self.set_busy(True)
         p = QProcess(self)
@@ -645,6 +707,8 @@ class Window(QWidget):
         out = bytes(self.proc.readAll()).decode(errors="replace").strip()
         self.proc.deleteLater()
         self.proc = None
+        logfile.event("service", f"Finished with exit code {code}: {self.proc_title}",
+                      logging.INFO if code == 0 else logging.ERROR)
         if out:
             self.log(out)
         failure = None  # (what the panel says, what it adds) when the command did not work
@@ -725,6 +789,8 @@ def main():
         rules = os.environ.get("QT_LOGGING_RULES", "")
         os.environ["QT_LOGGING_RULES"] = (rules + ";" if rules else "") + "qt.qpa.services=false"
     app = QApplication(sys.argv)
+    logfile.install_excepthook()
+    logfile.started(__version__, config.USER_DIR)
     app.setApplicationName("hide.me VPN")
     app.setApplicationVersion(__version__)
     if installed:
@@ -735,6 +801,7 @@ def main():
         splash.show()
         app.processEvents()  # paint it before building the main window
     win = Window()
+    app.aboutToQuit.connect(lambda: (win.note_closing(), logfile.stopped()))
 
     def open_window():
         win.show()

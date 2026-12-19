@@ -50,14 +50,14 @@ import shutil
 import tempfile
 copy = Path(tempfile.mkdtemp(prefix="hm-copy-")) / "app"
 shutil.copytree(t.SCRIPT.parent, copy, ignore=shutil.ignore_patterns(".git", "__pycache__", "tests", "packaging", "*.png"))
-for name in ("settings.ini", "locations.json", "marks.json"):
+for name in ("settings.ini", "locations.json", "marks.json", "hideme-vpn-gui.log", "hideme-vpn-gui.log.1"):
     (copy / "data_hm_vpn" / name).write_text("{}")
 r = subprocess.run([sys.executable, str(copy / "hideme-vpn-gui.py"), "--install"], capture_output=True, text=True,
                    env={k: v for k, v in os.environ.items() if k != "APPIMAGE"}, timeout=30)
 lib = home / ".local/share/hideme-vpn-gui/data_hm_vpn"
 check("--install copies the program files", r.returncode == 0 and (lib / "config.py").exists(), r.stderr)
-check("--install leaves settings.ini, locations.json and marks.json behind",
-      not any((lib / n).exists() for n in ("settings.ini", "locations.json", "marks.json")))
+check("--install leaves settings.ini, locations.json, marks.json and the log file behind",
+      not any((lib / n).exists() for n in ("settings.ini", "locations.json", "marks.json", "hideme-vpn-gui.log", "hideme-vpn-gui.log.1")))
 run("--uninstall")
 
 # an AppImage is portable: its data_hm_vpn folder is always next to the .AppImage file, also after --install

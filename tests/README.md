@@ -25,6 +25,7 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `test_clicheck.py` | the hide.me CLI check: real check, animated status line, warning window, Start/Enable guard |
 | `test_padded.py` | long texts (a fake language and every real one): nothing in the window or the panels may be cut off |
 | `test_updatestart.py` | the option "Check for updates at start": off by default, saved, quiet check that opens the update panel only when there is news |
+| `test_logfile.py` | the log file hideme-vpn-gui.log: a whole run (start, close, crash), service actions, options, favorites and marks, errors, size limit, an unwritable folder |
 | `test_functional.py` | Start / Stop / Enable / Disable, one-location-at-a-time, search, outside changes, list position at start |
 | `test_errors.py` | failed start (+ journal tail), missing hide.me CLI program, cancelled password prompt, busy state |
 | `test_status_ui.py` | window title, footer, lock icons, flags in the status area, About and update windows (with a local stand-in for GitHub) |

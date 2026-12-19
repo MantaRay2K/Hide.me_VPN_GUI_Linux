@@ -116,7 +116,9 @@ class CliBanner(WarningBanner):
 
 
 class CliMissingOverlay(Overlay):
-    """Shown when Start or Enable is pressed and the hide.me CLI client is not installed: what to do about it."""
+    """Shown when Start or Enable is pressed and the hide.me CLI program is not installed: what to do about it."""
+
+    NAME = "hide.me CLI missing window"   # for the log file
 
     def __init__(self, parent, on_open):
         super().__init__(parent)

@@ -4,6 +4,7 @@ from PyQt6.QtCore import QEvent, QRectF, QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter, QPalette, QPen
 from PyQt6.QtWidgets import QApplication, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from data_hm_vpn import logfile
 from data_hm_vpn.config import CREDIT, LICENSE_NAME, LICENSE_URL, RELEASES_URL, REPO_URL, __version__
 from data_hm_vpn.countries import name_of
 from data_hm_vpn.i18n import t
@@ -110,7 +111,10 @@ class Overlay(QWidget):
         room = max(self.parentWidget().width() - 24, 330)
         self.card.setFixedWidth(min(max(330, need), room))
 
+    NAME = "Panel"   # each panel says its own name, for the log file
+
     def open(self):
+        logfile.event("ui", f"{self.NAME} opened")
         self.retranslate()
         self.fit_width()
         self.before = QApplication.focusWidget()
@@ -159,6 +163,8 @@ class Overlay(QWidget):
 
 class AboutOverlay(Overlay):
     """What this program is, who made it, and its license."""
+
+    NAME = "About window"   # for the log file
 
     def __init__(self, parent, on_open, on_password=None):
         super().__init__(parent)
@@ -214,6 +220,8 @@ class AboutOverlay(Overlay):
 
 class UpdateOverlay(Overlay):
     """Opened by the version number: is there a newer release?"""
+
+    NAME = "Update window"   # for the log file
 
     report = pyqtSignal(str)   # one English line about every check, for the log window
 
@@ -304,6 +312,8 @@ class UpdateOverlay(Overlay):
 class FavoritesFullOverlay(Overlay):
     """Shown when a sixth favorite is added: click one of the five to swap it out."""
 
+    NAME = "Favorites-full window"   # for the log file
+
     chosen = pyqtSignal(str, str)  # (favorite to remove, country to add)
 
     def __init__(self, parent):
@@ -361,6 +371,8 @@ class ConnectingOverlay(Overlay):
     A success shows for a moment and closes by itself; an error stays until it is closed. While the
     command runs nothing closes it: not Esc, not a click outside, not switching to the password prompt.
     """
+
+    NAME = "Connecting window"   # for the log file
 
     def __init__(self, parent):
         super().__init__(parent)

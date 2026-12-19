@@ -35,6 +35,15 @@ def english_name(code):
     return COUNTRIES.get(code, code.upper())
 
 
+def place(code):
+    """'Serbia (rs)', always in English: the log file uses it."""
+    return f"{english_name(code)} ({code})"
+
+
+def places(codes):
+    return ", ".join(place(x) for x in sorted(codes)) or "none"
+
+
 def name_of(code):
     """The name in the chosen language; English (then the code) when the language has none."""
     return i18n.get(f"country.{code}", english_name(code))

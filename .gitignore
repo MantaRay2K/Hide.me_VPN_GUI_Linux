@@ -12,3 +12,7 @@ data_hm_vpn/locations.json
 # favorites and service marks (made by the app, personal)
 data_hm_vpn/marks.json
 data_hm_vpn/marks.json.*
+
+# the log file (made by the app, personal)
+data_hm_vpn/hideme-vpn-gui.log
+data_hm_vpn/hideme-vpn-gui.log.*
