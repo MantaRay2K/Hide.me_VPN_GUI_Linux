@@ -4,10 +4,10 @@
 
 # hide.me VPN GUI
 
-**A small, unofficial Qt app for the hide.me Linux CLI client.**
+**A small, unofficial Qt app for the hide.me Linux CLI program.**
 Pick a country, click **Start**. No terminal, no `sudo`.
 
-**Version 1.3** · Built by **MantaRay2K** with Claude AI assist
+**Version 1.5** · Built by **MantaRay2K** with Claude AI assist
 
 <img src="screenshot.png" width="320" alt="hide.me VPN GUI, light theme">
 &nbsp;&nbsp;
@@ -19,7 +19,7 @@ Pick a country, click **Start**. No terminal, no `sudo`.
 
 ## Why
 
-The official hide.me client for Linux has no GUI. You control it with
+The official hide.me CLI program for Linux has no GUI. You control it with
 `systemctl start hide.me@pl`, `systemctl enable hide.me@pl`, and so on.
 This app puts those same commands behind a country list and four buttons.
 
@@ -33,12 +33,15 @@ This app puts those same commands behind a country list and four buttons.
 - ⭐ **Favorites and Recent**: a ★ on each row (up to 5 favorites) and the 5 countries you connected to last, one click away above the list
 - 💬 **Discord and Reddit marks**: tick the countries whose servers work with them while the VPN is on
 - 🌗 **Light / Dark / System** appearance, picked with the button next to the search box (your choice is remembered; *System* follows your desktop)
-- 🔁 **One location at a time**: starting a new country stops the old one, because the hide.me client doesn't run a second tunnel properly
+- 🔁 **One location at a time**: starting a new country stops the old one, because the hide.me program doesn't run a second tunnel properly
+- 🌐 **Languages**: English, Greek and Hungarian, picked with the 🌐 button next to the search box. The whole window, the country names, the password window and the app-menu entry follow your choice instantly, and it is remembered. [Add your own language](#add-your-own-language) with one text file
+- 🩺 **hide.me CLI check**: a line above the lock shows whether the hide.me CLI program is *Installed* (green) or *Not Installed* (red), and a window tells you what to do if you press Start or Enable without it
 - 🔄 **Update list from hide.me** to refresh the locations online
 - 🪵 **Built-in log** that shows the service's last lines when something fails
+- 📜 **Log file**: everything the app does (start and close, every option you change, favorites and marks, every start, stop, enable and disable with its country) is written with the exact date and time to `hideme-vpn-gui.log` in the `data_hm_vpn` folder, handy when you report a problem
 - 🖼️ **Splash screen** with an animated loading bar and fade-out (can be switched off)
 - 💼 **Portable**: your settings are saved in the app's own `data_hm_vpn` folder
-- ⬆️ **Update check**: click the version number to see if a newer release is out (GitHub is only contacted when you do)
+- ⬆️ **Update check**: click the version number to see if a newer release is out, or tick **Check for updates at start** (off by default) to be told when one exists. GitHub is only contacted when you do one of these
 - ℹ️ **About window**: the ⓘ button next to the search box
 - 🔗 **Footer links** to the project page and the license
 - 📦 **AppImage** with Python and Qt bundled, nothing else to install
@@ -46,15 +49,15 @@ This app puts those same commands behind a country list and four buttons.
 ## Requirements
 
 - Linux with **systemd** and **polkit** (any desktop that shows a password prompt)
-- The official **hide.me CLI client** for Linux, installed and logged in, so that `hide.me@.service` exists
-  (see [the first install step](#1-the-hideme-cli-client) below)
+- The official **hide.me CLI program** for Linux, installed and logged in, so that `hide.me@.service` exists
+  (see [the first install step](#1-the-hideme-cli-program) below)
 
 ## Install
 
-### 1. The hide.me CLI client
+### 1. The hide.me CLI program
 
-This app only controls the official hide.me client, so install that first. The command from
-[hide.me/en/software/linux](https://hide.me/en/software/linux) downloads the latest client and runs its installer:
+This app only controls the official hide.me CLI program, so install that first. The command from
+[hide.me/en/software/linux](https://hide.me/en/software/linux) downloads the latest version and runs its installer:
 
 ```bash
 curl -L https://hide.me/download/linux-amd64 | tar -xz && sudo ./install.sh
@@ -63,7 +66,7 @@ curl -L https://hide.me/download/linux-amd64 | tar -xz && sudo ./install.sh
 It unpacks into the current folder, so run it from an empty one (for example `mkdir hideme-cli && cd hideme-cli` first).
 The installer asks for your hide.me login and sets up the `hide.me@.service` systemd service.
 
-The client's source and more details are on [GitHub](https://github.com/eventure/hide.client.linux).
+The program's source and more details are on [GitHub](https://github.com/eventure/hide.client.linux).
 If its install steps differ from the website, follow the website.
 
 ### 2. This app
@@ -73,9 +76,9 @@ If its install steps differ from the website, follow the website.
 Download the latest `hideme-vpn-gui-<version>-x86_64.AppImage` from the [Releases page](../../releases/latest), then:
 
 ```bash
-chmod +x hideme-vpn-gui-1.3-x86_64.AppImage
-./hideme-vpn-gui-1.3-x86_64.AppImage              # run it
-./hideme-vpn-gui-1.3-x86_64.AppImage --install    # optional: add it to your app menu
+chmod +x hideme-vpn-gui-1.5-x86_64.AppImage
+./hideme-vpn-gui-1.5-x86_64.AppImage              # run it
+./hideme-vpn-gui-1.5-x86_64.AppImage --install    # optional: add it to your app menu
 ```
 
 Prefer the mouse? Right-click the file, choose **Properties**, open the **Permissions** tab and tick **Is executable**
@@ -106,8 +109,8 @@ By default the password window only says that `/bin/sh` wants to run as root. Yo
 once, so the window shows its own message and the password is remembered for a few minutes:
 
 ```bash
-sudo ./hideme-vpn-gui-1.3-x86_64.AppImage --install-polkit     # or: sudo python3 hideme-vpn-gui.py --install-polkit
-sudo ./hideme-vpn-gui-1.3-x86_64.AppImage --uninstall-polkit   # take it away again
+sudo ./hideme-vpn-gui-1.5-x86_64.AppImage --install-polkit     # or: sudo python3 hideme-vpn-gui.py --install-polkit
+sudo ./hideme-vpn-gui-1.5-x86_64.AppImage --uninstall-polkit   # take it away again
 ```
 
 Or click **Install custom password message** in the About window (ⓘ button); that one time still uses the standard window.
@@ -116,9 +119,20 @@ The app only uses it while it is installed unchanged. Desktops that show a polic
 
 ### Settings
 
-Theme, the splash screen tick box and the updated location list are saved in `data_hm_vpn/`, next to the app, so
-they travel with it. For the AppImage that folder is created next to the `.AppImage` file.
-If it can't be written to, `~/.config/hideme-vpn-gui/` is used.
+Theme, language, the two tick boxes (splash screen, update check), favorites and marks, and the updated location list
+are saved in `data_hm_vpn/`, next to the app, so they travel with it. For the AppImage that folder is created next to
+the `.AppImage` file. If it can't be written to, `~/.config/hideme-vpn-gui/` is used.
+
+The log file `hideme-vpn-gui.log` is in the same folder. When it reaches 1 MB it is renamed to `hideme-vpn-gui.log.1`
+(then `.2`, `.3`) and the oldest one is deleted, so it never grows without end. It stays on your computer; nothing is sent anywhere.
+
+### Add your own language
+
+Every language is one plain text file. Copy `data_hm_vpn/locale/en.txt` to `<code>.txt` (for example `de.txt`),
+change the first line (`_name = Deutsch`) and translate the texts after the `=` signs. Put the file in the folder `data_hm_vpn/locale/`
+(for the AppImage that is the `data_hm_vpn` folder next to the `.AppImage` file; create the `locale` folder if it is not there)
+and restart: the language shows up in the 🌐 menu.
+Anything you leave out is shown in English. If you like, send the file to the project so everyone can use it.
 
 ### Build the AppImage yourself
 
@@ -159,7 +173,7 @@ from a terminal show up too.
 
 ## Versions
 
-See [`CHANGELOG.md`](CHANGELOG.md). **1.3** is the current release.
+See [`CHANGELOG.md`](CHANGELOG.md). **1.5** is the current release.
 
 ## Roadmap
 

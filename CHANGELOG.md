@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5 (2026-12-19)
+
+- **Languages**: a 🌐 menu next to the search box (flag, name and a dot for the one in use) switches the whole app instantly and is remembered. English, Greek and Hungarian are built in, the country names are translated too, and the password window and the app-menu entry use your computer's language. Add your own language with one text file (see the README)
+- **hide.me CLI check**: a line above the lock shows *Checking ...*, then *Installed* (green) or *Not Installed* (red), and pressing Start or Enable without the program opens a window that says what to do
+- **Check for updates at start**: a new tick box, off by default. When a newer release exists the update window opens by itself; otherwise only the log says what happened
+- **Log file**: the app now always writes `hideme-vpn-gui.log` in `data_hm_vpn/` with the exact date and time of everything it does: start and close, changed options, favorites and marks, every start, stop, enable and disable with its country, outside changes, errors and everything the log window shows. It rolls over at 1 MB and is never installed or uploaded. A crash is written to it with the full error
+- The update window's texts wrap, so long translations are never cut off
+- The hide.me CLI is now called a "program" everywhere, not a "client"
+- Under the hood: the Flatpak files and mode are gone, the code is split into modules in `data_hm_vpn/` (`hideme-vpn-gui.py` keeps the window and `main`), and there are 16 test suites, including a long-text test that checks every language
+
 ## 1.3 (2026-12-16)
 
 - Favorites and Recent tabs above the list: up to 5 favorite countries (a ★ on each row, or right-click; a warning window when all 5 slots are full) and the 5 countries you connected to last

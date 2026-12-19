@@ -31,12 +31,19 @@ cat > "$WORK/recipe/entrypoint.sh" <<'EOS'
 EOS
 echo "PyQt6==$PYQT6_VERSION" > "$WORK/recipe/requirements.txt"
 cp "$REPO/data_hm_vpn/images/app_icon.png" "$WORK/recipe/$APP_ID.png"
+# GenericName / Comment in English plus one line per built-in language (GenericName[el]=..., Comment[hu]=...),
+# made by the app's own launcher module from the language files, so the app menu speaks the computer's language
+DESKTOP_TEXTS="$(PYTHONPATH="$REPO" python3 - <<'EOP'
+from data_hm_vpn import launcher
+print(launcher.desktop_lines("GenericName", "desktop.generic_name", "VPN Control"))
+print(launcher.desktop_lines("Comment", "desktop.comment", "Start, stop and enable hide.me VPN locations"))
+EOP
+)"
 cat > "$WORK/recipe/$APP_ID.desktop" <<EOS
 [Desktop Entry]
 Type=Application
 Name=hide.me VPN
-GenericName=VPN Control
-Comment=Start, stop and enable hide.me VPN locations
+$DESKTOP_TEXTS
 Exec=$APP_ID
 Icon=$APP_ID
 Terminal=false
@@ -53,10 +60,15 @@ python3 -m venv "$WORK/venv"
       --no-packaging "$WORK/recipe" -x "$REPO/$APP_ID.py" )
 mv "$WORK"/out/*-x86_64 "$WORK/AppDir"
 APPDIR="$WORK/AppDir"
-# flags and images (only .py and .png, never your own settings)
-mkdir -p "$APPDIR/data_hm_vpn/images"
+# code, images and language files (only .py, .png and locale/*.txt: never your own settings, marks or log file)
+mkdir -p "$APPDIR/data_hm_vpn/images" "$APPDIR/data_hm_vpn/locale"
 cp "$REPO"/data_hm_vpn/*.py "$APPDIR/data_hm_vpn/"
 cp "$REPO"/data_hm_vpn/images/*.png "$APPDIR/data_hm_vpn/images/"
+cp "$REPO"/data_hm_vpn/locale/*.txt "$APPDIR/data_hm_vpn/locale/"
+for code in en el hu; do
+  [ -f "$APPDIR/data_hm_vpn/locale/$code.txt" ] || { echo "!! language file $code.txt is missing in the AppDir"; exit 1; }
+done
+grep -rqs '^GenericName\[el\]=' "$APPDIR" --include='*.desktop' || { echo "!! the .desktop file has no translated lines"; exit 1; }
 
 # ---- 3. prune what the app never uses ----------------------------------------------------
 SP="$(ls -d "$APPDIR"/opt/python3*/lib/python3*/site-packages)"

@@ -5,26 +5,18 @@ gets ticked, crossed out and tagged with the version it was added in, for exampl
 
 > For Claude: when asked what to do next, read this file and ignore everything that is ticked.
 
-## Next: 1.4
+## Next: 2.x
 
-- [ ] Remove the Flatpak from everywhere: the `flatpak/` folder, the Flatpak mode in the code, its tests, the README and any docs
-- [ ] At start, check that the hide.me CLI client is installed, and warn the user if it is missing
+The UI gets a new design with more space for the globe map. Everything that was left over from 1.x moves here.
 
-## Ideas (version not decided yet)
-
-- [ ] Save the built-in log to a file
-- [ ] Option: check for updates when the app starts, and warn with the same pop-up window as clicking the version number
+- [ ] New UI design with more room for the globe
 - [ ] Option: show the exit IPs (IPv4 and IPv6)
 - [ ] A timer showing how long the VPN has been on
-- [ ] README picture: the user makes a dedicated `readme_img.jpg` without a version number, so it never needs changing (the 1.3 one is a copy of the splash screen)
-
-## Later 1.x
-
+- [ ] Options window for the hide.me CLI settings
 - [ ] Retro demoscene demo in the About window (code graphics and music), with greetings to fellow programmers and groups
 - [ ] Sound effects for certain tasks
-- [ ] Multi-language framework (maybe a separate read-only language file, like `flags.py`)
 
-## 2.0
+## 2.0 (the big one)
 
 - [ ] Animated dotted globe (QPainter + numpy, Natural Earth data) showing the exit country: amber while connecting, green when connected
 - [ ] Maybe: tray icon or Plasma widget
@@ -38,6 +30,13 @@ gets ticked, crossed out and tagged with the version it was added in, for exampl
 
 ## Done
 
+- [x] ~~Remove the Flatpak from everywhere: the `flatpak/` folder, the Flatpak mode, its tests and docs~~ (v1.5, started in the internal 1.4)
+- [x] ~~Split the code into modules in `data_hm_vpn/`~~ (v1.5, started in the internal 1.4)
+- [x] ~~Multi-language framework: language menu with flags, text files in `data_hm_vpn/locale/`, real Greek and Hungarian~~ (v1.5)
+- [x] ~~At start, check that the hide.me CLI program is installed, and warn the user if it is missing~~ (v1.5)
+- [x] ~~Option: check for updates when the app starts, and warn with the same pop-up window as clicking the version number~~ (v1.5)
+- [x] ~~Save the built-in log to a file (now `hideme-vpn-gui.log`, always on, with exact date and time)~~ (v1.5)
+- [x] ~~README top picture `readme_img.png`, made by the user, without a version number~~ (v1.5)
 - [x] ~~Favorites (up to 5, ★ on each row) and Recent (last 5 connected countries) tabs~~ (v1.3)
 - [x] ~~Discord and Reddit marks per country~~ (v1.3)
 - [x] ~~Themed connecting window with flag and progress ring, open until the command finishes~~ (v1.3)

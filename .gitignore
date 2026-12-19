@@ -3,8 +3,6 @@ __pycache__/
 *.pyc
 build/
 dist/
-# kept locally for now, not published
-flatpak/
 # your own settings, written by the app
 data_hm_vpn/settings.ini
 data_hm_vpn/locations.json

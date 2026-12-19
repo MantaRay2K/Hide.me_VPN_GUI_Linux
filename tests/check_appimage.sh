@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Smoke-test a built AppImage (needs xvfb-run for the launch checks; they are skipped without it).
-#   bash tests/check_appimage.sh dist/hideme-vpn-gui-1.3-x86_64.AppImage
+#   bash tests/check_appimage.sh dist/hideme-vpn-gui-1.5-x86_64.AppImage
 # On a system without FUSE 2:  NO_FUSE=1 bash tests/check_appimage.sh <file>
 set -u
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
@@ -10,9 +10,20 @@ bad=0
 ok()   { echo "ok    $1"; }
 fail() { echo "FAIL  $1"; bad=$((bad + 1)); }
 
-want="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$REPO/hideme-vpn-gui.py")"
+want="$(sed -n 's/^__version__ = "\(.*\)".*/\1/p' "$REPO/data_hm_vpn/config.py")"
 got="$("$A" --version 2>&1)"
 [ "$got" = "hide.me VPN GUI $want" ] && ok "--version -> $got" || fail "--version gave '$got' (expected $want)"
+
+# what is inside: language files and the translated menu entry, and none of your own files
+ex="$FAKE_ROOT/extract"; mkdir -p "$ex"
+( cd "$ex" && "$A" --appimage-extract >/dev/null 2>&1 )
+inside="$ex/squashfs-root"
+miss=""; for code in en el hu; do [ -f "$inside/data_hm_vpn/locale/$code.txt" ] || miss="$miss $code.txt"; done
+[ -z "$miss" ] && ok "language files are inside (en, el, hu)" || fail "language files missing:$miss"
+grep -rqs '^GenericName\[el\]=' "$inside" --include='*.desktop' && grep -rqs '^Comment\[hu\]=' "$inside" --include='*.desktop' \
+  && ok "the app-menu entry has translated lines" || fail "the .desktop file has no GenericName[xx]/Comment[xx] lines"
+own="$(find "$inside/data_hm_vpn" -maxdepth 1 \( -name 'settings.ini' -o -name 'locations.json' -o -name 'marks.json*' -o -name 'hideme-vpn-gui.log*' \))"
+[ -z "$own" ] && ok "none of your own files are inside" || fail "personal files inside: $own"
 
 launch() {   # launch <label> [env assignments...]: still running after 5 s means it started fine
   local label="$1"; shift
