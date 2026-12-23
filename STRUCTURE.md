@@ -43,6 +43,9 @@ Only `hideme-vpn-gui.py` is a program file in the root; everything else the app 
 | `clicheck.py` | Checks that the hide.me CLI program is installed. |
 | `logfile.py` | The log file `hideme-vpn-gui.log`: always on, date and time on every line, rolls over at 1 MB. |
 | `globedata.py` | Reads the globe map data from `globe.bin` (dots, borders, coastline, country outlines). No Qt. |
+| `globecfg.py` | The globe's look and behaviour options: defaults, limits, saving in `settings.ini` (group `globe`). English only, never translated. No Qt. |
+| `globelook.py` | The globe's colors (dark and light look, arc color duets), marker shapes and the 3D math (turning, arcs, angles). |
+| `globesoft.py` | The software globe: a dotted globe drawn with QPainter only (no OpenGL), the lightest of the two globes. Set home and exit, connect and disconnect; it turns, zooms, flies to the arc and can be clicked. |
 | `flags.py` | The flag pictures as embedded base64 PNG (data only, large; artwork from flag-icons) and the code that draws them. Never open or print it in full. |
 
 ## `data_hm_vpn/` (data files)
@@ -71,6 +74,7 @@ Run all with `QT_QPA_PLATFORM=offscreen bash tests/run_tests.sh`. Everything run
 | `render_screenshots.sh`, `render_screenshots.py` | Re-make the README screenshots with fake data. |
 | `test_data.py` | Country data, embedded flags, version consistency across the repo files. |
 | `test_globedata.py` | The globe map file and its loader, including damaged and missing files. |
+| `test_globesoft.py` | The globe options (limits, saving, damaged settings) and the software globe (connect, switch, disconnect, picking, looks, CPU saving). |
 | `test_cli.py` | `--version`, `--install`, `--uninstall`. |
 | `test_i18n.py` | Translation files, fallbacks and language discovery. |
 | `test_language.py` | Choosing a language and the language menu. |

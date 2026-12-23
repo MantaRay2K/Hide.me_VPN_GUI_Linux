@@ -14,6 +14,8 @@ Globe settings are English only (never translated, never in the locale files). E
 - [x] ~~Globe data as a small binary file `globe.bin` (made from the approved globe_lab v1.3 data) plus the loader module `globedata.py`, no numpy~~ (v2.0, 2026-12-23)
 - [x] ~~hide.me's list changed: Saudi Arabia (`sa`) is gone, Morocco (`ma`) is new (still 57 countries)~~ (v2.0, 2026-12-23: country list, flag from flag-icons, map data and `en.txt` done; the two old Saudi Arabia lines were removed from `el.txt` and `hu.txt`; the Greek and Hungarian name for Morocco comes at release)
 - [ ] Software globe (QPainter dotted globe): the default and lightest; arc from home to exit, amber while connecting, green when connected
+  - [x] ~~The globe widget `globesoft.py`, its options `globecfg.py` and colors/math `globelook.py`, ported from lab v1.3, with tests; it pauses when hidden and needs only 30 frames a second unless you drag or it flies~~ (v2.0, 2026-12-23)
+  - [ ] Shown in the full window (needs the `layouts` module)
 - [ ] GPU 3D globe (Qt Quick 3D); options menu lets me choose between the two (names to be decided)
   - [ ] Automatic fallback to the software globe if no OpenGL format works or Qt Quick 3D is missing (quiet probe in a child process, Qt Quick 3D's choice first, result remembered)
 - [ ] Defaults in the app: dot detail Low, borders on, coastline on, marker size 1.5, show speed OFF; all globe values stored in `settings.ini`
@@ -27,7 +29,7 @@ Globe settings are English only (never translated, never in the locale files). E
 - [ ] Easter egg kept: zoom all the way out, click in space (UFO, cow, alien, Mulder and Scully); don't spoil it
 - [ ] AppImage keeps the Qt Quick 3D parts (the build script prunes them now); report the new size
 - [ ] Maybe: big rounded window corners, only if they cost no resources
-- [ ] Release: update `STRUCTURE.md` and `THIRD_PARTY_LICENSES.md`; `packaging/build-appimage.sh` must also copy `data_hm_vpn/globe.bin` (it only copies *.py, images and locale now), then check that file in `tests/check_appimage.sh`; also version, README, CHANGELOG, Natural Earth courtesy line (public domain map data), language pass (Greek, Hungarian), tests, AppImage
+- [ ] Release: add a `tools/` folder to the repo with `make_data.py` and `make_globe_bin.py` (how `globe.bin` is made) and list it in `STRUCTURE.md`; update `STRUCTURE.md` and `THIRD_PARTY_LICENSES.md`; `packaging/build-appimage.sh` must also copy `data_hm_vpn/globe.bin` (it only copies *.py, images and locale now), then check that file in `tests/check_appimage.sh`; also version, README, CHANGELOG, Natural Earth courtesy line (public domain map data), language pass (Greek, Hungarian), tests, AppImage
 - [ ] Maybe: tray icon or Plasma widget
 - [ ] Maybe: a theme inspired by the hide.me desktop app (Windows-app style)
 - [ ] Update the wiki (it is only updated on special releases like 2.0)
