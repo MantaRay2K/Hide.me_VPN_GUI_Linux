@@ -215,7 +215,6 @@ country.ph = Fülöp-szigetek
 country.pl = Lengyelország
 country.pt = Portugália
 country.ro = Románia
-country.sa = Szaúd-Arábia
 country.rs = Szerbia
 country.sg = Szingapúr
 country.sk = Szlovákia

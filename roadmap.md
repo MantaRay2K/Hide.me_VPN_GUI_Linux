@@ -1,7 +1,7 @@
 # Roadmap
 
 Every idea and to-do for hide.me VPN GUI lives here. `[ ]` means still to do. When something is finished it
-gets ticked, crossed out and tagged with the version it was added in, for example `- [x] ~~Idea~~ (v1.3)`.
+gets ticked, crossed out and tagged with the version and the date it was finished, for example `- [x] ~~Idea~~ (v1.3, 2026-12-16)`.
 
 > For Claude: when asked what to do next, read this file and ignore everything that is ticked.
 
@@ -10,9 +10,9 @@ gets ticked, crossed out and tagged with the version it was added in, for exampl
 Built on the git branch `v2.0` (main stays at 1.5 until the release). Simple and stable first, extras after.
 Globe settings are English only (never translated, never in the locale files). Everything else new is localized at "release".
 
-- [ ] Branch `v2.0` and this roadmap committed
-- [ ] Globe data as a small binary file (made from the approved globe_lab v1.3 `globe_data.py`) plus a loader module, no numpy, replaces nothing in 1.5
-- [ ] hide.me's list changed: Saudi Arabia (`sa`) is gone and Morocco (`ma`) is new (still 57 countries). Update `COUNTRIES` in countries.py, the flags (add `ma`, drop `sa`), the globe data (needs `make_data.py`) and the language files at release; `tests/test_globedata.py` fails until the map knows every country of the list
+- [x] ~~Branch `v2.0` and this roadmap committed~~ (v2.0, 2026-12-23)
+- [x] ~~Globe data as a small binary file `globe.bin` (made from the approved globe_lab v1.3 data) plus the loader module `globedata.py`, no numpy~~ (v2.0, 2026-12-23)
+- [x] ~~hide.me's list changed: Saudi Arabia (`sa`) is gone, Morocco (`ma`) is new (still 57 countries)~~ (v2.0, 2026-12-23: country list, flag from flag-icons, map data and `en.txt` done; the two old Saudi Arabia lines were removed from `el.txt` and `hu.txt`; the Greek and Hungarian name for Morocco comes at release)
 - [ ] Software globe (QPainter dotted globe): the default and lightest; arc from home to exit, amber while connecting, green when connected
 - [ ] GPU 3D globe (Qt Quick 3D); options menu lets me choose between the two (names to be decided)
   - [ ] Automatic fallback to the software globe if no OpenGL format works or Qt Quick 3D is missing (quiet probe in a child process, Qt Quick 3D's choice first, result remembered)
@@ -27,7 +27,7 @@ Globe settings are English only (never translated, never in the locale files). E
 - [ ] Easter egg kept: zoom all the way out, click in space (UFO, cow, alien, Mulder and Scully); don't spoil it
 - [ ] AppImage keeps the Qt Quick 3D parts (the build script prunes them now); report the new size
 - [ ] Maybe: big rounded window corners, only if they cost no resources
-- [ ] Release: `packaging/build-appimage.sh` must also copy `data_hm_vpn/globe.bin` (it only copies *.py, images and locale now), then check that file in `tests/check_appimage.sh`; also version, README, CHANGELOG, Natural Earth courtesy line (public domain map data), language pass (Greek, Hungarian), tests, AppImage
+- [ ] Release: update `STRUCTURE.md` and `THIRD_PARTY_LICENSES.md`; `packaging/build-appimage.sh` must also copy `data_hm_vpn/globe.bin` (it only copies *.py, images and locale now), then check that file in `tests/check_appimage.sh`; also version, README, CHANGELOG, Natural Earth courtesy line (public domain map data), language pass (Greek, Hungarian), tests, AppImage
 - [ ] Maybe: tray icon or Plasma widget
 - [ ] Maybe: a theme inspired by the hide.me desktop app (Windows-app style)
 - [ ] Update the wiki (it is only updated on special releases like 2.0)
@@ -46,15 +46,15 @@ Globe settings are English only (never translated, never in the locale files). E
 
 ## Done
 
-- [x] ~~Remove the Flatpak from everywhere: the `flatpak/` folder, the Flatpak mode, its tests and docs~~ (v1.5, started in the internal 1.4)
-- [x] ~~Split the code into modules in `data_hm_vpn/`~~ (v1.5, started in the internal 1.4)
-- [x] ~~Multi-language framework: language menu with flags, text files in `data_hm_vpn/locale/`, real Greek and Hungarian~~ (v1.5)
-- [x] ~~At start, check that the hide.me CLI program is installed, and warn the user if it is missing~~ (v1.5)
-- [x] ~~Option: check for updates when the app starts, and warn with the same pop-up window as clicking the version number~~ (v1.5)
-- [x] ~~Save the built-in log to a file (now `hideme-vpn-gui.log`, always on, with exact date and time)~~ (v1.5)
-- [x] ~~README top picture `readme_img.png`, made by the user, without a version number~~ (v1.5)
-- [x] ~~Favorites (up to 5, ★ on each row) and Recent (last 5 connected countries) tabs~~ (v1.3)
-- [x] ~~Discord and Reddit marks per country~~ (v1.3)
-- [x] ~~Themed connecting window with flag and progress ring, open until the command finishes~~ (v1.3)
-- [x] ~~Custom password message through a polkit policy and a small root helper, one-time install~~ (v1.3; KDE always shows its own lock icon)
-- [x] ~~README: new top picture, hide.me CLI install steps, AppImage "Is executable" in the file manager~~ (v1.3)
+- [x] ~~Remove the Flatpak from everywhere: the `flatpak/` folder, the Flatpak mode, its tests and docs~~ (v1.5, 2026-12-19; done 2026-12-17 in the internal 1.4)
+- [x] ~~Split the code into modules in `data_hm_vpn/`~~ (v1.5, 2026-12-19; done 2026-12-17 in the internal 1.4)
+- [x] ~~Multi-language framework: language menu with flags, text files in `data_hm_vpn/locale/`, real Greek and Hungarian~~ (v1.5, 2026-12-19; engine 2026-12-17, Greek and Hungarian 2026-12-18, language menu with flags 2026-12-19)
+- [x] ~~At start, check that the hide.me CLI program is installed, and warn the user if it is missing~~ (v1.5, 2026-12-19)
+- [x] ~~Option: check for updates when the app starts, and warn with the same pop-up window as clicking the version number~~ (v1.5, 2026-12-19)
+- [x] ~~Save the built-in log to a file (now `hideme-vpn-gui.log`, always on, with exact date and time)~~ (v1.5, 2026-12-19)
+- [x] ~~README top picture `readme_img.png`, made by the user, without a version number~~ (v1.5, 2026-12-19; picture added 2026-12-17)
+- [x] ~~Favorites (up to 5, ★ on each row) and Recent (last 5 connected countries) tabs~~ (v1.3, 2026-12-16)
+- [x] ~~Discord and Reddit marks per country~~ (v1.3, 2026-12-16)
+- [x] ~~Themed connecting window with flag and progress ring, open until the command finishes~~ (v1.3, 2026-12-16)
+- [x] ~~Custom password message through a polkit policy and a small root helper, one-time install~~ (v1.3, 2026-12-16; KDE always shows its own lock icon)
+- [x] ~~README: new top picture, hide.me CLI install steps, AppImage "Is executable" in the file manager~~ (v1.3, 2026-12-16)

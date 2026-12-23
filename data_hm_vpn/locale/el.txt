@@ -215,7 +215,6 @@ country.ph = Φιλιππίνες
 country.pl = Πολωνία
 country.pt = Πορτογαλία
 country.ro = Ρουμανία
-country.sa = Σαουδική Αραβία
 country.rs = Σερβία
 country.sg = Σιγκαπούρη
 country.sk = Σλοβακία
