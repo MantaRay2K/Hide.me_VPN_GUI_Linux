@@ -12,6 +12,7 @@ Globe settings are English only (never translated, never in the locale files). E
 
 - [ ] Branch `v2.0` and this roadmap committed
 - [ ] Globe data as a small binary file (made from the approved globe_lab v1.3 `globe_data.py`) plus a loader module, no numpy, replaces nothing in 1.5
+- [ ] hide.me's list changed: Saudi Arabia (`sa`) is gone and Morocco (`ma`) is new (still 57 countries). Update `COUNTRIES` in countries.py, the flags (add `ma`, drop `sa`), the globe data (needs `make_data.py`) and the language files at release; `tests/test_globedata.py` fails until the map knows every country of the list
 - [ ] Software globe (QPainter dotted globe): the default and lightest; arc from home to exit, amber while connecting, green when connected
 - [ ] GPU 3D globe (Qt Quick 3D); options menu lets me choose between the two (names to be decided)
   - [ ] Automatic fallback to the software globe if no OpenGL format works or Qt Quick 3D is missing (quiet probe in a child process, Qt Quick 3D's choice first, result remembered)
@@ -26,7 +27,7 @@ Globe settings are English only (never translated, never in the locale files). E
 - [ ] Easter egg kept: zoom all the way out, click in space (UFO, cow, alien, Mulder and Scully); don't spoil it
 - [ ] AppImage keeps the Qt Quick 3D parts (the build script prunes them now); report the new size
 - [ ] Maybe: big rounded window corners, only if they cost no resources
-- [ ] Release: version, README, CHANGELOG, Natural Earth courtesy line (public domain map data), language pass (Greek, Hungarian), tests, AppImage
+- [ ] Release: `packaging/build-appimage.sh` must also copy `data_hm_vpn/globe.bin` (it only copies *.py, images and locale now), then check that file in `tests/check_appimage.sh`; also version, README, CHANGELOG, Natural Earth courtesy line (public domain map data), language pass (Greek, Hungarian), tests, AppImage
 - [ ] Maybe: tray icon or Plasma widget
 - [ ] Maybe: a theme inspired by the hide.me desktop app (Windows-app style)
 - [ ] Update the wiki (it is only updated on special releases like 2.0)
