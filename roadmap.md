@@ -5,20 +5,28 @@ gets ticked, crossed out and tagged with the version it was added in, for exampl
 
 > For Claude: when asked what to do next, read this file and ignore everything that is ticked.
 
-## Next: 2.x
-
-The UI gets a new design with more space for the globe map. Everything that was left over from 1.x moves here.
-
-- [ ] New UI design with more room for the globe
-- [ ] Option: show the exit IPs (IPv4 and IPv6)
-- [ ] A timer showing how long the VPN has been on
-- [ ] Options window for the hide.me CLI settings
-- [ ] Retro demoscene demo in the About window (code graphics and music), with greetings to fellow programmers and groups
-- [ ] Sound effects for certain tasks
-
 ## 2.0 (the big one)
 
-- [ ] Animated dotted globe (QPainter + numpy, Natural Earth data) showing the exit country: amber while connecting, green when connected
+Built on the git branch `v2.0` (main stays at 1.5 until the release). Simple and stable first, extras after.
+Globe settings are English only (never translated, never in the locale files). Everything else new is localized at "release".
+
+- [ ] Branch `v2.0` and this roadmap committed
+- [ ] Globe data as a small binary file (made from the approved globe_lab v1.3 `globe_data.py`) plus a loader module, no numpy, replaces nothing in 1.5
+- [ ] Software globe (QPainter dotted globe): the default and lightest; arc from home to exit, amber while connecting, green when connected
+- [ ] GPU 3D globe (Qt Quick 3D); options menu lets me choose between the two (names to be decided)
+  - [ ] Automatic fallback to the software globe if no OpenGL format works or Qt Quick 3D is missing (quiet probe in a child process, Qt Quick 3D's choice first, result remembered)
+- [ ] Defaults in the app: dot detail Low, borders on, coastline on, marker size 1.5, show speed OFF; all globe values stored in `settings.ini`
+- [ ] Advanced globe settings (the prototype tabs Connection, Look, Zoom and motion, Colors, Arc and timing, each with Reset to defaults), mostly hidden, English only
+- [ ] Test mode (dummy mode) switch: on = I pick home and exit as in the prototype; off = Home, Exit, Connect/Disconnect and Auto demo greyed out, real values used
+- [ ] Real Home = the country of the computer's locale, changeable in the options
+- [ ] Two window modes, switched by a button/option (no slide-out animation): compact (today's window, also the fallback) and full (about 1000x700: left = Favorites row, Recent row, full list; right = globe on top, buttons/options/log below)
+- [ ] Layout code in its own `layouts` module so layouts are easy to rearrange
+- [ ] New settings button with a cog symbol next to About, language and theme (what it opens: designed together later)
+- [ ] City servers: a country with several city servers gets a + before its flag (turns into -) that opens a sub list, indented like a tab with an L symbol, each city with its country's flag and the city name (41 cities in 11 countries: au, ca, fi, fr, de, it, nl, es, ch, uk, us; hostname `<city>.hideservers.net`; ask how the CLI is called for a city)
+- [ ] Easter egg kept: zoom all the way out, click in space (UFO, cow, alien, Mulder and Scully); don't spoil it
+- [ ] AppImage keeps the Qt Quick 3D parts (the build script prunes them now); report the new size
+- [ ] Maybe: big rounded window corners, only if they cost no resources
+- [ ] Release: version, README, CHANGELOG, Natural Earth courtesy line (public domain map data), language pass (Greek, Hungarian), tests, AppImage
 - [ ] Maybe: tray icon or Plasma widget
 - [ ] Maybe: a theme inspired by the hide.me desktop app (Windows-app style)
 - [ ] Update the wiki (it is only updated on special releases like 2.0)
@@ -26,6 +34,13 @@ The UI gets a new design with more space for the globe map. Everything that was 
 
 ## 2.x
 
+- [ ] Option: show the exit IPs (IPv4 and IPv6) and the exact geolocation (the hide.me endpoint will be given later)
+- [ ] A timer showing how long the VPN has been on
+- [ ] Options window for the hide.me CLI settings
+- [ ] Retro demoscene demo in the About window (code graphics and music), with greetings to fellow programmers and groups
+- [ ] Sound effects for certain tasks
+- [ ] Maybe: slide-out animation between compact and full window
+- [ ] Maybe: shaped frameless windows (chamfered, wavy or fire edges) for About, splash or connecting window
 - [ ] Install the hide.me CLI with the press of a button (the "hide.me CLI not found" window already shows the install command)
 
 ## Done
