@@ -106,3 +106,35 @@ In `data_hm_vpn/` next to the app: `settings.ini` (your choices), `locations.jso
 ## Outside the repo (developer's computer only)
 
 `~/MyProjects/ProjectHidemeVPN/globe_lab/`: the throwaway globe prototypes (`v1.0` to `v1.3`), `CHANGES.txt`, `make_data.py` (builds `globe_data.py` from Natural Earth) and `make_globe_bin.py` (turns it into `globe.bin`).
+
+## Design notes for 2.0 (how the pieces work together, and what was decided)
+
+Written 2026-12-23 so that nothing is forgotten between chats. The master plan is the 2.0 section of `roadmap.md`.
+
+**Map data and Morocco**
+- `globe.bin` is made in three steps outside the app: Natural Earth GeoJSON (`ne_50m_admin_0_countries`, `ne_110m`/`ne_50m` `boundary_lines_land` and `coastline`, from github.com/nvkelso/natural-earth-vector, folder `geojson`) -> `make_data.py` (needs shapely and numpy; makes `globe_data.py`) -> `make_globe_bin.py` (makes `globe.bin`). Rebuilding with the same Natural Earth files reproduces the approved lab v1.3 data exactly.
+- `make_data.py` has the sandbox path of the repo and the `ne/` folder written into it; make them relative when the scripts move into `tools/` at release.
+- File format of `globe.bin`: `HMGLOBE1`, a count, a table of (name, offset, length) and zlib pieces (`meta` as JSON, `dotsN`, `ownerN`, `bordersN`, `coastN`, `o_<code>`). `globedata.py` reads a piece only when it is asked for and never crashes on a damaged file.
+- 2026-12-23: Morocco (`ma`, hub city Casablanca, flag from flag-icons) replaced Saudi Arabia (`sa`), as in hide.me's list. A location the map does not know gets no marker and no error. Greek and Hungarian names for Morocco come at release.
+
+**The globe**
+- `globesoft.py` is the lab v1.3 globe drawn with QPainter only. Changes from the lab: dot levels are made when first needed (Low is the default), its own random generator, unknown codes are ignored, the Easter egg is removed (it plugs in later through `view.ufo` and `view.hint`).
+- CPU rules: the timer stops when the globe is hidden; 60 frames a second only while dragging, flying, gliding or while the arc grows; otherwise 30. The idle spin (default 6 degrees a second) keeps the globe busy while it is visible: about 10 ms a frame in the sandbox's software drawing. The default is still to be decided with the options menu.
+- Globe options are English only, never in the locale files. They live in `settings.ini`, group `[globe]`; only values that differ from the defaults are written (`globecfg.py`). `home` ("" = the country of the computer's locale) and `test_mode` are kept by the panel.
+- The globe's light or dark look follows the app's appearance (`GlobePanel.follow_theme`).
+- Real connection on the globe: `set_hold(True)` makes the arc wait at its end until the real command is done; `snap_connected(code)` shows "connected" at once (window opened while connected). The window calls `real_selected`, `real_start`, `real_start_done`, `real_stop` and `real_state` of the panel; all of them do nothing while Test mode is on.
+- Prototypes that are still to be ported are in `globe_lab/v1.3`: `globe_demo_3d.py` (the GPU 3D globe) and, in `globe_demo.py`, the Easter egg (`UfoShow`, `TrekHint`, the agents, cow and alien) plus the settings tabs (`Demo`).
+
+**Windows and layouts**
+- The main window makes every widget once. `layouts.py` only places them: `compact()` and `full()` build a layout from the same widgets (small groups are wrapped in plain widgets with `layouts.block()` so they move as one piece). The unused widgets are hidden and kept. The globe panel is made the first time the full window is used.
+- First sizes: compact 460x700, full 1000x700 (`layouts.SIZES`); later each mode keeps the size it was left at (for the session). Smallest full window about 681x640.
+- The mode is saved in `settings.ini` as `layout`. The window-switch button is the last of the small buttons at the top. Without `globe.bin` there is no full window (a line in the log).
+- In tests the offscreen screen is only 800x600, so `test_layouts.py` switches off `layouts.keep_on_screen`.
+
+**Decisions and open questions (2026-12-23)**
+- Decided: window-switch as a button; no slide-out animation for now; Test mode starts off; `tools/` folder with the two data scripts goes into the repo at release; flags come from lipis/flag-icons (credited in the README).
+- Open: size of the globe area in the full window (about 590x230 at 1000x700; maybe taller window, smaller log, or the Test mode row moved to the settings); default of the idle spin; names of the two globes in the options; what the cog button opens; how the CLI is called for a city server.
+
+**Working in a new chat**
+- The sandbox has PyQt6 6.12 (yours is 6.11), so also check anything version-sensitive on your computer. Useful in the sandbox: `pip install PyQt6 shapely numpy pillow pyflakes`; tests with `QT_QPA_PLATFORM=offscreen bash tests/run_tests.sh`.
+- Upload `globe_lab_v1.3.zip` again when the 3D globe or the Easter egg is ported, and `hideme_servers.md` for the city servers.
