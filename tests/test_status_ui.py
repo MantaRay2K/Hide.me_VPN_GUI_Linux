@@ -83,8 +83,11 @@ from PyQt6.QtWidgets import QApplication
 
 w.show(); t.pump(app)
 check("info button matches the appearance button", w.info_btn.size() == w.theme_btn.size())
+_x = lambda b: b.mapTo(w, b.rect().topLeft()).x()   # the buttons sit in their own block now: compare in window coordinates
 check("info button sits between search and appearance",
-      w.search.geometry().right() < w.info_btn.x() < w.theme_btn.x())
+      w.search.geometry().right() < _x(w.info_btn) < _x(w.theme_btn))
+check("the window-switch button is the last of the small buttons",
+      _x(w.theme_btn) < _x(w.mode_btn) and w.mode_btn.size() == w.theme_btn.size())
 check("About starts hidden", not w.about.isVisible())
 w.info_btn.click(); t.pump(app)
 card = w.about.card.geometry()

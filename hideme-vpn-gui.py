@@ -59,7 +59,7 @@ except ImportError:
 # Helpers
 # --------------------------------------------------------------------------
 from data_hm_vpn.flags import FLAG_PNG_B64, flag_emoji, flag_pixmap, make_flag_icon  # noqa: E402  (the app uses make_flag_icon; the tests the rest)
-from data_hm_vpn import clicheck, countries, countrylist, i18n, language, locations, logfile, overlays, settings, theme, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
+from data_hm_vpn import clicheck, countries, countrylist, i18n, language, layouts, locations, logfile, overlays, settings, theme, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
 from data_hm_vpn.config import APP_ID, AUTHOR, CREDIT, LICENSE_NAME, LICENSE_URL, REPO_URL  # noqa: E402
 from data_hm_vpn.countries import name_of, place, places  # noqa: E402
 from data_hm_vpn.countrylist import CountryList  # noqa: E402
@@ -73,7 +73,7 @@ from data_hm_vpn.overlays import AboutOverlay, ConnectingOverlay, FavoritesFullO
 from data_hm_vpn.polkit import privileged, self_command  # noqa: E402
 from data_hm_vpn.settings import Appearance  # noqa: E402
 from data_hm_vpn.splash import make_splash, splash_wanted  # noqa: E402
-from data_hm_vpn.theme import app_icon, appearance_icon, info_icon, language_icon, mark_icon  # noqa: E402
+from data_hm_vpn.theme import app_icon, appearance_icon, info_icon, language_icon, layout_icon, mark_icon  # noqa: E402
 from data_hm_vpn.widgets import ChipStrip, LinkLabel, StatusPanel  # noqa: E402
 
 
@@ -85,7 +85,10 @@ class Window(QWidget):
         language.start(self.appearance.settings)   # before any text is made
         self.setWindowTitle(f"{APP_TITLE} v{__version__}")
         self.setWindowIcon(app_icon())
-        self.resize(460, 700)
+        self.layout_mode = layouts.saved_mode(self.appearance.settings)   # compact or full; the first size of each is in layouts.SIZES
+        self.sizes = {}            # the size each mode was left at, while the app runs
+        self.globe_panel = None    # made the first time the full window is used
+        self.resize(*layouts.SIZES[self.layout_mode])
 
         self.codes = load_codes()
         self.marks = Marks(config.USER_DIR / "marks.json")
@@ -99,8 +102,6 @@ class Window(QWidget):
         self.shown = False
         self.fetcher = Fetcher()
         self.fetcher.done.connect(self.on_list_fetched)
-
-        root = QVBoxLayout(self)
 
         self.search = QLineEdit()
         self.search.setClearButtonEnabled(True)
@@ -123,18 +124,25 @@ class Window(QWidget):
         self.lang_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.lang_btn.clicked.connect(self.show_language_menu)
 
-        top = QHBoxLayout()
-        top.setSpacing(6)
-        top.addWidget(self.search, 1)
-        top.addWidget(self.info_btn)
-        top.addWidget(self.lang_btn)
-        top.addWidget(self.theme_btn)
-        root.addLayout(top)
+        self.mode_btn = QToolButton()   # compact window <-> full window with the globe
+        self.mode_btn.setIconSize(self.theme_btn.iconSize())
+        self.mode_btn.setFixedSize(self.theme_btn.size())
+        self.mode_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.mode_btn.clicked.connect(lambda: layouts.switch(self))
 
-        self.chips = ChipStrip()
+        icons = QHBoxLayout()   # the small buttons at the top
+        icons.setSpacing(6)
+        for button in (self.info_btn, self.lang_btn, self.theme_btn, self.mode_btn):
+            icons.addWidget(button)
+        self.icons_block = layouts.block(icons)
+
+        self.chips = ChipStrip()   # the compact window: Favorites and Recent as two tabs
         self.chips.picked.connect(self.pick_from_chip)
         self.chips.tabChanged.connect(lambda _tab: self.refresh_chips())
-        root.addWidget(self.chips)
+        self.chips_fav = ChipStrip("favorites")   # the full window: both rows at once
+        self.chips_rec = ChipStrip("recent")
+        for strip in (self.chips_fav, self.chips_rec):
+            strip.picked.connect(self.pick_from_chip)
 
         self.listw = CountryList(self.marks)
         self.listw.markClicked.connect(self.toggle_mark)
@@ -142,7 +150,6 @@ class Window(QWidget):
         self.listw.setIconSize(QSize(36, 28))
         self.listw.setUniformItemSizes(True)
         self.listw.currentItemChanged.connect(self.update_buttons)
-        root.addWidget(self.listw, 1)
 
         status_box = QVBoxLayout()
         status_box.setSpacing(3)
@@ -150,7 +157,7 @@ class Window(QWidget):
         status_box.addWidget(self.cli_line)
         self.status = StatusPanel()
         status_box.addWidget(self.status)
-        root.addLayout(status_box)
+        self.status_block = layouts.block(status_box)
 
         grid = QGridLayout()
         self.btn_start = QPushButton()
@@ -163,7 +170,7 @@ class Window(QWidget):
         grid.addWidget(self.btn_disable, 1, 1)
         grid.setColumnStretch(0, 1)
         grid.setColumnStretch(1, 1)
-        root.addLayout(grid)
+        self.btn_block = layouts.block(grid)
         self.btn_start.clicked.connect(self.do_start)
         self.btn_stop.clicked.connect(self.do_stop)
         self.btn_enable.clicked.connect(self.do_enable)
@@ -185,18 +192,16 @@ class Window(QWidget):
 
         self.btn_update = QPushButton()
         self.btn_update.clicked.connect(self.do_update_list)
-        root.addWidget(self.btn_update)
 
         self.logw = QPlainTextEdit()
         self.logw.setReadOnly(True)
         self.logw.setMaximumHeight(120)
-        root.addWidget(self.logw)
 
         # footer / status bar: version, credit, license
         line = QFrame()
         line.setFrameShape(QFrame.Shape.HLine)
         line.setFrameShadow(QFrame.Shadow.Sunken)
-        root.addWidget(line)
+        self.foot_line = line
         foot = QHBoxLayout()
         foot.setContentsMargins(2, 0, 2, 0)
         small = self.font()
@@ -228,7 +233,8 @@ class Window(QWidget):
         foot.addWidget(left, 1, Qt.AlignmentFlag.AlignLeft)  # only the text is clickable
         foot.addLayout(mid, 3)
         foot.addWidget(right, 1, Qt.AlignmentFlag.AlignRight)
-        root.addLayout(foot)
+        self.foot_block = layouts.block(foot, None)
+        layouts.apply(self, self.layout_mode)   # where everything goes: data_hm_vpn/layouts.py
 
         self.about = AboutOverlay(self, self.open_url, self.do_polkit)
         self.info_btn.clicked.connect(self.about.open)
@@ -270,6 +276,7 @@ class Window(QWidget):
         self.theme_btn.setAccessibleName(t("main.appearance"))
         self.lang_btn.setAccessibleName(t("main.language"))
         self.info_btn.setAccessibleName(t("main.about"))
+        self.mode_btn.setAccessibleName(t("main.window_mode"))
         self.info_btn.setToolTip(t("main.about_tip", title=APP_TITLE))
         self.btn_start.setText(t("main.start"))
         self.btn_stop.setText(t("main.stop"))
@@ -284,7 +291,8 @@ class Window(QWidget):
         self.version_link.setToolTip(t("main.check_updates"))
         for lab in self.credit_labels:
             lab.setToolTip(t("main.footer_tip", title=APP_TITLE, version=__version__))
-        self.chips.retranslate()
+        for strip in (self.chips, self.chips_fav, self.chips_rec):
+            strip.retranslate()
         for panel in (self.about, self.updates, self.connecting, self.clipanel):
             panel.retranslate()
         self.cli_line.retranslate()
@@ -357,8 +365,13 @@ class Window(QWidget):
         self.theme_btn.setToolTip(t("theme.tooltip", mode=t(f"theme.{self.appearance.mode}")))
         self.lang_btn.setIcon(language_icon(color))
         self.lang_btn.setToolTip(t("language.tooltip", name=language.current_name()))
+        compact = self.layout_mode == layouts.COMPACT
+        self.mode_btn.setIcon(layout_icon(compact, color))
+        self.mode_btn.setToolTip(t("main.window_to_full" if compact else "main.window_to_compact"))
         green, red = self.lock_colors()
         dark = self.palette().color(QPalette.ColorRole.Base).lightness() < 128
+        if self.globe_panel:
+            self.globe_panel.follow_theme(dark)
         self.cli_line.set_colors(green, red, QColor("#ffb02e") if dark else QColor("#e08a00"))
 
     def show_appearance_menu(self):
@@ -498,6 +511,9 @@ class Window(QWidget):
         self.popup_menu(self.build_mark_menu(code), pos)
 
     def refresh_chips(self):
+        favorites = self.marks.favorites[:MARKS_MAX]
+        self.chips_fav.show_codes(favorites, set(self.codes), f"{len(self.marks.favorites)}/{MARKS_MAX}" if favorites else "")
+        self.chips_rec.show_codes(self.recent, set(self.codes))
         if self.chips.tab == "favorites":
             codes = self.marks.favorites[:MARKS_MAX]
             count = f"{len(self.marks.favorites)}/{MARKS_MAX}" if codes else ""
@@ -576,6 +592,8 @@ class Window(QWidget):
         active, enabled = active_locations(), enabled_locations()
         if force or (active, enabled) != (self.active, self.enabled):
             self.active, self.enabled = active, enabled
+            if self.globe_panel:
+                self.globe_panel.real_state(active)
             self.note_state()
             self.paint_items()
             self.update_status()
@@ -589,6 +607,8 @@ class Window(QWidget):
 
     def update_buttons(self, *_):
         code = self.current_code()
+        if self.globe_panel:
+            self.globe_panel.real_selected(code)
         for b in (self.btn_start, self.btn_enable):
             b.setEnabled(bool(code) and not self.busy)
         # Stop acts on whatever is connected, not on the selected country.
@@ -636,6 +656,8 @@ class Window(QWidget):
         logfile.event("service", f"Start requested: {place(code)}"
                       + (f"; stops first: {places(others)}" if others else ""))
         script = START_SINGLE.replace("@UNIT@", u)
+        if self.globe_panel:
+            self.globe_panel.real_start(code)
         self.run(privileged("start", [code], ["/bin/sh", "-c", script]),
                  f"start {u} (stopping other locations first)", u, make_job("start", [code]))
 
@@ -643,6 +665,8 @@ class Window(QWidget):
         codes = sorted(active_locations())
         units = [unit_of(c) for c in codes]
         logfile.event("service", f"Stop requested: connected: {places(codes)}")
+        if self.globe_panel and codes:
+            self.globe_panel.real_stop()
         if units:
             self.run(privileged("stop", codes, ["systemctl", "stop", *units]),
                      "systemctl stop " + " ".join(units), job=make_job("stop", codes))
@@ -728,6 +752,8 @@ class Window(QWidget):
                 self.log_journal(start_unit)
             failure = (hint + (out or t("error.exit_code", code=code)), None)
         self.set_busy(False)
+        if self.globe_panel and start_unit:
+            self.globe_panel.real_start_done(failure is None)
         self.refresh_state(force=True)
         self.about.refresh_password()
         if failure:

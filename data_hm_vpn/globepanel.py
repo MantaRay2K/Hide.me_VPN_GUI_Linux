@@ -1,0 +1,200 @@
+"""The globe panel of the full window: the software globe plus the Test mode row under it.
+
+Test mode ON: you choose Home and Exit yourself, press Connect / Disconnect or let Auto demo do it, and a click on the
+globe picks the exit (like the lab prototype). Test mode OFF: those controls are greyed out and the real values are
+used: Home = the country of the computer's locale (or the saved choice), Exit = the selected country, and the arc
+follows the real connection (the window tells the panel through the real_* methods).
+The texts here are English only on purpose (globe settings are never translated).
+"""
+import random
+
+from PyQt6.QtCore import QLocale, QTimer, pyqtSignal
+from PyQt6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+
+from data_hm_vpn import globecfg
+from data_hm_vpn.globesoft import GlobeView
+
+FALLBACK_HOME = "de"
+AUTO_MS = 7000
+
+
+def home_from_locale(locale_name, codes, fallback=FALLBACK_HOME):
+    """'el_GR.UTF-8' -> 'gr'. hide.me says 'uk' for Great Britain. A country without a hide.me location gives the fallback."""
+    name = (locale_name or "").split(".")[0].split("@")[0]
+    parts = name.replace("-", "_").split("_")
+    code = parts[1].lower() if len(parts) > 1 else ""
+    code = "uk" if code == "gb" else code
+    return code if code in codes else fallback
+
+
+class GlobePanel(QWidget):
+    countryClicked = pyqtSignal(str)       # a country was clicked on the globe while Test mode is off
+
+    def __init__(self, settings, parent=None):
+        super().__init__(parent)
+        self.settings = settings
+        self.cfg = globecfg.load(settings)
+        self.view = GlobeView(self.cfg)
+        self.codes = self.view.codes
+        self.sel = None                    # the country selected in the list
+        self.active = set()                # the countries really connected
+        self.starting = False              # a real start command is running
+
+        self.test_box = QCheckBox("Test mode")
+        self.test_box.setToolTip("On: you choose Home and Exit and press Connect. Off: the real home and the real connection are shown.")
+        self.home_box, self.exit_box = QComboBox(), QComboBox()
+        for box in (self.home_box, self.exit_box):
+            for name, code in sorted((self.view.loc[c][0], c) for c in self.codes):
+                box.addItem(name, code)
+            box.setMaxVisibleItems(18)
+        self.connect_btn = QPushButton("Connect")
+        self.disconnect_btn = QPushButton("Disconnect")
+        self.auto = QPushButton("Auto demo: off")
+        self.auto.setCheckable(True)
+        self.auto_timer = QTimer(self)
+        self.auto_timer.timeout.connect(self.auto_step)
+
+        row1 = QHBoxLayout()
+        for widget in (self.test_box, QLabel("Home"), self.home_box, QLabel("Exit"), self.exit_box):
+            row1.addWidget(widget)
+        row1.addStretch(1)
+        row2 = QHBoxLayout()
+        for widget in (self.connect_btn, self.disconnect_btn, self.auto):
+            row2.addWidget(widget)
+        row2.addStretch(1)
+        box = QVBoxLayout(self)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(4)
+        box.addWidget(self.view, 1)
+        box.addLayout(row1)
+        box.addLayout(row2)
+
+        self.test_box.setChecked(bool(self.cfg["test_mode"]))
+        self.view.picked.connect(self.on_picked)
+        self.test_box.toggled.connect(self.set_test_mode)
+        self.home_box.currentIndexChanged.connect(self.home_chosen)
+        self.exit_box.currentIndexChanged.connect(self.exit_chosen)
+        self.connect_btn.clicked.connect(lambda: self.view.connect_(self.exit_box.currentData()))
+        self.disconnect_btn.clicked.connect(self.view.disconnect_)
+        self.auto.toggled.connect(self.toggle_auto)
+        self.apply_mode(first=True)
+
+    # ---- real values ------------------------------------------------------------------------------------------------
+    @property
+    def test_mode(self):
+        return self.test_box.isChecked()
+
+    def real_home(self):
+        saved = self.cfg.get("home") or ""
+        return saved if saved in self.codes else home_from_locale(QLocale.system().name(), self.codes)
+
+    def set_test_mode(self, on):
+        if on:
+            self.settings.setValue("globe/test_mode", True)
+        else:
+            self.settings.remove("globe/test_mode")
+        self.settings.sync()
+        self.apply_mode()
+
+    def apply_mode(self, first=False):
+        on = self.test_mode
+        for widget in (self.home_box, self.exit_box, self.connect_btn, self.disconnect_btn, self.auto):
+            widget.setEnabled(on)
+        if not on:
+            self.auto.setChecked(False)
+            self.view.set_hold(False)
+            self.show_real(animate=not first)
+        else:
+            self.sync_boxes()
+
+    def sync_boxes(self):
+        for box, code in ((self.home_box, self.view.home), (self.exit_box, self.view.exit)):
+            box.blockSignals(True)
+            box.setCurrentIndex(max(0, box.findData(code)))
+            box.blockSignals(False)
+
+    def show_real(self, animate=True):
+        """Home, exit and the connection of the globe from the real values."""
+        self.view.set_home(self.real_home())
+        active = sorted(c for c in self.active if c in self.codes)
+        if active:
+            if self.view.state == "idle" or self.view.exit != active[0]:
+                if animate:
+                    self.view.connect_(active[0])
+                else:
+                    self.view.snap_connected(active[0])
+        else:
+            if self.view.state != "idle":
+                self.view.disconnect_()
+            if self.sel in self.codes:
+                self.view.set_exit(self.sel)
+        self.sync_boxes()
+
+    def follow_theme(self, dark):
+        """The globe's own look follows the app (Light / Dark) unless the user chose one in the globe settings."""
+        self.view.set_option("light", not dark)
+
+    # ---- what the window tells us (all of them do nothing in Test mode) ---------------------------------------------
+    def real_selected(self, code):
+        self.sel = code
+        if not self.test_mode and code in self.codes and self.view.state == "idle" and not self.starting:
+            self.view.set_exit(code)
+            self.sync_boxes()
+
+    def real_start(self, code):
+        self.sel = code
+        self.starting = True
+        if not self.test_mode and code in self.codes:
+            self.view.set_hold(True)          # wait at the end of the arc until the command is done
+            self.view.connect_(code)
+            self.sync_boxes()
+
+    def real_start_done(self, ok):
+        self.starting = False
+        if self.test_mode:
+            return
+        self.view.set_hold(False)
+        if not ok:
+            self.view.disconnect_()
+
+    def real_stop(self):
+        if not self.test_mode:
+            self.view.set_hold(False)
+            self.view.disconnect_()
+
+    def real_state(self, active, animate=True):
+        """The connected countries as the system reports them (also changes made outside the app)."""
+        self.active = set(active)
+        if not self.test_mode and not self.starting:
+            self.show_real(animate=animate)
+
+    # ---- test mode actions ----------------------------------------------------------------------------------------
+    def home_chosen(self, _index):
+        if self.test_mode:
+            self.view.set_home(self.home_box.currentData())
+
+    def exit_chosen(self, _index):
+        if self.test_mode:
+            self.view.set_exit(self.exit_box.currentData())
+
+    def on_picked(self, code):
+        if self.test_mode:
+            self.exit_box.setCurrentIndex(max(0, self.exit_box.findData(code)))    # also sets the exit
+        else:
+            self.countryClicked.emit(code)
+
+    def toggle_auto(self, on):
+        self.auto.setText("Auto demo: on" if on else "Auto demo: off")
+        if on:
+            self.auto_step()
+            self.auto_timer.start(AUTO_MS)
+        else:
+            self.auto_timer.stop()
+
+    def auto_step(self):
+        choices = [c for c in self.codes if c != self.view.home]
+        code = random.choice(choices)
+        self.exit_box.blockSignals(True)
+        self.exit_box.setCurrentIndex(self.exit_box.findData(code))
+        self.exit_box.blockSignals(False)
+        self.view.connect_(code)

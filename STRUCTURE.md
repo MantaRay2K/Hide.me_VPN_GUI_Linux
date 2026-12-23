@@ -8,7 +8,7 @@ Only `hideme-vpn-gui.py` is a program file in the root; everything else the app 
 
 | File | What it is |
 | --- | --- |
-| `hideme-vpn-gui.py` | The app: the main window, the unit scripts that talk to systemd, and `main()`. New features go into their own module in `data_hm_vpn/`, not in here. |
+| `hideme-vpn-gui.py` | The app: the main window (it makes the widgets; `layouts.py` places them), the unit scripts that talk to systemd, and `main()`. New features go into their own module in `data_hm_vpn/`, not in here. |
 | `README.md` | The GitHub front page: what the app does, how to install and use it, how to add a language. |
 | `CHANGELOG.md` | What changed in every release, newest first, with the release date. |
 | `roadmap.md` | Ideas and to-dos. Finished items are ticked and carry the version and the date. |
@@ -46,6 +46,8 @@ Only `hideme-vpn-gui.py` is a program file in the root; everything else the app 
 | `globecfg.py` | The globe's look and behaviour options: defaults, limits, saving in `settings.ini` (group `globe`). English only, never translated. No Qt. |
 | `globelook.py` | The globe's colors (dark and light look, arc color duets), marker shapes and the 3D math (turning, arcs, angles). |
 | `globesoft.py` | The software globe: a dotted globe drawn with QPainter only (no OpenGL), the lightest of the two globes. Set home and exit, connect and disconnect; it turns, zooms, flies to the arc and can be clicked. |
+| `globepanel.py` | The globe panel of the full window: the software globe plus the Test mode row (Home, Exit, Connect, Disconnect, Auto demo). With Test mode off it shows the real home and the real connection. English only. |
+| `layouts.py` | Where every widget of the main window goes: the compact and the full window, and the switch between them. To change or add a layout, change or add a function here. |
 | `flags.py` | The flag pictures as embedded base64 PNG (data only, large; artwork from flag-icons) and the code that draws them. Never open or print it in full. |
 
 ## `data_hm_vpn/` (data files)
@@ -75,6 +77,7 @@ Run all with `QT_QPA_PLATFORM=offscreen bash tests/run_tests.sh`. Everything run
 | `test_data.py` | Country data, embedded flags, version consistency across the repo files. |
 | `test_globedata.py` | The globe map file and its loader, including damaged and missing files. |
 | `test_globesoft.py` | The globe options (limits, saving, damaged settings) and the software globe (connect, switch, disconnect, picking, looks, CPU saving). |
+| `test_layouts.py` | The compact and full window, the window-switch button, the globe panel, the real connection on the globe and Test mode. |
 | `test_cli.py` | `--version`, `--install`, `--uninstall`. |
 | `test_i18n.py` | Translation files, fallbacks and language discovery. |
 | `test_language.py` | Choosing a language and the language menu. |

@@ -15,15 +15,15 @@ Globe settings are English only (never translated, never in the locale files). E
 - [x] ~~hide.me's list changed: Saudi Arabia (`sa`) is gone, Morocco (`ma`) is new (still 57 countries)~~ (v2.0, 2026-12-23: country list, flag from flag-icons, map data and `en.txt` done; the two old Saudi Arabia lines were removed from `el.txt` and `hu.txt`; the Greek and Hungarian name for Morocco comes at release)
 - [ ] Software globe (QPainter dotted globe): the default and lightest; arc from home to exit, amber while connecting, green when connected
   - [x] ~~The globe widget `globesoft.py`, its options `globecfg.py` and colors/math `globelook.py`, ported from lab v1.3, with tests; it pauses when hidden and needs only 30 frames a second unless you drag or it flies~~ (v2.0, 2026-12-23)
-  - [ ] Shown in the full window (needs the `layouts` module)
+  - [x] ~~Shown in the full window~~ (v2.0, 2026-12-23)
 - [ ] GPU 3D globe (Qt Quick 3D); options menu lets me choose between the two (names to be decided)
   - [ ] Automatic fallback to the software globe if no OpenGL format works or Qt Quick 3D is missing (quiet probe in a child process, Qt Quick 3D's choice first, result remembered)
 - [ ] Defaults in the app: dot detail Low, borders on, coastline on, marker size 1.5, show speed OFF; all globe values stored in `settings.ini`
 - [ ] Advanced globe settings (the prototype tabs Connection, Look, Zoom and motion, Colors, Arc and timing, each with Reset to defaults), mostly hidden, English only
-- [ ] Test mode (dummy mode) switch: on = I pick home and exit as in the prototype; off = Home, Exit, Connect/Disconnect and Auto demo greyed out, real values used
-- [ ] Real Home = the country of the computer's locale, changeable in the options
-- [ ] Two window modes, switched by a button/option (no slide-out animation): compact (today's window, also the fallback) and full (about 1000x700: left = Favorites row, Recent row, full list; right = globe on top, buttons/options/log below)
-- [ ] Layout code in its own `layouts` module so layouts are easy to rearrange
+- [x] ~~Test mode (dummy mode) switch: on = I pick home and exit as in the prototype; off = Home, Exit, Connect/Disconnect and Auto demo greyed out, real values used~~ (v2.0, 2026-12-23; for now a row under the globe, to move into the advanced globe settings later)
+- [ ] Real Home = the country of the computer's locale, changeable in the options (v2.0, 2026-12-23: the locale part is done, falls back to Germany for a country hide.me does not have; the saved choice `globe/home` works, the options menu for it is still to do)
+- [x] ~~Two window modes, switched by a button (no slide-out animation): compact (today's window, also the fallback) and full (about 1000x700: left = Favorites row, Recent row, full list; right = globe on top, buttons/options/log below)~~ (v2.0, 2026-12-23; the mode is remembered; the globe area is about 590x230 at 1000x700, to be tuned together)
+- [x] ~~Layout code in its own `layouts` module so layouts are easy to rearrange~~ (v2.0, 2026-12-23)
 - [ ] New settings button with a cog symbol next to About, language and theme (what it opens: designed together later)
 - [ ] City servers: a country with several city servers gets a + before its flag (turns into -) that opens a sub list, indented like a tab with an L symbol, each city with its country's flag and the city name (41 cities in 11 countries: au, ca, fi, fr, de, it, nl, es, ch, uk, us; hostname `<city>.hideservers.net`; ask how the CLI is called for a city)
 - [ ] Easter egg kept: zoom all the way out, click in space (UFO, cow, alien, Mulder and Scully); don't spoil it

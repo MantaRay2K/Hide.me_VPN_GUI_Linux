@@ -159,6 +159,28 @@ def info_icon(color):
     return QIcon(pm)
 
 
+def layout_icon(to_full, color):
+    """The window-switch button: a wide window with a divider (switch to the full window) or a narrow window (back to compact)."""
+    size, dpr = 20, 2
+    pm = QPixmap(size * dpr, size * dpr)
+    pm.setDevicePixelRatio(dpr)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pm)
+    p.setRenderHints(QPainter.RenderHint.Antialiasing)
+    pen = QPen(color, 1.6)
+    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    p.setPen(pen)
+    if to_full:
+        p.drawRoundedRect(QRectF(2.2, 4.2, 15.6, 11.6), 2, 2)
+        p.drawLine(QPointF(8.2, 4.6), QPointF(8.2, 15.4))
+    else:
+        p.drawRoundedRect(QRectF(5.2, 2.2, 9.6, 15.6), 2, 2)
+        p.drawLine(QPointF(5.6, 6.4), QPointF(14.4, 6.4))
+    p.end()
+    return QIcon(pm)
+
+
 def language_icon(color):
     """A globe (circle, meridian, equator and two parallels) in `color`, drawn like the other icons."""
     size, dpr = 20, 2

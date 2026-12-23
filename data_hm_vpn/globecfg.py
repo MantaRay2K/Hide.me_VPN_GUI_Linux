@@ -10,7 +10,8 @@ DEFAULTS = dict(
     borders=True, coast=True, atmos=True, pins=True, labels=True, all_names=False, light=False, fps=False,
     auto_zoom=True, fit=80.0, zoom_limit=45.0, arc_preset="Splash neon", arc_custom_a="#35d8f0", arc_custom_b="#ff5fd2",
     arc_mid=50.0, c_land=None, c_hideme=None, c_home=None, c_connecting=None, c_connected=None, c_home_marker=None,
-    c_exit_marker=None, home_icon="Dot", exit_icon="Dot", glide=False, glide_strength=50.0, detail_max=0)
+    c_exit_marker=None, home_icon="Dot", exit_icon="Dot", glide=False, glide_strength=50.0, detail_max=0,
+    home="", test_mode=False)     # these two are kept by the globe panel: home "" = the country of the computer's locale
 
 # (lowest, highest) of every number: what the sliders of the lab allowed
 LIMITS = dict(

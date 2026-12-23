@@ -61,7 +61,7 @@ class GlobeView(QWidget):
 
     def __init__(self, cfg=None, parent=None):
         super().__init__(parent)
-        self.setMinimumSize(320, 300)
+        self.setMinimumSize(300, 220)
         self.setMouseTracking(True)
         self.codes = globedata.codes()
         self.loc = {c: globedata.location(c) for c in self.codes}   # code -> (English name, lat, lon)
@@ -77,6 +77,7 @@ class GlobeView(QWidget):
             self.home, self.exit = self.codes[0], self.codes[-1]
         self.state = "idle"                          # idle / connecting / connected / disconnecting
         self.pending = None                          # an exit to connect to once the old arc has gone
+        self.hold = False                            # True: wait at the end of the arc until the real connection is up (set_hold)
         self.progress = 0.0                          # how much of the arc is drawn
         self.phase = 0.0                             # seconds since connect started
         self.since_connected = 99.0
@@ -253,6 +254,24 @@ class GlobeView(QWidget):
         self.turn_to(lat, lon, z, (-X * f, Y * f))
         self.set_state("connecting")
 
+    def set_hold(self, on):
+        """While on, a connecting arc waits at its end (the real connection is not up yet); off lets it finish."""
+        self.hold = bool(on)
+        self.wake()
+
+    def snap_connected(self, code):
+        """Show `code` as connected at once, without the flight (for a window that opens while already connected)."""
+        if code not in self.loc:
+            return
+        self.hold = False
+        if self.state != "idle":
+            self.pending = None
+            self.state = "idle"
+            self.progress = 0.0
+        self.connect_(code)
+        self.advance(self.cfg["turn_dur"] + self.cfg["arc_dur"] + self.cfg["handshake"] + 2.0)
+        self.wake()
+
     def disconnect_(self):
         self.pending = None
         if self.state in ("connecting", "connected"):
@@ -420,7 +439,7 @@ class GlobeView(QWidget):
         if self.state == "connecting":
             self.phase += dt
             self.progress = ease((self.phase - delay) / arc_dur)
-            if self.phase > delay + arc_dur + self.cfg["handshake"]:
+            if self.phase > delay + arc_dur + self.cfg["handshake"] and not self.hold:
                 self.since_connected = 0.0
                 self.set_state("connected")
             busy = True

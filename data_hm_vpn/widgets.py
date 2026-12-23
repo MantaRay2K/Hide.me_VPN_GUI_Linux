@@ -337,9 +337,11 @@ class ChipStrip(QWidget):
     picked = pyqtSignal(str)
     tabChanged = pyqtSignal(str)
 
-    def __init__(self):
+    def __init__(self, only=None):
+        """`only` = "favorites" or "recent": a strip with just that one heading (the full window shows both strips)."""
         super().__init__()
         self.buttons = []
+        self.only = only
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(0)
@@ -347,10 +349,18 @@ class ChipStrip(QWidget):
         head.setContentsMargins(0, 0, 0, 0)
         head.setSpacing(0)
         self.tabs = {"favorites": TabButton(""), "recent": TabButton("")}
+        if only:
+            self.tabs = {only: self.tabs[only]}
         for key, tab in self.tabs.items():
             head.addWidget(tab)
             tab.toggled.connect(lambda on, k=key: on and self.tabChanged.emit(k))
-        self.tabs["favorites"].setChecked(True)
+        if only:
+            only_tab = self.tabs[only]
+            only_tab.setChecked(True)
+            only_tab.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)   # a heading, not a button
+            only_tab.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        else:
+            self.tabs["favorites"].setChecked(True)
         head.addStretch(1)
         self.count = QLabel()
         self.count.setForegroundRole(QPalette.ColorRole.PlaceholderText)
@@ -374,6 +384,8 @@ class ChipStrip(QWidget):
 
     @property
     def tab(self):
+        if self.only:
+            return self.only
         return "recent" if self.tabs["recent"].isChecked() else "favorites"
 
     def show_codes(self, codes, listed, count=""):
