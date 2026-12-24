@@ -1,13 +1,11 @@
-"""The language setting and the language menu. The list of languages comes from i18n."""
+"""The language setting and the flags of the languages (the drop-down list is in the Settings panel). The list of languages comes from i18n."""
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QAction, QIcon, QPixmap
-from PyQt6.QtWidgets import QMenu
+from PyQt6.QtGui import QIcon, QPixmap
 
 from data_hm_vpn import i18n
 from data_hm_vpn.flags import FLAG_PNG_B64, flag_pixmap
 
 KEY = "language"    # the name in settings.ini
-DOT = "\u25cf"      # marks the language in use, at the right end of its menu row
 # The flag shown for a language = the flag file of one country (read from flags.py, nothing is copied).
 # A language that is not listed, or whose country has no flag file, gets no flag.
 FLAG_OF = {"en": "us", "el": "gr", "de": "de", "fr": "fr", "es": "es", "it": "it", "pt": "pt", "pt_BR": "br", "nl": "nl",
@@ -58,16 +56,3 @@ def flag_icon(code):
         pm.setDevicePixelRatio(2)
         pm.fill(Qt.GlobalColor.transparent)
     return QIcon(pm)
-
-
-def build_menu(parent, on_pick):
-    """A menu of the languages: flag, own name and, at the right end, a dot on the one in use.
-    on_pick(code) when one is clicked."""
-    menu = QMenu(parent)
-    for code, name in available().items():
-        # a single & would make a shortcut letter; the text after the tab is drawn right-aligned
-        act = QAction(flag_icon(code), name.replace("&", "&&") + (f"\t{DOT}" if code == i18n.current() else ""), menu)
-        act.setData(code)
-        act.triggered.connect(lambda _checked=False, c=code: on_pick(c))
-        menu.addAction(act)
-    return menu

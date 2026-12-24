@@ -15,7 +15,7 @@ t.reset_fake_state(); t.set_active("rs"); t.set_enabled("pl")
 (gui.config.USER_DIR / "marks.json").write_text(json.dumps({"version": 1, "favorites": ["rs", "pl", "de"],
     "tags": {"rs": ["discord", "reddit"], "pl": ["reddit"], "de": ["discord"]}}), encoding="utf-8")
 gui.settings.app_settings().setValue("recent", "rs pl de")
-w = gui.Window(); w.resize(460, 700); w.show()
+w = gui.Window(); w.resize(500, 700); w.show()
 w.log("$ systemctl start hide.me@rs.service"); w.log("✓ Done")
 w.refresh_state(force=True, select=True); w.select_code("rs")
 w.listw.scrollToItem(w.listw.currentItem(), w.listw.ScrollHint.PositionAtCenter)

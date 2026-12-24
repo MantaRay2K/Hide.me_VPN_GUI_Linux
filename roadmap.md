@@ -19,12 +19,12 @@ Globe settings are English only (never translated, never in the locale files). E
 - [ ] GPU 3D globe (Qt Quick 3D); options menu lets me choose between the two (names to be decided)
   - [ ] Automatic fallback to the software globe if no OpenGL format works or Qt Quick 3D is missing (quiet probe in a child process, Qt Quick 3D's choice first, result remembered)
 - [ ] Defaults in the app: dot detail Low, borders on, coastline on, marker size 1.5, show speed OFF; all globe values stored in `settings.ini`
-- [ ] Advanced globe settings (the prototype tabs Connection, Look, Zoom and motion, Colors, Arc and timing, each with Reset to defaults), mostly hidden, English only
-- [x] ~~Test mode (dummy mode) switch: on = I pick home and exit as in the prototype; off = Home, Exit, Connect/Disconnect and Auto demo greyed out, real values used~~ (v2.0, 2026-12-23; for now a row under the globe, to move into the advanced globe settings later)
+- [ ] Advanced globe settings in the Globe settings window (the window with its Test mode tab is done, 2026-12-23; the prototype tabs Connection, Look, Zoom and motion, Colors, Arc and timing, each with Reset to defaults, are still to port), English only
+- [x] ~~Test mode (dummy mode) switch: on = I pick home and exit as in the prototype; off = Home, Exit, Connect/Disconnect and Auto demo greyed out, real values used~~ (v2.0, 2026-12-23; moved into the Globe settings window's Test mode tab the same day)
 - [ ] Real Home = the country of the computer's locale, changeable in the options (v2.0, 2026-12-23: the locale part is done, falls back to Germany for a country hide.me does not have; the saved choice `globe/home` works, the options menu for it is still to do)
-- [x] ~~Two window modes, switched by a button (no slide-out animation): compact (today's window, also the fallback) and full (about 1000x700: left = Favorites row, Recent row, full list; right = globe on top, buttons/options/log below)~~ (v2.0, 2026-12-23; the mode is remembered; the globe area is about 590x230 at 1000x700, to be tuned together)
+- [x] ~~Two window modes, switched by a button (no slide-out animation): compact 500x700 (the fallback) and full 1000x700 (the compact column on the left, globe 482x482 and the splash picture on the right)~~ (v2.0, 2026-12-23, redesigned the same day after the first draft; zoom level shown as % on the globe)
 - [x] ~~Layout code in its own `layouts` module so layouts are easy to rearrange~~ (v2.0, 2026-12-23)
-- [ ] New settings button with a cog symbol next to About, language and theme (what it opens: designed together later)
+- [x] ~~New settings button with a cog symbol next to About and theme~~ (v2.0, 2026-12-23: the Settings panel with Language Selection, the two start-up switches and the Globe settings button; the language button is gone from the main window)
 - [ ] City servers: a country with several city servers gets a + before its flag (turns into -) that opens a sub list, indented like a tab with an L symbol, each city with its country's flag and the city name (41 cities in 11 countries: au, ca, fi, fr, de, it, nl, es, ch, uk, us; hostname `<city>.hideservers.net`; ask how the CLI is called for a city)
 - [ ] Easter egg kept: zoom all the way out, click in space (UFO, cow, alien, Mulder and Scully); don't spoil it
 - [ ] AppImage keeps the Qt Quick 3D parts (the build script prunes them now); report the new size
@@ -37,6 +37,7 @@ Globe settings are English only (never translated, never in the locale files). E
 
 ## 2.x
 
+- [ ] Investigate hide.me's multi-hop: can it be used from the Linux CLI, and how? (The "only one location at a time" note left the main window on 2026-12-23 because two connections are not possible for now.)
 - [ ] Option: show the exit IPs (IPv4 and IPv6) and the exact geolocation (the hide.me endpoint will be given later)
 - [ ] A timer showing how long the VPN has been on
 - [ ] Options window for the hide.me CLI settings

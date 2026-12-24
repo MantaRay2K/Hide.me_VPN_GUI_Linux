@@ -46,10 +46,10 @@ if __name__ == "__main__" and len(sys.argv) > 1:
         sys.exit(polkit.uninstall_polkit())
 
 try:
-    from PyQt6.QtCore import QEvent, QPoint, QProcess, QProcessEnvironment, QSize, QTimer, QUrl, Qt
+    from PyQt6.QtCore import QEvent, QPoint, QProcess, QRect, QProcessEnvironment, QSize, QTimer, QUrl, Qt
     from PyQt6.QtGui import QAction, QActionGroup, QBrush, QColor, QDesktopServices, QGuiApplication, QPalette
     from PyQt6.QtWidgets import (
-        QApplication, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QPlainTextEdit, QPushButton, QToolButton, QVBoxLayout, QWidget,
+        QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QPlainTextEdit, QPushButton, QToolButton, QVBoxLayout, QWidget,
     )
 except ImportError:
     sys.exit("PyQt6 is not installed. Install it with:\n  sudo dnf install python3-pyqt6")
@@ -69,12 +69,15 @@ from data_hm_vpn.locations import (  # noqa: E402
     ENABLE_SINGLE, Fetcher, START_SINGLE, active_locations, code_of_unit, enabled_locations, load_codes, unit_of,
 )
 from data_hm_vpn.marks import MARKS_MAX, Marks, RECENT_MAX, SERVICE_TAGS, parse_recent  # noqa: E402
-from data_hm_vpn.overlays import AboutOverlay, ConnectingOverlay, FavoritesFullOverlay, UpdateOverlay, make_job  # noqa: E402
+from data_hm_vpn.overlays import AboutOverlay, ConnectingOverlay, FavoritesFullOverlay, SettingsOverlay, UpdateOverlay, make_job  # noqa: E402
 from data_hm_vpn.polkit import privileged, self_command  # noqa: E402
 from data_hm_vpn.settings import Appearance  # noqa: E402
 from data_hm_vpn.splash import make_splash, splash_wanted  # noqa: E402
-from data_hm_vpn.theme import app_icon, appearance_icon, info_icon, language_icon, layout_icon, mark_icon  # noqa: E402
+from data_hm_vpn.theme import app_icon, appearance_icon, cog_icon, info_icon, layout_icon, mark_icon  # noqa: E402
 from data_hm_vpn.widgets import ChipStrip, LinkLabel, StatusPanel  # noqa: E402
+
+
+LOG_HEIGHT = 176   # pixels: the log window (it was 120 until the two options and the note left the main window)
 
 
 class Window(QWidget):
@@ -88,6 +91,9 @@ class Window(QWidget):
         self.layout_mode = layouts.saved_mode(self.appearance.settings)   # compact or full; the first size of each is in layouts.SIZES
         self.sizes = {}            # the size each mode was left at, while the app runs
         self.globe_panel = None    # made the first time the full window is used
+        self.splash_pic = None     # the splash picture under the globe: made together with the globe panel
+        self.right_pane = None     # the right half of the full window: holds the globe and the picture
+        self.globe_settings = None # the Globe settings window: made the first time it is opened
         self.resize(*layouts.SIZES[self.layout_mode])
 
         self.codes = load_codes()
@@ -118,11 +124,10 @@ class Window(QWidget):
         self.info_btn.setFixedSize(self.theme_btn.size())
         self.info_btn.setCursor(Qt.CursorShape.PointingHandCursor)
 
-        self.lang_btn = QToolButton()
-        self.lang_btn.setIconSize(self.theme_btn.iconSize())
-        self.lang_btn.setFixedSize(self.theme_btn.size())
-        self.lang_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.lang_btn.clicked.connect(self.show_language_menu)
+        self.settings_btn = QToolButton()   # the cog: language, start-up switches, globe settings
+        self.settings_btn.setIconSize(self.theme_btn.iconSize())
+        self.settings_btn.setFixedSize(self.theme_btn.size())
+        self.settings_btn.setCursor(Qt.CursorShape.PointingHandCursor)
 
         self.mode_btn = QToolButton()   # compact window <-> full window with the globe
         self.mode_btn.setIconSize(self.theme_btn.iconSize())
@@ -132,17 +137,13 @@ class Window(QWidget):
 
         icons = QHBoxLayout()   # the small buttons at the top
         icons.setSpacing(6)
-        for button in (self.info_btn, self.lang_btn, self.theme_btn, self.mode_btn):
+        for button in (self.info_btn, self.settings_btn, self.theme_btn, self.mode_btn):
             icons.addWidget(button)
         self.icons_block = layouts.block(icons)
 
-        self.chips = ChipStrip()   # the compact window: Favorites and Recent as two tabs
+        self.chips = ChipStrip()   # Favorites and Recent as two tabs (the same in the compact and the full window)
         self.chips.picked.connect(self.pick_from_chip)
         self.chips.tabChanged.connect(lambda _tab: self.refresh_chips())
-        self.chips_fav = ChipStrip("favorites")   # the full window: both rows at once
-        self.chips_rec = ChipStrip("recent")
-        for strip in (self.chips_fav, self.chips_rec):
-            strip.picked.connect(self.pick_from_chip)
 
         self.listw = CountryList(self.marks)
         self.listw.markClicked.connect(self.toggle_mark)
@@ -176,26 +177,12 @@ class Window(QWidget):
         self.btn_enable.clicked.connect(self.do_enable)
         self.btn_disable.clicked.connect(self.do_disable)
 
-        # Information, not a setting: the hide.me client can't run a second tunnel properly.
-        self.single_note = QLabel()
-        grid.addWidget(self.single_note, 2, 0, 2, 1)   # centred beside the two options
-
-        self.splash_box = QCheckBox()
-        self.splash_box.setChecked(splash_wanted())
-        self.splash_box.toggled.connect(self.set_splash)
-        grid.addWidget(self.splash_box, 2, 1)  # under "Disable at boot"
-
-        self.updates_box = QCheckBox()   # off until the user turns it on: nothing goes to GitHub by itself
-        self.updates_box.setChecked(updatecheck.wanted(self.appearance.settings))
-        self.updates_box.toggled.connect(self.set_updates_at_start)
-        grid.addWidget(self.updates_box, 3, 1)
-
         self.btn_update = QPushButton()
         self.btn_update.clicked.connect(self.do_update_list)
 
         self.logw = QPlainTextEdit()
         self.logw.setReadOnly(True)
-        self.logw.setMaximumHeight(120)
+        self.logw.setFixedHeight(LOG_HEIGHT)   # the space the two options and the note used to take went to the log
 
         # footer / status bar: version, credit, license
         line = QFrame()
@@ -238,6 +225,11 @@ class Window(QWidget):
 
         self.about = AboutOverlay(self, self.open_url, self.do_polkit)
         self.info_btn.clicked.connect(self.about.open)
+        self.settings_panel = SettingsOverlay(self, self.apply_language, self.set_splash, self.set_updates_at_start,
+                                              splash_wanted, lambda: updatecheck.wanted(self.appearance.settings),
+                                              lambda: self.layout_mode == layouts.FULL)
+        self.settings_panel.globeRequested.connect(self.open_globe_settings)
+        self.settings_btn.clicked.connect(self.settings_panel.open)
         self.updates = UpdateOverlay(self, self.open_url)
         self.updates.report.connect(self.log)
         self.favfull = FavoritesFullOverlay(self)
@@ -274,7 +266,8 @@ class Window(QWidget):
         """Put the fixed texts of the window and its panels in the current language."""
         self.search.setPlaceholderText(t("main.search"))
         self.theme_btn.setAccessibleName(t("main.appearance"))
-        self.lang_btn.setAccessibleName(t("main.language"))
+        self.settings_btn.setAccessibleName(t("main.settings"))
+        self.settings_btn.setToolTip(t("main.settings"))
         self.info_btn.setAccessibleName(t("main.about"))
         self.mode_btn.setAccessibleName(t("main.window_mode"))
         self.info_btn.setToolTip(t("main.about_tip", title=APP_TITLE))
@@ -282,18 +275,12 @@ class Window(QWidget):
         self.btn_stop.setText(t("main.stop"))
         self.btn_enable.setText(t("main.enable"))
         self.btn_disable.setText(t("main.disable"))
-        self.single_note.setText(t("main.single_note"))
-        self.single_note.setToolTip(t("main.single_tip"))
-        self.splash_box.setText(t("main.splash"))
-        self.updates_box.setText(t("main.updates_at_start"))
-        self.updates_box.setToolTip(t("main.updates_at_start_tip"))
         self.btn_update.setText(t("main.update_list"))
         self.version_link.setToolTip(t("main.check_updates"))
         for lab in self.credit_labels:
             lab.setToolTip(t("main.footer_tip", title=APP_TITLE, version=__version__))
-        for strip in (self.chips, self.chips_fav, self.chips_rec):
-            strip.retranslate()
-        for panel in (self.about, self.updates, self.connecting, self.clipanel):
+        self.chips.retranslate()
+        for panel in (self.about, self.updates, self.settings_panel, self.connecting, self.clipanel):
             panel.retranslate()
         self.cli_line.retranslate()
         self.update_minimum_height()
@@ -301,11 +288,13 @@ class Window(QWidget):
     def update_minimum_height(self):
         """Never let the window get so short that the About or favorites panel is cut off."""
         self.favfull.retranslate()
-        for panel in (self.about, self.updates, self.favfull, self.connecting, self.clipanel):
+        self.setMinimumWidth(layouts.MIN_WIDTH[self.layout_mode])
+        for panel in (self.about, self.updates, self.settings_panel, self.favfull, self.connecting, self.clipanel):
             panel.fit_width()   # long translations can make a panel wider than 330 pixels
         self.favfull.fill("xx", ["aa", "bb", "cc", "dd", "ee"])  # sample, to size the panel
         self.setMinimumHeight(max(self.minimumSizeHint().height(),
                                   self.about.card.heightForWidth(self.about.card.width()) + 12,
+                                  self.settings_panel.card.heightForWidth(self.settings_panel.card.width()) + 12,
                                   self.favfull.card.heightForWidth(self.favfull.card.width()) + 12,
                                   self.clipanel.card.heightForWidth(self.clipanel.card.width()) + 12,
                                   self.connecting.tallest() + 12))
@@ -350,7 +339,7 @@ class Window(QWidget):
             self.updates.check_quietly(self.no_panel_open)
 
     def no_panel_open(self):
-        return not any(p.isVisible() for p in (self.about, self.favfull, self.connecting, self.clipanel))
+        return not any(p.isVisible() for p in (self.about, self.settings_panel, self.favfull, self.connecting, self.clipanel))
 
     def center_current(self):
         item = self.listw.currentItem()
@@ -363,8 +352,7 @@ class Window(QWidget):
         self.theme_btn.setIcon(appearance_icon(self.appearance.mode, color))
         self.info_btn.setIcon(info_icon(color))
         self.theme_btn.setToolTip(t("theme.tooltip", mode=t(f"theme.{self.appearance.mode}")))
-        self.lang_btn.setIcon(language_icon(color))
-        self.lang_btn.setToolTip(t("language.tooltip", name=language.current_name()))
+        self.settings_btn.setIcon(cog_icon(color))
         compact = self.layout_mode == layouts.COMPACT
         self.mode_btn.setIcon(layout_icon(compact, color))
         self.mode_btn.setToolTip(t("main.window_to_full" if compact else "main.window_to_compact"))
@@ -395,11 +383,16 @@ class Window(QWidget):
         self.update_theme_button()
         self.paint_items()
 
-    # ---- language ----------------------------------------------------------
-    def show_language_menu(self):
-        menu = language.build_menu(self, self.apply_language)
-        x = self.lang_btn.width() - menu.sizeHint().width()
-        menu.exec(self.lang_btn.mapToGlobal(QPoint(x, self.lang_btn.height())))
+    # ---- language and the globe settings -----------------------------------
+    def open_globe_settings(self):
+        """The cog panel's Globe settings button (full window only): a small window that can be dragged off the globe."""
+        if self.layout_mode != layouts.FULL or self.globe_panel is None:
+            return
+        if self.globe_settings is None:
+            from data_hm_vpn.globesettings import GlobeSettingsWindow
+            self.globe_settings = GlobeSettingsWindow(self, self.globe_panel)
+        globe = self.globe_panel
+        self.globe_settings.open(QRect(globe.mapTo(self, QPoint(0, 0)), globe.size()))   # in the window's own coordinates
 
     def apply_language(self, code):
         """Switch language now: save it and redraw every text, like the Light / Dark change."""
@@ -411,7 +404,7 @@ class Window(QWidget):
         self.center_current()
         self.refresh_chips()
         self.update_buttons()
-        self.update_theme_button()      # also the language button's tooltip
+        self.update_theme_button()
         if self.busy:
             self.status.show_text(t("main.working"))
         else:
@@ -511,9 +504,6 @@ class Window(QWidget):
         self.popup_menu(self.build_mark_menu(code), pos)
 
     def refresh_chips(self):
-        favorites = self.marks.favorites[:MARKS_MAX]
-        self.chips_fav.show_codes(favorites, set(self.codes), f"{len(self.marks.favorites)}/{MARKS_MAX}" if favorites else "")
-        self.chips_rec.show_codes(self.recent, set(self.codes))
         if self.chips.tab == "favorites":
             codes = self.marks.favorites[:MARKS_MAX]
             count = f"{len(self.marks.favorites)}/{MARKS_MAX}" if codes else ""

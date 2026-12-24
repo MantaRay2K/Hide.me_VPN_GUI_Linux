@@ -81,13 +81,13 @@ def scan(code, label, padded=False):
     appearance.settings.setValue("language", code)
     w = gui.Window(appearance)
     check(f"{label}: the language is in use", i18n.current() == code, i18n.current())
-    w.resize(460, 700)
+    w.resize(500, 700)
     w.show()
     app.processEvents()
-    panels = (w.about, w.updates, w.favfull, w.connecting, w.clipanel)
+    panels = (w.about, w.updates, w.settings_panel, w.favfull, w.connecting, w.clipanel)
     check(f"{label}: panels may be wider than usual, but fit in the window",
           all(330 <= p.card.width() <= w.width() - 24 for p in panels), [p.card.width() for p in panels])
-    check(f"{label}: main window: no cut-off text at 460 x 700", not clipped(w), clipped(w))
+    check(f"{label}: main window: no cut-off text at 500 x 700", not clipped(w), clipped(w))
     check(f"{label}: main window: not wider than 640 px", w.minimumSizeHint().width() <= 640, w.minimumSizeHint().width())
 
     def hover_text(country):
@@ -144,7 +144,7 @@ def scan(code, label, padded=False):
     w.resize(w.minimumSize())
     app.processEvents()
     check(f"{label}: main window: no cut-off text at its smallest size", not clipped(w), clipped(w))
-    w.resize(460, 700)
+    w.resize(500, 700)
     app.processEvents()
 
     def panel_ok(what, panel, texts=()):
@@ -159,6 +159,9 @@ def scan(code, label, padded=False):
     w.about.open()
     panel_ok("About panel: fits", w.about, [("hide.me VPN GUI", 19, 127)])
     w.about.dismiss()
+    w.settings_panel.open()
+    panel_ok("Settings panel (compact window): fits", w.settings_panel, [(i18n.t("settings.title").upper(), 34, 174)])
+    w.settings_panel.dismiss()
     w.clipanel.open()
     panel_ok("hide.me CLI warning panel: fits", w.clipanel, [(i18n.t("cli.banner_title"), 19, 127), (i18n.t("cli.banner_big"), 46, 179)])
     w.clipanel.dismiss()
@@ -191,6 +194,9 @@ check("English panels are 330 px wide, as before",
       [p.card.width() for p in (w.about, w.updates, w.favfull, w.connecting)] == [330, 330, 330, 330],
       [p.card.width() for p in (w.about, w.updates, w.favfull, w.connecting)])
 w.about.open()
+w.settings_panel.open()
+check("English Settings panel is 420 px wide", w.settings_panel.card.width() == 420, w.settings_panel.card.width())
+w.settings_panel.dismiss()
 check("English About panel is still 330 px wide when opened", w.about.card.width() == 330, w.about.card.width())
 w.about.dismiss()
 

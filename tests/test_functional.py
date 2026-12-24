@@ -33,8 +33,8 @@ check("Enable Hungary (one-at-a-time) disables Greece", w.enabled == {"hu"}, w.e
 pick("hu"); t.click(app, w, w.btn_disable)
 check("Disable Hungary -> nothing at boot", w.enabled == set(), w.enabled)
 
-check("one-at-a-time is a note, not a tick box",
-      isinstance(w.single_note, gui.QLabel) and not hasattr(w, "single"))
+check("the 'only one location at a time' note and tick box are gone from the main window",
+      not hasattr(w, "single_note") and not hasattr(w, "single"))
 pick("us"); t.click(app, w, w.btn_stop)  # Greece is running, US is selected
 check("Stop disconnects whatever is connected", w.active == set(), w.active)
 check("Stop is greyed out when nothing is connected", not w.btn_stop.isEnabled())

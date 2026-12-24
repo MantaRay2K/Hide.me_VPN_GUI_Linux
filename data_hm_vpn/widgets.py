@@ -2,7 +2,7 @@
 import html
 import math
 
-from PyQt6.QtCore import QElapsedTimer, QPoint, QPointF, QRect, QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import QElapsedTimer, QPoint, QPointF, QRect, QRectF, QSize, Qt, QVariantAnimation, pyqtSignal
 from PyQt6.QtGui import (
     QBrush, QColor, QConicalGradient, QFont, QFontMetrics, QLinearGradient, QPainter, QPainterPath, QPalette, QPen,
 )
@@ -13,7 +13,7 @@ from data_hm_vpn.countries import name_of, sort_key
 from data_hm_vpn.flags import flag_pixmap
 from data_hm_vpn.i18n import t
 from data_hm_vpn.marks import MARKS_MAX
-from data_hm_vpn.theme import app_icon, dot_pixmap, lock_pixmap
+from data_hm_vpn.theme import app_icon, cog_path, dot_pixmap, lock_pixmap
 
 
 class LinkLabel(QLabel):
@@ -103,7 +103,10 @@ class Banner(QWidget):
         chrome.setColorAt(1, QColor("#93acc2"))
         p.fillPath(self.lettering(title, 19, 127), chrome)
 
-        number = self.lettering(number_text, 46, 179, italic=True)
+        self.paint_neon(p, self.lettering(number_text, 46, 179, italic=True))
+
+    def paint_neon(self, p, number):
+        """`number` (a text shape) in the neon gradient with a soft glow."""
         box = number.boundingRect()
         neon = QLinearGradient(box.left(), 0, box.right(), 0)
         neon.setColorAt(0, self.CYAN)
@@ -122,7 +125,7 @@ class Banner(QWidget):
         edge.setColorAt(1, self.MAGENTA)
         p.fillRect(QRectF(0, h - 2, w, 2), edge)
 
-    def lettering(self, text, pixels, baseline, italic=False):
+    def lettering(self, text, pixels, baseline, italic=False, spacing=0):
         """`text` as a shape, centred across the banner, so it can take a gradient.
         A text too wide for the banner (a long translation) is drawn smaller, down to 10 pixels."""
         room = max(self.width() - 16, 1)
@@ -131,6 +134,8 @@ class Banner(QWidget):
             font.setPixelSize(pixels)
             font.setBold(True)
             font.setItalic(italic)
+            if spacing:
+                font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, spacing)
             path = QPainterPath()
             path.addText(0, baseline, font, text)
             width = path.boundingRect().width()
@@ -248,6 +253,100 @@ class WarningBanner(Banner):
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(ink)
         p.drawEllipse(QPointF(cx, 79), 4.6, 4.6)
+
+
+class SettingsBanner(Banner):
+    """The banner of the settings panel: a big chrome cog with a cyan glow and the word SETTINGS in neon."""
+
+    def words(self):
+        return t("settings.title").upper()
+
+    def retranslate(self):
+        self.setAccessibleName(self.words())
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
+        self.paint_backdrop(p)
+        self.paint_cog(p)
+        self.paint_neon(p, self.lettering(self.words(), 34, 174, spacing=4))
+        self.paint_edge(p)
+        p.end()
+
+    def paint_cog(self, p):
+        cx, cy, radius = self.width() / 2, 74, 56
+        cog = cog_path(cx, cy, radius)
+        for width, alpha in ((16, 22), (10, 40), (5, 70)):  # soft glow
+            glow = QColor(self.CYAN)
+            glow.setAlpha(alpha)
+            p.strokePath(cog, QPen(glow, width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        chrome = QLinearGradient(0, cy - radius, 0, cy + radius)
+        chrome.setColorAt(0, QColor("#ffffff"))
+        chrome.setColorAt(1, QColor("#8fa9c0"))
+        p.fillPath(cog, chrome)
+        hole = radius * 0.36
+        ring = QColor(self.CYAN)
+        for width, alpha in ((9, 30), (5, 70), (2, 255)):  # a neon ring inside the hole
+            ring.setAlpha(alpha)
+            p.setPen(QPen(ring, width))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.drawEllipse(QPointF(cx, cy), hole * 0.45, hole * 0.45)
+
+
+class ToggleSwitch(QAbstractButton):
+    """A smartphone-style on/off switch: click it, or Tab to it and press Space."""
+
+    W, H = 46, 26
+    ON, OFF = QColor("#2fb86b"), None      # OFF is the palette's own grey
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setCheckable(True)
+        self.setFixedSize(self.W, self.H)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.slid = 0.0                    # 0 = off ... 1 = on, while the knob moves
+        self.anim = QVariantAnimation(self)
+        self.anim.setDuration(130)
+        self.anim.valueChanged.connect(self.move_knob)
+        self.toggled.connect(self.slide)
+
+    def move_knob(self, value):
+        self.slid = float(value)
+        self.update()
+
+    def slide(self, on):
+        end = 1.0 if on else 0.0
+        self.anim.stop()
+        if not self.isVisible():
+            self.move_knob(end)
+            return
+        self.anim.setStartValue(self.slid)
+        self.anim.setEndValue(end)
+        self.anim.start()
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if not self.isEnabled():
+            p.setOpacity(0.45)
+        off = self.palette().color(QPalette.ColorRole.Mid)
+        track = QColor(*(round(off.getRgb()[i] + (self.ON.getRgb()[i] - off.getRgb()[i]) * self.slid) for i in range(3)))
+        body = QRectF(1, 1, self.W - 2, self.H - 2)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(track)
+        p.drawRoundedRect(body, body.height() / 2, body.height() / 2)
+        d = self.H - 8
+        x = 4 + (self.W - 8 - d) * self.slid
+        p.setBrush(QColor(0, 0, 0, 45))
+        p.drawEllipse(QRectF(x, 4.8, d, d))              # a soft shadow under the knob
+        p.setBrush(QColor("#ffffff"))
+        p.drawEllipse(QRectF(x, 4, d, d))
+        if self.hasFocus():                                 # show keyboard users where they are
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.setPen(QPen(self.palette().color(QPalette.ColorRole.Highlight), 1.5, Qt.PenStyle.DotLine))
+            p.drawRoundedRect(body.adjusted(-1, -1, 1, 1), self.H / 2, self.H / 2)
+        p.end()
 
 
 class TabButton(QAbstractButton):

@@ -32,17 +32,18 @@ NEWER, SAME, OLDER = "v99.0", "v" + gui.__version__, "v0.1"
 
 # --- the option ---------------------------------------------------------------------------------
 w = window((NEWER, ""))
-check("the option exists, is off by default, and has a text and a tooltip",
-      not w.updates_box.isChecked() and w.updates_box.text() == "Check for updates at start" and w.updates_box.toolTip())
+check("the option is in the Settings panel, is off by default, and has a text and a tooltip",
+      not w.settings_panel.updates_switch.isChecked() and w.settings_panel.updates_label.text() == "Check for updates at start"
+      and w.settings_panel.updates_switch.toolTip())
 check("nothing is saved until the option is changed", w.appearance.settings.value("check_updates") is None)
 check("option off: nothing is asked at start", (w.check_updates_at_start(), w.asked)[1] == 0 and not w.updates.isVisible())
-w.updates_box.setChecked(True)
+w.settings_panel.updates_switch.setChecked(True)
 check("turning it on saves it", updatecheck.wanted(w.appearance.settings) is True)
 w2 = window((NEWER, ""))
-check("a new window starts with it on", w2.updates_box.isChecked())
-w2.updates_box.setChecked(False)
+check("a new window starts with it on", w2.settings_panel.updates_switch.isChecked())
+w2.settings_panel.updates_switch.setChecked(False)
 check("turning it off saves that too", updatecheck.wanted(w2.appearance.settings) is False)
-w2.updates_box.setChecked(True)
+w2.settings_panel.updates_switch.setChecked(True)
 
 # --- a newer release: the same panel as the version number opens by itself ----------------------------
 w = window((NEWER, ""))
@@ -97,6 +98,6 @@ check("a late answer that nobody asked for does not open the panel", not w.updat
 
 # --- the setting is not touched by the language ----------------------------------------------------------------
 w.apply_language("en")
-check("the text survives a language redraw", w.updates_box.text() == "Check for updates at start")
+check("the text survives a language redraw", w.settings_panel.updates_label.text() == "Check for updates at start")
 
 t.finish()

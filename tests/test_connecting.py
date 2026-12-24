@@ -38,7 +38,7 @@ def press(widget, key):
 
 def new_window():
     w = gui.Window()
-    w.resize(460, 700)
+    w.resize(500, 700)
     w.show()
     t.pump(app, 0.1)
     return w
@@ -245,7 +245,7 @@ check("the full text is not lost, the log has it", pan.state == "error")
 w.resize(1, 1)
 t.pump(app, 0.1)
 check("the panel fits the smallest window, even with a long error", w.rect().contains(pan.card.geometry()), (pan.card.geometry(), w.rect()))
-w.resize(460, 700)
+w.resize(500, 700)
 t.pump(app, 0.1)
 pan.btn_close.click()
 

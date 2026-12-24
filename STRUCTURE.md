@@ -28,17 +28,17 @@ Only `hideme-vpn-gui.py` is a program file in the root; everything else the app 
 | `launcher.py` | Menu entry: `--install` / `--uninstall`. Runs before Qt is loaded. No Qt. |
 | `polkit.py` | The custom password window: the polkit policy and the small root helper. No Qt. |
 | `i18n.py` | Translations: `t("key")` gives the text in the chosen language, with English as fallback. No Qt. |
-| `language.py` | The language setting and the language menu. |
-| `theme.py` | Light and Dark palettes, the small painted icons and the marks in the country list. |
+| `language.py` | The language setting and the flags of the languages (the drop-down list is in the Settings panel). |
+| `theme.py` | Light and Dark palettes, the small painted icons (also the cog) and the marks in the country list. |
 | `settings.py` | `settings.ini` and the Light / Dark / System appearance setting. |
 | `marks.py` | Favorites, the Discord and Reddit marks (`marks.json`) and the Recent list. |
 | `mark_shapes.py` | Outline shapes for the Discord and Reddit marks. |
 | `countries.py` | The 57 location codes and their English names (ISO alpha-2, except `uk`). |
 | `locations.py` | hide.me locations: the systemd units, the cached list and the server fetch. |
 | `countrylist.py` | The country list: one row per location with flag, name and marks. |
-| `widgets.py` | Small painted widgets shared by the panels: banners, pills, chips, tabs, links. |
-| `overlays.py` | The pop-up panels over the window: About, Update, Favorites-full and Connecting. |
-| `splash.py` | The start-up splash picture with its loading bar. |
+| `widgets.py` | Small painted widgets shared by the panels: banners (also the Settings banner with the big cog), pills, chips, tabs, links and the smartphone-style `ToggleSwitch`. |
+| `overlays.py` | The pop-up panels over the window: About, Update, Settings (the cog button), Favorites-full and Connecting. |
+| `splash.py` | The start-up splash picture with its loading bar, and `SplashPicture`: the same picture without the bar, shown under the globe in the full window. |
 | `updatecheck.py` | Asks GitHub in the background whether a newer release exists. |
 | `clicheck.py` | Checks that the hide.me CLI program is installed. |
 | `logfile.py` | The log file `hideme-vpn-gui.log`: always on, date and time on every line, rolls over at 1 MB. |
@@ -46,8 +46,9 @@ Only `hideme-vpn-gui.py` is a program file in the root; everything else the app 
 | `globecfg.py` | The globe's look and behaviour options: defaults, limits, saving in `settings.ini` (group `globe`). English only, never translated. No Qt. |
 | `globelook.py` | The globe's colors (dark and light look, arc color duets), marker shapes and the 3D math (turning, arcs, angles). |
 | `globesoft.py` | The software globe: a dotted globe drawn with QPainter only (no OpenGL), the lightest of the two globes. Set home and exit, connect and disconnect; it turns, zooms, flies to the arc and can be clicked. |
-| `globepanel.py` | The globe panel of the full window: the software globe plus the Test mode row (Home, Exit, Connect, Disconnect, Auto demo). With Test mode off it shows the real home and the real connection. English only. |
-| `layouts.py` | Where every widget of the main window goes: the compact and the full window, and the switch between them. To change or add a layout, change or add a function here. |
+| `globepanel.py` | The globe panel of the full window: the software globe, and the Test mode controls built as `test_page` for the Globe settings window. With Test mode off it shows the real home and the real connection. English only. |
+| `globesettings.py` | The Globe settings window: a panel that floats inside the main window, opens over the left half (never over the globe) and is dragged by its title bar. Tabs: Test mode now; the prototype's other tabs are still to be ported. English only. |
+| `layouts.py` | Where every widget of the main window goes: the compact and the full window (with the small `RightPane` that makes the globe square and puts the splash picture under it), and the switch between them. To change or add a layout, change or add a function here. |
 | `flags.py` | The flag pictures as embedded base64 PNG (data only, large; artwork from flag-icons) and the code that draws them. Never open or print it in full. |
 
 ## `data_hm_vpn/` (data files)
@@ -77,10 +78,10 @@ Run all with `QT_QPA_PLATFORM=offscreen bash tests/run_tests.sh`. Everything run
 | `test_data.py` | Country data, embedded flags, version consistency across the repo files. |
 | `test_globedata.py` | The globe map file and its loader, including damaged and missing files. |
 | `test_globesoft.py` | The globe options (limits, saving, damaged settings) and the software globe (connect, switch, disconnect, picking, looks, CPU saving). |
-| `test_layouts.py` | The compact and full window, the window-switch button, the globe panel, the real connection on the globe and Test mode. |
+| `test_layouts.py` | The compact and full window, the window-switch button, the Settings panel and the Globe settings window, the globe panel, the real connection on the globe and Test mode. |
 | `test_cli.py` | `--version`, `--install`, `--uninstall`. |
 | `test_i18n.py` | Translation files, fallbacks and language discovery. |
-| `test_language.py` | Choosing a language and the language menu. |
+| `test_language.py` | Choosing a language and the drop-down list in the Settings panel. |
 | `test_clicheck.py` | The hide.me CLI check and its warning window. |
 | `test_padded.py` | Long texts are never cut off, in every language. |
 | `test_updatestart.py` | The option "Check for updates at start". |
@@ -125,16 +126,22 @@ Written 2026-12-23 so that nothing is forgotten between chats. The master plan i
 - Real connection on the globe: `set_hold(True)` makes the arc wait at its end until the real command is done; `snap_connected(code)` shows "connected" at once (window opened while connected). The window calls `real_selected`, `real_start`, `real_start_done`, `real_stop` and `real_state` of the panel; all of them do nothing while Test mode is on.
 - Prototypes that are still to be ported are in `globe_lab/v1.3`: `globe_demo_3d.py` (the GPU 3D globe) and, in `globe_demo.py`, the Easter egg (`UfoShow`, `TrekHint`, the agents, cow and alien) plus the settings tabs (`Demo`).
 
-**Windows and layouts**
-- The main window makes every widget once. `layouts.py` only places them: `compact()` and `full()` build a layout from the same widgets (small groups are wrapped in plain widgets with `layouts.block()` so they move as one piece). The unused widgets are hidden and kept. The globe panel is made the first time the full window is used.
-- First sizes: compact 460x700, full 1000x700 (`layouts.SIZES`); later each mode keeps the size it was left at (for the session). Smallest full window about 681x640.
-- The mode is saved in `settings.ini` as `layout`. The window-switch button is the last of the small buttons at the top. Without `globe.bin` there is no full window (a line in the log).
+**Windows and layouts** (redesigned 2026-12-23 after the first draft was rejected)
+- The main window makes every widget once. `layouts.py` only places them. Compact is 500x700: the search bar with four small buttons (About, Settings cog, Appearance, Window size), the Favorites/Recent strip, the list, the status, the buttons and the log. Full is 1000x700: the same column on the left and, on the right, a `RightPane` (the globe as a square as wide as the pane, its top level with the search bar, and the splash picture in the space below it, bottom level with the log, centred under the globe). The footer runs under both halves. Each half has the window margin, so the globe is 482x482, not 500.
+- Nested layouts inherit the spacing of their parent, so `layouts.spacing()` writes the same gap into every layout. If the left half of the full window ever stops looking like the compact window, look there first.
+- First sizes: `layouts.SIZES`; narrowest: `layouts.MIN_WIDTH` (460 / 920); later each mode keeps the size it was left at (for the session).
+- The log has a fixed height (`LOG_HEIGHT` in the main file): the space freed by the options that moved to Settings.
+- The mode is saved in `settings.ini` as `layout`. Without `globe.bin` there is no full window (a line in the log).
+- The cog opens `SettingsOverlay`: Language Selection (drop-down with flag and name), the switches "Show splash screen at start" and "Check for updates at start", and the Globe settings button (English only; greyed out with a hint in the compact window). The three text keys kept their old names (`main.splash`, `main.updates_at_start`, `main.updates_at_start_tip`) so the Greek and Hungarian files still fit.
+- Globe settings window: a child of the main window, not a separate window, because Wayland does not let an app place or move its own windows. It is closed when the window goes compact.
+- On the globe the only text is the zoom level top left as a percentage (`GlobeView.draw_zoom_label`); the debug frame-rate line moved to the bottom left.
 - In tests the offscreen screen is only 800x600, so `test_layouts.py` switches off `layouts.keep_on_screen`.
 
 **Decisions and open questions (2026-12-23)**
 - Decided: window-switch as a button; no slide-out animation for now; Test mode starts off; `tools/` folder with the two data scripts goes into the repo at release; flags come from lipis/flag-icons (credited in the README).
-- Open: size of the globe area in the full window (about 590x230 at 1000x700; maybe taller window, smaller log, or the Test mode row moved to the settings); default of the idle spin; names of the two globes in the options; what the cog button opens; how the CLI is called for a city server.
+- Settled 2026-12-23: the globe area (a square on the right), Test mode (now in the Globe settings window), no language button. Open: default of the idle spin; names of the two globes in the options; what the cog button opens; how the CLI is called for a city server.
 
 **Working in a new chat**
 - The sandbox has PyQt6 6.12 (yours is 6.11), so also check anything version-sensitive on your computer. Useful in the sandbox: `pip install PyQt6 shapely numpy pillow pyflakes`; tests with `QT_QPA_PLATFORM=offscreen bash tests/run_tests.sh`.
-- Upload `globe_lab_v1.3.zip` again when the 3D globe or the Easter egg is ported, and `hideme_servers.md` for the city servers.
+- Upload `globe_lab_v1.3.zip` again when the settings tabs, the 3D globe or the Easter egg are ported, and `hideme_servers.md` for the city servers.
+- Until the release pass, `en.txt` keeps four unused keys (`language.tooltip`, `main.language`, `main.single_note`, `main.single_tip`) because `el.txt` and `hu.txt` still have them and the language test fails on keys English lacks. Delete them from all three files at release.

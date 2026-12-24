@@ -85,7 +85,7 @@ check("the colours can be changed (light / dark themes)", dot_pixel(line) == "#f
 clicheck.CHECK_MS, clicheck.TICK_MS = 300, 30
 w = gui.Window()
 check("before the window is shown nothing has run yet", w.cli_line.state == "checking" and not w.cli_line.timer.isActive())
-w.resize(460, 700)
+w.resize(500, 700)
 w.show()
 t.pump(app, 0.1)
 check("shown: the check animation starts", w.cli_line.timer.isActive() and "Checking" in w.cli_line.text(), w.cli_line.text())

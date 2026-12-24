@@ -1,8 +1,8 @@
-"""The start-up splash picture with its loading bar."""
+"""The start-up splash picture with its loading bar, and the same picture (without the bar) for the full window."""
 
-from PyQt6.QtCore import QElapsedTimer, QSize, QTimer, Qt, pyqtSignal
-from PyQt6.QtGui import QGuiApplication, QPainter, QPixmap
-from PyQt6.QtWidgets import QWidget
+from PyQt6.QtCore import QElapsedTimer, QPointF, QSize, QTimer, Qt, pyqtSignal
+from PyQt6.QtGui import QBitmap, QGuiApplication, QPainter, QPixmap, QRegion
+from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 from data_hm_vpn.config import BAR_FILE, FADE_MS, SPLASH_FILE, SPLASH_MS, SPLASH_WIDTH
 from data_hm_vpn.settings import app_settings
@@ -105,3 +105,58 @@ def make_splash():
     splash = Splash(pm, QPixmap(str(BAR_FILE)), QSize(width, round(pm.height() / dpr)))
     splash.move(screen.availableGeometry().center() - splash.rect().center())
     return splash
+
+
+class SplashPicture(QWidget):
+    """The splash picture (no loading bar) in the free space of the full window, under the globe.
+
+    It is scaled to fit inside the space, never bigger than the picture itself, with a gap above (to the globe) and
+    at the sides. Its bottom touches the bottom of the widget (= the bottom of the log next to it) and its horizontal
+    centre is the centre of the widget (= the centre of the globe above it).
+    """
+
+    GAP = 12    # pixels kept free above and at the sides
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.source = self.trimmed(QPixmap(str(SPLASH_FILE)))
+        self.cache = (None, None)       # (size asked for, scaled picture)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
+        self.setMinimumHeight(0)
+
+    @staticmethod
+    def trimmed(pixmap):
+        """The picture without its transparent edge, so that its visible bottom touches the bottom of the widget."""
+        if pixmap.isNull():
+            return pixmap
+        mask = pixmap.toImage().createAlphaMask(Qt.ImageConversionFlag.ThresholdAlphaDither | Qt.ImageConversionFlag.ThresholdDither)
+        box = QRegion(QBitmap.fromImage(mask)).boundingRect()
+        return pixmap.copy(box) if not box.isEmpty() else pixmap
+
+    def target_rect(self):
+        """Where the picture goes, in device-independent pixels: (x, y, width, height)."""
+        if self.source.isNull():
+            return None
+        room_w, room_h = self.width() - 2 * self.GAP, self.height() - self.GAP
+        if room_w < 8 or room_h < 8:
+            return None
+        ratio = self.source.width() / self.source.height()
+        w, h = (room_w, room_w / ratio) if room_w / ratio <= room_h else (room_h * ratio, room_h)
+        w, h = min(w, self.source.width()), min(h, self.source.height())    # never bigger than the picture
+        return (self.width() - w) / 2, self.height() - h, w, h
+
+    def paintEvent(self, event):
+        rect = self.target_rect()
+        if rect is None:
+            return
+        x, y, w, h = rect
+        dpr = self.devicePixelRatioF()
+        want = (round(w * dpr), round(h * dpr))
+        if self.cache[0] != want:
+            scaled = self.source.scaled(*want, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            scaled.setDevicePixelRatio(dpr)
+            self.cache = (want, scaled)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        p.drawPixmap(QPointF(x, y), self.cache[1])
+        p.end()

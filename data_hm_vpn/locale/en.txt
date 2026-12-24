@@ -117,11 +117,19 @@ tip.favorite_add = Add to favorites
 tip.mark_on = {service} works with {country} (click to turn off)
 tip.mark_off = Mark: {service} works with {country}
 
+# ---- Settings window (the cog button; the three main.* keys kept their old names so the existing translations still fit)
+settings.title = Settings
+settings.language = Language Selection
+main.splash = Show splash screen at start
+main.updates_at_start = Check for updates at start
+main.updates_at_start_tip = Asks GitHub once when the app starts whether a newer release exists.\nIt only tells you when there is one. Off by default.
+settings.globe_hint = Switch to the full window to use the globe settings.
+
 # ---- Main window
 main.search = Search country or code…
 main.appearance = Appearance
-main.language = Language
 main.about = About
+main.settings = Settings
 main.about_tip = About {title}
 main.window_mode = Window size
 main.window_to_full = Full window with the globe
@@ -130,17 +138,19 @@ main.start = Start
 main.stop = Stop
 main.enable = Enable at boot
 main.disable = Disable at boot
-main.single_note = Only one location at a time
-main.single_tip = Start: stops any other running hide.me location first.\nEnable: disables any other location that starts at boot.
-main.splash = Show splash screen at start
-main.updates_at_start = Check for updates at start
-main.updates_at_start_tip = Asks GitHub once when the app starts whether a newer release exists.\nIt only tells you when there is one. Off by default.
 main.update_list = Update list from hide.me
 main.footer_tip = {title} v{version}: unofficial, not affiliated with hide.me
 main.check_updates = Check for updates
 main.working = Working… (connecting can take a few seconds)
 tip.stop_none = Nothing is connected
 tip.disable_none = Nothing starts at boot
+
+# ---- No longer used (since 2.0 the language button and the "one location at a time" note are gone). The Greek and Hungarian files still have
+# ---- them, so they stay here until the release pass, which deletes these four lines in every language.
+language.tooltip = Language: {name}
+main.language = Language
+main.single_note = Only one location at a time
+main.single_tip = Start: stops any other running hide.me location first.\nEnable: disables any other location that starts at boot.
 
 # ---- hide.me CLI check (the line above the connection status, and the warning window)
 cli.label = hide.me CLI:
@@ -160,7 +170,6 @@ theme.light = Light
 theme.dark = Dark
 theme.system = System
 theme.tooltip = Appearance: {mode}
-language.tooltip = Language: {name}
 
 # ---- Words after a country in the list
 row.connected = connected

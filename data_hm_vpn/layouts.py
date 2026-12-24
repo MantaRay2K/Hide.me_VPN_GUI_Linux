@@ -3,17 +3,21 @@
 The widgets are made once by the window. This module only arranges them, so a layout is easy to change or to add:
 write a function like compact() or full(), list its widgets in the `placed` list and add it to ARRANGE.
 
-compact: today's window, one column.   full: about 1000x700; left = search, Favorites, Recent and the whole list;
-right = the window buttons, the globe, then the status, buttons, options and log. The footer runs under both.
+compact: 500x700, one column: the search bar with the four small buttons, Favorites / Recent, the list, the status,
+the buttons and the log.   full: 1000x700 = the same column on the left and a second 500x700 area on the right: the globe
+(a square, its top level with the search bar) and under it the splash picture. The footer runs under both halves,
+so the picture's bottom and the log's bottom line up.
 """
 import logging
 
-from PyQt6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
+from PyQt6.QtCore import QSize
+from PyQt6.QtWidgets import QHBoxLayout, QStyle, QVBoxLayout, QWidget
 
 from data_hm_vpn import globedata, logfile
 
 COMPACT, FULL = "compact", "full"
-SIZES = {COMPACT: (460, 700), FULL: (1000, 700)}      # the first size of each mode; later the size you left it at
+SIZES = {COMPACT: (500, 700), FULL: (1000, 700)}      # the first size of each mode; later the size you left it at
+MIN_WIDTH = {COMPACT: 460, FULL: 920}                 # narrowest the window can be made (the Settings panel needs about 450)
 
 
 def block(layout, margins=(0, 0, 0, 0)):
@@ -29,42 +33,97 @@ def saved_mode(settings):
     return FULL if settings.value("layout", COMPACT) == FULL else COMPACT
 
 
-def compact(w, placed):
-    root = QVBoxLayout()
+class RightPane(QWidget):
+    """The right half of the full window: the globe, a square as wide as the pane, at the top; under it the splash picture
+    in the space that is left. (Done by hand: a layout cannot make a widget square.)"""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.globe = self.picture = None
+
+    def adopt(self, globe, picture):
+        self.globe, self.picture = globe, picture
+        for part in (globe, picture):
+            part.setParent(self)
+        self.arrange()
+
+    def side(self):
+        return max(1, min(self.width(), self.height()))
+
+    def arrange(self):
+        if self.globe is None:
+            return
+        side = self.side()
+        self.globe.setGeometry(0, 0, side, side)
+        self.picture.setGeometry(0, side, self.width(), max(0, self.height() - side))
+
+    def resizeEvent(self, event):
+        self.arrange()
+        super().resizeEvent(event)
+
+    def minimumSizeHint(self):
+        return QSize(300, 300)
+
+    def sizeHint(self):
+        return QSize(500, 700)
+
+
+def margin(w):
+    return w.style().pixelMetric(QStyle.PixelMetric.PM_LayoutLeftMargin)
+
+
+def spacing(w):
+    """The gap between rows, written down for every layout: a nested layout would otherwise take its parent's spacing."""
+    gap = w.style().pixelMetric(QStyle.PixelMetric.PM_LayoutVerticalSpacing)
+    return gap if gap >= 0 else 6
+
+
+def column(w, placed):
+    """The compact window's column (without the footer): this is the left half of the full window too."""
+    col = QVBoxLayout()
+    col.setSpacing(spacing(w))
     top = QHBoxLayout()
     top.setSpacing(6)
     for widget, stretch in ((w.search, 1), (w.icons_block, 0)):
         top.addWidget(widget, stretch)
         placed.append(widget)
-    root.addLayout(top)
+    col.addLayout(top)
     for widget, stretch in ((w.chips, 0), (w.listw, 1), (w.status_block, 0), (w.btn_block, 0), (w.btn_update, 0),
-                            (w.logw, 0), (w.foot_line, 0), (w.foot_block, 0)):
-        root.addWidget(widget, stretch)
+                            (w.logw, 0)):
+        col.addWidget(widget, stretch)
         placed.append(widget)
+    col.setContentsMargins(0, 0, 0, 0)
+    return col
+
+
+def footer(w, root, placed):
+    for widget in (w.foot_line, w.foot_block):
+        root.addWidget(widget)
+        placed.append(widget)
+
+
+def compact(w, placed):
+    root = QVBoxLayout()
+    m = margin(w)
+    root.setContentsMargins(m, m, m, m)
+    root.setSpacing(spacing(w))
+    root.addLayout(column(w, placed), 1)
+    footer(w, root, placed)
     return root
 
 
 def full(w, placed):
     root = QVBoxLayout()
-    left, right = QVBoxLayout(), QVBoxLayout()
-    for widget, stretch in ((w.search, 0), (w.chips_fav, 0), (w.chips_rec, 0), (w.listw, 1)):
-        left.addWidget(widget, stretch)
-        placed.append(widget)
-    icons = QHBoxLayout()
-    icons.addStretch(1)
-    icons.addWidget(w.icons_block)
-    placed.append(w.icons_block)
-    right.addLayout(icons)
-    for widget, stretch in ((w.globe_panel, 1), (w.status_block, 0), (w.btn_block, 0), (w.btn_update, 0), (w.logw, 0)):
-        right.addWidget(widget, stretch)
-        placed.append(widget)
+    m = margin(w)
+    root.setContentsMargins(m, m, m, m)
+    root.setSpacing(spacing(w))
     body = QHBoxLayout()
-    body.addLayout(left, 4)
-    body.addLayout(right, 6)
+    body.setSpacing(2 * m)             # two halves of 500 pixels, each with its own margin: the left one is the compact window
+    body.addLayout(column(w, placed), 1)
+    body.addWidget(w.right_pane, 1)
+    placed.extend((w.right_pane, w.globe_panel, w.splash_pic))      # the globe and the picture live inside the right pane
     root.addLayout(body, 1)
-    for widget in (w.foot_line, w.foot_block):
-        root.addWidget(widget)
-        placed.append(widget)
+    footer(w, root, placed)
     return root
 
 
@@ -72,9 +131,9 @@ ARRANGE = {COMPACT: compact, FULL: full}
 
 
 def managed(w):
-    widgets = [w.search, w.icons_block, w.chips, w.chips_fav, w.chips_rec, w.listw, w.status_block, w.btn_block,
-               w.btn_update, w.logw, w.foot_line, w.foot_block]
-    return widgets + ([w.globe_panel] if w.globe_panel else [])
+    widgets = [w.search, w.icons_block, w.chips, w.listw, w.status_block, w.btn_block, w.btn_update, w.logw, w.foot_line,
+               w.foot_block]
+    return widgets + ([w.right_pane] if w.globe_panel else [])
 
 
 def ensure_panel(w):
@@ -84,12 +143,16 @@ def ensure_panel(w):
     if not globedata.available():
         return False
     from data_hm_vpn.globepanel import GlobePanel
+    from data_hm_vpn.splash import SplashPicture
     panel = GlobePanel(w.appearance.settings)
     panel.countryClicked.connect(w.pick_from_chip)
     panel.follow_theme(w.palette().color(w.backgroundRole()).lightness() < 128)
     panel.real_selected(w.current_code() if hasattr(w, "listw") else None)
     panel.real_state(w.active, animate=False)
     w.globe_panel = panel
+    w.splash_pic = SplashPicture()
+    w.right_pane = RightPane()
+    w.right_pane.adopt(panel, w.splash_pic)
     return True
 
 
@@ -136,6 +199,8 @@ def switch(w, mode=None):
         logfile.event("ui", "Full window not possible: globe.bin missing or damaged", logging.WARNING)
         return w.layout_mode
     w.sizes[w.layout_mode] = (w.width(), w.height())
+    if target == COMPACT and w.globe_settings is not None:
+        w.globe_settings.dismiss()             # the globe settings need the globe
     w.setMinimumSize(0, 0)
     now = apply(w, target)
     w.update_minimum_height()

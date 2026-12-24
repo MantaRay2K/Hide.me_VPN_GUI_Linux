@@ -8,7 +8,7 @@ import random
 from time import perf_counter
 
 from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QCursor, QFont, QFontMetricsF, QPainter, QPen, QPixmap, QPolygonF, QRadialGradient
+from PyQt6.QtGui import QColor, QCursor, QFont, QFontMetricsF, QPainter, QPen, QPixmap, QPolygonF, QRadialGradient
 from PyQt6.QtWidgets import QToolTip, QWidget
 
 from data_hm_vpn import globecfg, globedata
@@ -61,7 +61,7 @@ class GlobeView(QWidget):
 
     def __init__(self, cfg=None, parent=None):
         super().__init__(parent)
-        self.setMinimumSize(300, 220)
+        self.setMinimumSize(120, 120)
         self.setMouseTracking(True)
         self.codes = globedata.codes()
         self.loc = {c: globedata.location(c) for c in self.codes}   # code -> (English name, lat, lon)
@@ -707,6 +707,7 @@ class GlobeView(QWidget):
         self.draw_marker(p, m, cx, cy, R, self.exit, self.marker_color("exit"), "exit",
                          self.state_color() if self.state != "idle" else pal["land_exit"])
         self.draw_labels(p, self.compute_labels(m, cx, cy, R))
+        self.draw_zoom_label(p)
 
         # frame rate
         t_end = perf_counter()
@@ -721,9 +722,31 @@ class GlobeView(QWidget):
             p.setPen(rgb(SPACE["text"], 170))
             p.setFont(QFont("monospace", 8))
             li = self.dot_level()
-            p.drawText(10, 16, f"paint {sum(self.frame_ms) / len(self.frame_ms):.1f} ms   {self.fps:.0f} fps while moving   "
+            p.drawText(10, self.height() - 10, f"paint {sum(self.frame_ms) / len(self.frame_ms):.1f} ms   {self.fps:.0f} fps while moving   "
                                f"zoom {self.zoom:.1f}x   detail {li} ({len(self.level(li).vec)} dots)")
         p.end()
+
+    ZOOM_MARGIN = 12     # the zoom label keeps this far from the left and top edges
+
+    def zoom_text(self):
+        """The zoom as a percentage: the start is 100%, all the way out 70%."""
+        return f"{round(self.zoom * 100)}%"
+
+    def draw_zoom_label(self, p):
+        """The only information on the globe: the zoom level, top left, in the globe's neon blue on a grey highlight."""
+        font = QFont(self.font())
+        font.setPixelSize(13)
+        font.setBold(True)
+        p.setFont(font)
+        text = self.zoom_text()
+        box = QFontMetricsF(font).boundingRect(text)
+        pad_x, pad_y = 7, 3
+        rect = QRectF(self.ZOOM_MARGIN, self.ZOOM_MARGIN, box.width() + 2 * pad_x, box.height() + 2 * pad_y)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(78, 86, 98, 185))          # grey: readable over the dark space and over neon-blue dots alike
+        p.drawRoundedRect(rect, 5, 5)
+        p.setPen(rgb(SPACE["rim"]))
+        p.drawText(rect, Qt.AlignmentFlag.AlignCenter, text)
 
     def draw_lines(self, p, m, cx, cy, R, lineset, color, alpha, width, smooth, cvec, theta):
         p.setRenderHint(QPainter.RenderHint.Antialiasing, smooth)

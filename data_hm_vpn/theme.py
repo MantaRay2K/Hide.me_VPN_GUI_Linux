@@ -5,7 +5,7 @@ import shutil
 import subprocess
 
 from PyQt6.QtCore import QPointF, QRect, QRectF, Qt
-from PyQt6.QtGui import QColor, QGuiApplication, QIcon, QPainter, QPainterPath, QPalette, QPen, QPixmap
+from PyQt6.QtGui import QColor, QGuiApplication, QIcon, QPainter, QPainterPath, QPalette, QPen, QPixmap, QPolygonF
 
 from data_hm_vpn.config import ICON_FILE
 from data_hm_vpn.launcher import clean_env
@@ -155,6 +155,39 @@ def info_icon(color):
     p.setPen(pen)
     p.drawPoint(QPointF(10, 6.6))
     p.drawLine(QPointF(10, 9.6), QPointF(10, 13.6))
+    p.end()
+    return QIcon(pm)
+
+
+def cog_path(cx, cy, radius, teeth=8):
+    """A cog (toothed rim with a round hole) as one shape, centred on cx, cy; `radius` is the tip of the teeth."""
+    path = QPainterPath()
+    step = 2 * math.pi / teeth
+    root, hole = radius * 0.76, radius * 0.36
+    points = []
+    for i in range(teeth):
+        a = i * step
+        for turn, r in ((-0.30, root), (-0.17, radius), (0.17, radius), (0.30, root)):
+            points.append(QPointF(cx + r * math.cos(a + turn * step), cy + r * math.sin(a + turn * step)))
+    path.addPolygon(QPolygonF(points + [points[0]]))
+    path.addEllipse(QPointF(cx, cy), hole, hole)
+    path.setFillRule(Qt.FillRule.OddEvenFill)
+    return path
+
+
+def cog_icon(color):
+    """The settings button: a cog outline in `color`, drawn like the other icons."""
+    size, dpr = 20, 2
+    pm = QPixmap(size * dpr, size * dpr)
+    pm.setDevicePixelRatio(dpr)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pm)
+    p.setRenderHints(QPainter.RenderHint.Antialiasing)
+    pen = QPen(color, 1.5)
+    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    p.setPen(pen)
+    p.drawPath(cog_path(10, 10, 8.4))
     p.end()
     return QIcon(pm)
 

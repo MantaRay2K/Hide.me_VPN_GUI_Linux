@@ -180,7 +180,7 @@ check(f"{len(refused)} bad requests are refused with exit code 2 and change noth
 # ---- the app uses the helper only while it is installed and current -------------------------------------
 root = fresh()
 w = gui.Window()
-w.resize(460, 700)
+w.resize(500, 700)
 w.show()
 t.pump(app, 0.1)
 calls = []
@@ -243,7 +243,7 @@ about.dismiss()
 w.resize(1, 1)
 t.pump(app, 0.1)
 check("the smallest window still fits the About panel", w.height() >= about.card.heightForWidth(about.card.width()) + 12, (w.height(), about.card.heightForWidth(about.card.width())))
-w.resize(460, 700)
+w.resize(500, 700)
 t.pump(app, 0.1)
 
 about.open()

@@ -135,7 +135,7 @@ w.clipanel.dismiss()
 n = len(lines())
 w.apply_language("el"); w.apply_language("en")
 w.set_appearance("dark"); w.set_appearance("system")
-w.splash_box.setChecked(True); w.splash_box.setChecked(False); w.updates_box.setChecked(True)
+sp = w.settings_panel; sp.splash_switch.setChecked(True); sp.splash_switch.setChecked(False); sp.updates_switch.setChecked(True)
 check("language, appearance and the two options are logged with the old and the new value",
       has("Language: en -> el (Ελληνικά)", None, "option", n) and has("Language: el -> en (English)", None, "option", n)
       and has("Appearance: system -> dark", None, "option", n) and has("Appearance: dark -> system", None, "option", n)

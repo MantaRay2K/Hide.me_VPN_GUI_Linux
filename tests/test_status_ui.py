@@ -114,7 +114,7 @@ check("About buttons open the repository and the license",
       about_opened == [gui.REPO_URL, gui.LICENSE_URL], about_opened)
 w.about.btn_close.click()
 check("About's Close closes it", not w.about.isVisible())
-w.about.open(); w.resize(460, 700); t.pump(app)
+w.about.open(); w.resize(500, 700); t.pump(app)
 w.activateWindow(); t.pump(app); w.about.setFocus()
 for _ in range(3):
     press(QApplication.focusWidget() or w.about, Qt.Key.Key_Tab)
@@ -175,7 +175,7 @@ check("older release -> this copy is newer", ask("v0.9") == "newer", up.pill.tex
 check("no release -> says it couldn't check", ask("") == "error", up.pill.text)
 gui.config.LATEST_URL = "http://127.0.0.1:9/releases/latest"
 check("no connection -> says it couldn't check", ask(f"v{ver}") == "error", up.pill.text)
-for width, height in ((460, 700), (w.minimumSizeHint().width(), w.minimumSizeHint().height())):
+for width, height in ((500, 700), (w.minimumSizeHint().width(), w.minimumSizeHint().height())):
     w.resize(width, height); t.pump(app); w.grab()
     check(f"update panel fits a {width}x{height} window", w.rect().contains(up.card.geometry()),
           (up.card.geometry(), w.rect()))

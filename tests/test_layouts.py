@@ -24,22 +24,38 @@ t.pump(app)
 settings = w.appearance.settings
 check("starts compact", w.layout_mode == layouts.COMPACT and w.globe_panel is None)
 check("the compact window did not load the globe", "data_hm_vpn.globesoft" not in sys.modules and "data_hm_vpn.globepanel" not in sys.modules)
-check("compact size", (w.width(), w.height()) == (460, max(700, w.minimumHeight())), (w.width(), w.height()))
+check("compact size", (w.width(), w.height()) == (500, max(700, w.minimumHeight())), (w.width(), w.height()))
+
+
+def pos_of(widget):
+    return widget.mapTo(w, QPoint(0, 0))
 
 
 def x_of(widget):
-    return widget.mapTo(w, QPoint(0, 0)).x()
+    return pos_of(widget).x()
+
+
+def globe_rect():
+    from PyQt6.QtCore import QRect
+    return QRect(pos_of(w.globe_panel), w.globe_panel.size())
 
 
 def shown():
     return {name: getattr(w, name).isVisible() for name in
-            ("search", "icons_block", "chips", "chips_fav", "chips_rec", "listw", "status_block", "btn_block", "btn_update", "logw", "foot_line", "foot_block")}
+            ("search", "icons_block", "chips", "listw", "status_block", "btn_block", "btn_update", "logw", "foot_line", "foot_block")}
 
 
 s = shown()
-check("compact: one tabbed strip, not the two rows", s["chips"] and not s["chips_fav"] and not s["chips_rec"] and all(v for k, v in s.items() if not k.startswith("chips_")))
+check("compact: every part is visible", all(s.values()), s)
+check("compact: the four small buttons are About, Settings, Appearance and Window size, in this order, and there is no language button",
+      not hasattr(w, "lang_btn") and w.info_btn.isVisible() and w.settings_btn.isVisible() and w.theme_btn.isVisible() and w.mode_btn.isVisible()
+      and x_of(w.info_btn) < x_of(w.settings_btn) < x_of(w.theme_btn) < x_of(w.mode_btn))
+check("compact: the 'Show splash', 'Check for updates' and 'only one location' options are not on the window any more",
+      not any(hasattr(w, n) for n in ("splash_box", "updates_box", "single_note")))
+check("compact: the log got the freed space", w.logw.height() == gui.LOG_HEIGHT and w.logw.height() > 120, w.logw.height())
 check("the window-switch button is there and offers the full window", w.mode_btn.isVisible() and w.mode_btn.toolTip() == tr("main.window_to_full"))
 tabs_before = w.chips.tab
+compact_list_width, compact_list_height = w.listw.width(), w.listw.height()
 
 w.select_code("fr")
 w.search.setText("")
@@ -47,27 +63,70 @@ t.click(app, w, w.mode_btn)
 t.pump(app)
 s = shown()
 check("a click on the button gives the full window", w.layout_mode == layouts.FULL and w.globe_panel is not None)
-check("full: both rows, every other part visible", not s["chips"] and s["chips_fav"] and s["chips_rec"] and all(v for k, v in s.items() if k != "chips") and w.globe_panel.isVisible(), s)
+check("full: the same tabbed strip and every other part visible, and the globe and the splash picture",
+      all(s.values()) and w.globe_panel.isVisible() and w.splash_pic.isVisible(), s)
 check("full: the button now offers the compact window", w.mode_btn.toolTip() == tr("main.window_to_compact"))
-check("full: wide window", w.width() >= 832, w.width())
+check("full: 1000 x 700", (w.width(), w.height()) == (1000, max(700, w.minimumHeight())), (w.width(), w.height()))
+check("full: the left half is the compact window (same list width and height)",
+      abs(w.listw.width() - compact_list_width) <= 1 and abs(w.listw.height() - compact_list_height) <= 1, (w.listw.width(), compact_list_width))
 check("full: the globe is on the right of the list", x_of(w.globe_panel) > x_of(w.listw) + w.listw.width() - 2)
-check("full: the small buttons are above the globe, at the right",
-      w.icons_block.mapTo(w, QPoint(0, 0)).y() < w.globe_panel.mapTo(w, QPoint(0, 0)).y() and x_of(w.icons_block) > x_of(w.globe_panel))
-check("full: the footer runs under both columns", w.foot_block.mapTo(w, QPoint(0, 0)).y() > w.listw.mapTo(w, QPoint(0, 0)).y() + w.listw.height() - 2)
+check("full: the globe is a square", w.globe_panel.width() == w.globe_panel.height() and w.globe_panel.width() > 440, (w.globe_panel.width(), w.globe_panel.height()))
+check("full: the globe's top is level with the search bar and the small buttons",
+      pos_of(w.globe_panel).y() == pos_of(w.search).y() == pos_of(w.icons_block).y(), (pos_of(w.globe_panel).y(), pos_of(w.search).y()))
+check("full: the footer runs under both columns", pos_of(w.foot_block).y() > pos_of(w.listw).y() + w.listw.height() - 2)
+globe_bottom = pos_of(w.globe_panel).y() + w.globe_panel.height()
+check("full: the splash picture is under the globe, with a gap", w.splash_pic.target_rect() is not None
+      and pos_of(w.splash_pic).y() + w.splash_pic.target_rect()[1] >= globe_bottom + 10, (w.splash_pic.target_rect(), globe_bottom))
+sx, sy, sw, sh = w.splash_pic.target_rect()
+check("full: the picture's bottom is the log's bottom", round(pos_of(w.splash_pic).y() + sy + sh) == pos_of(w.logw).y() + w.logw.height(),
+      (pos_of(w.splash_pic).y() + sy + sh, pos_of(w.logw).y() + w.logw.height()))
+check("full: the picture's horizontal centre is the globe's centre",
+      abs((pos_of(w.splash_pic).x() + sx + sw / 2) - (x_of(w.globe_panel) + w.globe_panel.width() / 2)) <= 1)
+check("full: the picture fits inside its space and keeps its shape", sw <= w.splash_pic.width() and sh <= w.splash_pic.height()
+      and abs(sw / sh - 1274 / 686) < 0.01, (sw, sh))
 check("the selected country is still selected", w.current_code() == "fr")
 check("the setting is saved", str(settings.value("layout")) == "full")
-check("the full window has a bigger minimum width", w.minimumWidth() > 460 or w.minimumSizeHint().width() > 460)
+check("the full window has a bigger minimum width", w.minimumWidth() >= 920, w.minimumWidth())
 
-# strips: both rows show the data
+# the Favorites / Recent strip is the compact one
 w.marks.favorites = ["gr", "pl"]
 w.recent = ["us", "de", "jp"]
 w.refresh_chips()
-check("the Favorites row shows the favorites", [b.code for b in w.chips_fav.buttons] == ["gr", "pl"] and w.chips_fav.count.text() == "2/5")
-check("the Recent row shows the recent countries", [b.code for b in w.chips_rec.buttons] == ["us", "de", "jp"])
-check("each row has only its own heading", set(w.chips_fav.tabs) == {"favorites"} and set(w.chips_rec.tabs) == {"recent"}
-      and w.chips_fav.tab == "favorites" and w.chips_rec.tab == "recent")
-w.chips_rec.buttons[1].click()
+check("the strip shows the favorites", w.chips.tab == "favorites" and [b.code for b in w.chips.buttons] == ["gr", "pl"] and w.chips.count.text() == "2/5")
+w.chips.tabs["recent"].click()
+check("and the recent countries on its second tab", [b.code for b in w.chips.buttons] == ["us", "de", "jp"])
+w.chips.buttons[1].click()
 check("a chip in the full window selects that country", w.current_code() == "de")
+w.chips.tabs["favorites"].click()
+
+# the Settings panel and the Globe settings window
+sp = w.settings_panel
+sp.open(); t.pump(app)
+check("Settings in full mode: the Globe settings button is enabled and there is no hint", sp.btn_globe.isEnabled() and not sp.globe_hint.isVisible())
+check("the Settings panel fits the window", w.rect().contains(sp.card.geometry()))
+sp.btn_globe.click(); t.pump(app)
+gs = w.globe_settings
+check("the Globe settings button closes Settings and opens the Globe settings window", not sp.isVisible() and gs is not None and gs.isVisible())
+check("the Globe settings window does not cover the globe", not gs.geometry().intersects(globe_rect()), (gs.geometry(), globe_rect()))
+check("the Globe settings window holds the Test mode tab", gs.tabs.tabText(0) == "Test mode" and w.globe_panel.test_page.window() is w
+      and gs.tabs.widget(0) is w.globe_panel.test_page)
+gs.move_to(QPoint(5000, 5000))
+check("it can be moved, but never out of the window", gs.isVisible() and w.rect().contains(gs.geometry()), gs.geometry())
+gs.move_to(QPoint(-50, -50))
+check("... in any direction", gs.pos() == QPoint(0, 0))
+start = gs.pos()
+gs.bar.mousePressEvent(__import__("PyQt6.QtGui", fromlist=["QMouseEvent"]).QMouseEvent(
+    __import__("PyQt6.QtCore", fromlist=["QEvent"]).QEvent.Type.MouseButtonPress, gs.bar.rect().center().toPointF(),
+    gs.bar.mapToGlobal(gs.bar.rect().center()).toPointF(), gui.Qt.MouseButton.LeftButton, gui.Qt.MouseButton.LeftButton, gui.Qt.KeyboardModifier.NoModifier))
+gs.bar.mouseMoveEvent(__import__("PyQt6.QtGui", fromlist=["QMouseEvent"]).QMouseEvent(
+    __import__("PyQt6.QtCore", fromlist=["QEvent"]).QEvent.Type.MouseMove, (gs.bar.rect().center() + QPoint(40, 30)).toPointF(),
+    gs.bar.mapToGlobal(gs.bar.rect().center() + QPoint(40, 30)).toPointF(), gui.Qt.MouseButton.NoButton, gui.Qt.MouseButton.LeftButton, gui.Qt.KeyboardModifier.NoModifier))
+check("dragging the title bar moves the window", gs.pos() == start + QPoint(40, 30), gs.pos())
+gs.bar.grab_at = None
+gs.bar.close_btn.click()
+check("the close button closes it", not gs.isVisible())
+w.open_globe_settings(); t.pump(app)
+check("it opens again where it was left (inside the window)", gs.isVisible() and w.rect().contains(gs.geometry()))
 
 # many switches: nothing lost or broken
 w.search.setText("ger")
@@ -75,19 +134,28 @@ t.pump(app)
 for _ in range(6):
     layouts.switch(w)
     t.pump(app, 0.05)
-check("six switches later: full again, everything where it should be", w.layout_mode == layouts.FULL and shown()["chips_fav"] and not shown()["chips"])
-names = ("search", "listw", "logw", "btn_start", "btn_stop", "btn_enable", "btn_disable", "cli_line", "status", "splash_box", "updates_box",
-         "btn_update", "single_note", "about", "updates", "connecting", "favfull", "clipanel")
+check("six switches later: full again, everything where it should be", w.layout_mode == layouts.FULL and shown()["chips"] and w.globe_panel.isVisible())
+check("the Globe settings window closed when the window went compact", not gs.isVisible())
+names = ("search", "listw", "logw", "btn_start", "btn_stop", "btn_enable", "btn_disable", "cli_line", "status",
+         "btn_update", "about", "updates", "settings_panel", "connecting", "favfull", "clipanel")
 check("every widget still belongs to the window", all(getattr(w, n).window() is w for n in names), [n for n in names if getattr(w, n).window() is not w])
 check("the search text survived the switches", w.search.text() == "ger")
 w.search.setText("")
 layouts.switch(w)
 t.pump(app)
-check("back to compact: the old size", w.layout_mode == layouts.COMPACT and (w.width(), w.height()) == (460, max(700, w.minimumHeight())), (w.width(), w.height()))
-check("back to compact: the one tabbed strip again", shown()["chips"] and not shown()["chips_fav"] and not shown()["chips_rec"] and w.chips.tab == tabs_before)
-check("the globe panel is kept (and idle with nothing to show)", w.globe_panel is not None and not w.globe_panel.isVisible())
+check("back to compact: the old size", w.layout_mode == layouts.COMPACT and (w.width(), w.height()) == (500, max(700, w.minimumHeight())), (w.width(), w.height()))
+check("back to compact: the strip is still there and on its old tab", shown()["chips"] and w.chips.tab == tabs_before)
+check("the globe panel is kept (and idle with nothing to show)", w.globe_panel is not None and not w.globe_panel.isVisible() and not w.splash_pic.isVisible())
 check("the tabbed strip still works in compact", w.chips.tabs["recent"].isEnabled())
 check("compact is saved again", str(settings.value("layout")) == "compact")
+sp.open(); t.pump(app)
+check("Settings in compact mode: the Globe settings button is greyed out and a hint says why",
+      not sp.btn_globe.isEnabled() and sp.globe_hint.isVisible() and sp.globe_hint.text() == tr("settings.globe_hint"))
+sp.btn_globe.click(); t.pump(app)
+check("pressing the greyed-out button does nothing", sp.isVisible() and not gs.isVisible())
+sp.dismiss()
+w.open_globe_settings()
+check("and the window cannot be opened in compact mode either", not gs.isVisible())
 
 # a new window starts in the mode that was saved
 layouts.switch(w)

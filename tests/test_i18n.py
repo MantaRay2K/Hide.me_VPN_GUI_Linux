@@ -83,7 +83,7 @@ put(fake_locale, "zz", "_name = Zed\nbutton.close = ZZ-Close\nabout.summary = ZZ
                        "tab.favorites = ZZ-Fav\ntab.recent = ZZ-Rec\nhint.favorites = ZZ no favorites\nstatus.connected = ZZ on:\n"
                        "status.not_connected = ZZ off\nstatus.boot = ZZ boot:\nstatus.disabled = ZZ none\n"
                        "chip.not_listed = {name} ZZ unlisted\nbanner.favorites_full = ZZ full\n"
-                       "main.start = ZZ-Start\nmain.search = ZZ search\nmain.single_tip = ZZ one\\nat a time\ntheme.system = ZZ-System\n"
+                       "main.start = ZZ-Start\nmain.search = ZZ search\nmain.updates_at_start_tip = ZZ one\\nat a time\ntheme.system = ZZ-System\n"
                        "theme.tooltip = ZZ look: {mode}\nrow.connected = zz-on\nmenu.star = ZZ-Star\ntip.stop_none = ZZ idle\n"
                        "error.pkexec_message = ZZ no pkexec\nerror.exit_code = ZZ exit {code}\n")
 put(fake_locale, "en", (REAL_DIR / "en.txt").read_text(encoding="utf-8"))   # the real English texts
@@ -124,7 +124,7 @@ win = gui.Window(appearance)
 win.retranslate()
 check("main window: button and search box use the language", win.btn_start.text() == "ZZ-Start" and win.search.placeholderText() == "ZZ search")
 check("main window: a text the language lacks shows English", win.btn_stop.text() == "Stop")
-check("main window: multi-line tooltip (\\n) works", win.single_note.toolTip() == "ZZ one\nat a time", win.single_note.toolTip())
+check("Settings panel: multi-line tooltip (\\n) works", win.settings_panel.updates_switch.toolTip() == "ZZ one\nat a time", win.settings_panel.updates_switch.toolTip())
 win.update_theme_button()
 check("appearance tooltip names the mode in the language",
       win.theme_btn.toolTip() == "ZZ look: " + {"system": "ZZ-System", "light": "Light", "dark": "Dark"}[win.appearance.mode], win.theme_btn.toolTip())

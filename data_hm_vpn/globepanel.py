@@ -1,4 +1,7 @@
-"""The globe panel of the full window: the software globe plus the Test mode row under it.
+"""The globe panel of the full window: the software globe with the zoom level on it (the window makes it square).
+
+The Test mode controls (Home, Exit, Connect, Disconnect, Auto demo) are not on the window any more: they are built here
+as `test_page`, which the Globe settings window shows in its Test mode tab.
 
 Test mode ON: you choose Home and Exit yourself, press Connect / Disconnect or let Auto demo do it, and a click on the
 globe picks the exit (like the lab prototype). Test mode OFF: those controls are greyed out and the real values are
@@ -8,8 +11,8 @@ The texts here are English only on purpose (globe settings are never translated)
 """
 import random
 
-from PyQt6.QtCore import QLocale, QTimer, pyqtSignal
-from PyQt6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PyQt6.QtCore import QLocale, QSize, QTimer, pyqtSignal
+from PyQt6.QtWidgets import QCheckBox, QComboBox, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from data_hm_vpn import globecfg
 from data_hm_vpn.globesoft import GlobeView
@@ -40,6 +43,8 @@ class GlobePanel(QWidget):
         self.active = set()                # the countries really connected
         self.starting = False              # a real start command is running
 
+        self.view.setParent(self)
+
         self.test_box = QCheckBox("Test mode")
         self.test_box.setToolTip("On: you choose Home and Exit and press Connect. Off: the real home and the real connection are shown.")
         self.home_box, self.exit_box = QComboBox(), QComboBox()
@@ -54,20 +59,28 @@ class GlobePanel(QWidget):
         self.auto_timer = QTimer(self)
         self.auto_timer.timeout.connect(self.auto_step)
 
-        row1 = QHBoxLayout()
-        for widget in (self.test_box, QLabel("Home"), self.home_box, QLabel("Exit"), self.exit_box):
-            row1.addWidget(widget)
-        row1.addStretch(1)
-        row2 = QHBoxLayout()
+        # the Test mode tab of the Globe settings window
+        self.test_page = QWidget()
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(10)
+        grid.addWidget(QLabel("Home"), 0, 0)
+        grid.addWidget(self.home_box, 0, 1)
+        grid.addWidget(QLabel("Exit"), 1, 0)
+        grid.addWidget(self.exit_box, 1, 1)
+        grid.setColumnStretch(1, 1)
+        buttons = QHBoxLayout()
         for widget in (self.connect_btn, self.disconnect_btn, self.auto):
-            row2.addWidget(widget)
-        row2.addStretch(1)
-        box = QVBoxLayout(self)
-        box.setContentsMargins(0, 0, 0, 0)
-        box.setSpacing(4)
-        box.addWidget(self.view, 1)
-        box.addLayout(row1)
-        box.addLayout(row2)
+            buttons.addWidget(widget)
+        note = QLabel("Test mode lets you try the globe: pick any Home and Exit and press Connect. "
+                      "With Test mode off the globe shows your real home and your real connection.")
+        note.setWordWrap(True)
+        note.setForegroundRole(note.palette().ColorRole.PlaceholderText)
+        page = QVBoxLayout(self.test_page)
+        page.addWidget(self.test_box)
+        page.addWidget(note)
+        page.addLayout(grid)
+        page.addLayout(buttons)
+        page.addStretch(1)
 
         self.test_box.setChecked(bool(self.cfg["test_mode"]))
         self.view.picked.connect(self.on_picked)
@@ -78,6 +91,16 @@ class GlobePanel(QWidget):
         self.disconnect_btn.clicked.connect(self.view.disconnect_)
         self.auto.toggled.connect(self.toggle_auto)
         self.apply_mode(first=True)
+
+    def sizeHint(self):
+        return QSize(300, 300)
+
+    def minimumSizeHint(self):
+        return QSize(160, 160)
+
+    def resizeEvent(self, event):
+        self.view.setGeometry(self.rect())
+        super().resizeEvent(event)
 
     # ---- real values ------------------------------------------------------------------------------------------------
     @property

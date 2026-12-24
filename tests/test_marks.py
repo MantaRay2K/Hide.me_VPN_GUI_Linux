@@ -42,7 +42,7 @@ def read(path):
 
 def new_window():
     w = gui.Window()
-    w.resize(460, 700)
+    w.resize(500, 700)
     w.show()
     t.pump(app, 0.1)
     return w
@@ -269,7 +269,7 @@ w.favfull.open_for("es", w.marks.favorites)
 press(w.favfull, Qt.Key.Key_Tab)
 check("Tab stays inside the panel", QApplication.focusWidget() in w.favfull.stops or QApplication.focusWidget() is w.favfull)
 w.favfull.dismiss()
-for size in ((460, 700), (w.minimumSizeHint().width(), w.minimumSizeHint().height())):
+for size in ((500, 700), (w.minimumSizeHint().width(), w.minimumSizeHint().height())):
     w.resize(*size); t.pump(app, 0.1); w.favfull.open_for("es", w.marks.favorites); t.pump(app, 0.05); w.grab()
     check(f"the panel fits a {size[0]}x{size[1]} window", w.rect().contains(w.favfull.card.geometry()), (w.favfull.card.geometry(), w.rect()))
     w.favfull.dismiss()
@@ -412,7 +412,7 @@ for mode in ("light", "dark"):
             check(f"{mode}, {where}: full-colour {tag} is visible and in its colour (contrast {c_on:.1f})",
                   top2 is not None and c_on >= 2.0 and dist(top2, QColor(gui.theme.MARK_ON[tag][dark])) < 40, (top2 and top2.name(), c_on))
 long_row = QFontMetrics(w.font()).horizontalAdvance("United Arab Emirates   (ae)   — connected, starts at boot")
-check("long rows are shortened so they never run under the marks",
-      gui.countrylist.CountryDelegate.text_room(w.listw.viewport().width(), 36) < long_row)
+check("long rows are shortened so they never run under the marks (the window is wide now: ask for a narrower list)",
+      gui.countrylist.CountryDelegate.text_room(300, 36) < long_row < gui.countrylist.CountryDelegate.text_room(900, 36))
 w.close()
 t.finish()

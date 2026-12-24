@@ -1,10 +1,10 @@
-"""The pop-up panels over the window: About, Update, Favorites-full and Connecting."""
+"""The pop-up panels over the window: About, Update, Settings, Favorites-full and Connecting."""
 
-from PyQt6.QtCore import QEvent, QRectF, QTimer, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, QRectF, QSize, QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter, QPalette, QPen
-from PyQt6.QtWidgets import QApplication, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QApplication, QComboBox, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from data_hm_vpn import logfile
+from data_hm_vpn import i18n, language, logfile
 from data_hm_vpn.config import CREDIT, LICENSE_NAME, LICENSE_URL, RELEASES_URL, REPO_URL, __version__
 from data_hm_vpn.countries import name_of
 from data_hm_vpn.i18n import t
@@ -12,7 +12,7 @@ from data_hm_vpn.marks import MARKS_MAX
 from data_hm_vpn.polkit import polkit_state
 from data_hm_vpn.theme import info_icon
 from data_hm_vpn.updatecheck import ReleaseCheck, version_tuple
-from data_hm_vpn.widgets import Banner, ChipButton, ProgressBanner, StatusPill, WarningBanner
+from data_hm_vpn.widgets import Banner, ChipButton, ProgressBanner, SettingsBanner, StatusPill, ToggleSwitch, WarningBanner
 
 
 # What the connecting panel says for each command is in the language files: job.<kind>.<field>.
@@ -49,13 +49,15 @@ class Overlay(QWidget):
     the panel, Esc, or switching to another app closes it.
     """
 
+    WIDTH = 330   # the card's width; a panel with wider rows says its own
+
     def __init__(self, parent):
         super().__init__(parent)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.before = None  # what had the keyboard before we opened
         self.stops = []     # what Tab moves between
         self.card = QWidget(self)
-        self.card.setFixedWidth(330)
+        self.card.setFixedWidth(self.WIDTH)
         centre = QGridLayout(self)
         centre.addWidget(self.card, 0, 0, Qt.AlignmentFlag.AlignCenter)
         parent.installEventFilter(self)  # follow its size and focus
@@ -102,14 +104,14 @@ class Overlay(QWidget):
             banner.retranslate()
 
     def fit_width(self):
-        """330 pixels, as always; wider only when the buttons need it (long translations), never wider than the window."""
+        """The panel's usual width (330 pixels); wider only when the buttons need it (long translations), never wider than the window."""
         layout = self.card.layout()
         if layout is not None:
             layout.invalidate()   # right after a text change Qt still remembers the old sizes
             layout.activate()
         need = layout.minimumSize().width() if layout is not None else 0
-        room = max(self.parentWidget().width() - 24, 330)
-        self.card.setFixedWidth(min(max(330, need), room))
+        room = max(self.parentWidget().width() - 24, self.WIDTH)
+        self.card.setFixedWidth(min(max(self.WIDTH, need), room))
 
     NAME = "Panel"   # each panel says its own name, for the log file
 
@@ -131,8 +133,8 @@ class Overlay(QWidget):
     def eventFilter(self, obj, event):
         if event.type() == QEvent.Type.Resize:
             self.setGeometry(obj.rect())
-        elif event.type() == QEvent.Type.WindowDeactivate and self.isVisible():
-            self.dismiss()
+        elif event.type() == QEvent.Type.WindowDeactivate and self.isVisible() and QApplication.activePopupWidget() is None:
+            self.dismiss()      # (an open drop-down list is part of the panel, not another app)
         return False
 
     def paintEvent(self, event):
@@ -307,6 +309,109 @@ class UpdateOverlay(Overlay):
                 Overlay.open(self)   # not self.open(): that would ask GitHub a second time
             else:
                 self.report.emit("Open the version number (bottom left) to read about the update")
+
+
+class SettingsOverlay(Overlay):
+    """The cog button: language, the two start-up switches and the way to the globe settings."""
+
+    NAME = "Settings window"   # for the log file
+    WIDTH = 420
+    GLOBE_BUTTON = "Globe settings"   # English only, like the globe settings window it opens
+
+    globeRequested = pyqtSignal()
+
+    def __init__(self, parent, on_language, on_splash, on_updates, splash_on, updates_on, is_full):
+        super().__init__(parent)
+        self.on_language, self.splash_on, self.updates_on, self.is_full = on_language, splash_on, updates_on, is_full
+        body = self.banner_layout(SettingsBanner())
+        body.setSpacing(12)
+        body.setContentsMargins(24, 18, 24, 0)
+
+        self.lang_label, self.splash_label, self.updates_label = QLabel(), QLabel(), QLabel()
+        self.lang_box = QComboBox()
+        self.lang_box.setIconSize(QSize(20, 15))
+        self.lang_box.setMinimumWidth(150)
+        self.lang_box.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.lang_box.activated.connect(self.language_picked)
+        self.splash_switch, self.updates_switch = ToggleSwitch(), ToggleSwitch()
+        self.splash_switch.toggled.connect(on_splash)
+        self.updates_switch.toggled.connect(on_updates)
+        for label, control in ((self.lang_label, self.lang_box), (self.splash_label, self.splash_switch),
+                               (self.updates_label, self.updates_switch)):
+            label.setWordWrap(True)      # a long translation goes on a second line
+            row = QHBoxLayout()
+            row.setSpacing(12)
+            row.addWidget(label, 1)       # no alignment flag: the label may take all the room, so a long text wraps right
+            row.addWidget(control, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            body.addLayout(row)
+        body.addSpacing(6)
+
+        self.btn_globe = QPushButton(self.GLOBE_BUTTON)
+        self.btn_globe.clicked.connect(self.open_globe)
+        self.globe_hint = QLabel()
+        self.globe_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.globe_hint.setWordWrap(True)
+        self.globe_hint.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        small = self.globe_hint.font()
+        if small.pointSizeF() > 0:
+            small.setPointSizeF(max(7.0, small.pointSizeF() - 1.0))
+        self.globe_hint.setFont(small)
+        self.btn_close = QPushButton()
+        self.btn_close.clicked.connect(self.dismiss)
+        self.btn_close.setMinimumWidth(130)
+        body.addWidget(self.btn_globe)
+        body.addWidget(self.globe_hint)
+        body.addWidget(self.btn_close, 0, Qt.AlignmentFlag.AlignHCenter)
+        for b in (self.btn_globe, self.btn_close):
+            b.setMinimumHeight(32)
+            b.setAutoDefault(True)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.stops = [self.lang_box, self.splash_switch, self.updates_switch, self.btn_globe, self.btn_close]
+        self.retranslate()
+        self.refresh()
+
+    def retranslate(self):
+        super().retranslate()
+        self.lang_label.setText(t("settings.language"))
+        self.splash_label.setText(t("main.splash"))
+        self.updates_label.setText(t("main.updates_at_start"))
+        self.updates_label.setToolTip(t("main.updates_at_start_tip"))
+        self.updates_switch.setToolTip(t("main.updates_at_start_tip"))
+        self.globe_hint.setText(t("settings.globe_hint"))
+        for control, label in ((self.lang_box, self.lang_label), (self.splash_switch, self.splash_label),
+                               (self.updates_switch, self.updates_label)):
+            control.setAccessibleName(label.text())
+
+    def refresh(self):
+        """The controls show what is saved right now (the full window decides whether the globe settings can open)."""
+        self.lang_box.blockSignals(True)
+        self.lang_box.clear()
+        for code, name in language.available().items():
+            self.lang_box.addItem(language.flag_icon(code), name, code)
+        self.lang_box.setCurrentIndex(max(0, self.lang_box.findData(i18n.current())))
+        self.lang_box.blockSignals(False)
+        for switch, on in ((self.splash_switch, self.splash_on()), (self.updates_switch, self.updates_on())):
+            switch.blockSignals(True)
+            switch.setChecked(on)
+            switch.slid = 1.0 if on else 0.0
+            switch.blockSignals(False)
+        full = self.is_full()
+        self.btn_globe.setEnabled(full)
+        self.globe_hint.setVisible(not full)
+
+    def open(self):
+        self.refresh()
+        super().open()
+        self.lang_box.setFocus()
+
+    def language_picked(self, index):
+        code = self.lang_box.itemData(index)
+        if code and code != i18n.current():
+            self.on_language(code)       # the window redraws every text, this panel too
+
+    def open_globe(self):
+        self.dismiss()
+        self.globeRequested.emit()
 
 
 class FavoritesFullOverlay(Overlay):
