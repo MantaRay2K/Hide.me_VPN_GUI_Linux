@@ -99,7 +99,8 @@ class Window(QWidget):
         self.codes = load_codes()
         self.marks = Marks(config.USER_DIR / "marks.json")
         self.recent = parse_recent(self.appearance.settings.value("recent", ""))
-        self.expanded = set(str(self.appearance.settings.value("expanded", "")).split())   # countries whose city servers are shown
+        self.expanded = set()      # countries whose city servers are shown: never remembered, every start is all closed
+        self.appearance.settings.remove("expanded")        # (an older version saved them)
         self.icons = {}
         self.active, self.enabled = set(), set()
         self.logged_state = None   # what the log file last said about running / starts-at-boot
@@ -486,33 +487,49 @@ class Window(QWidget):
             self.select_code(keep)
 
     def toggle_expand(self, country):
-        """The + / - box of a country: show or hide its city servers (remembered in settings.ini)."""
+        """The + / - box of a country: show or hide its city servers (for this session only). The country gets the
+        selection and stays where it was on the screen, so that the list does not jump away from it."""
         if not countries.cities_of(country):
             return
-        keep = self.current_code()
+        item = self.item_of(country)
+        before = self.listw.visualRect(self.listw.indexFromItem(item)).top() if item and not item.isHidden() else None
         if country in self.expanded:
             self.expanded.discard(country)
         else:
             self.expanded.add(country)
-        self.appearance.settings.setValue("expanded", " ".join(sorted(self.expanded)))
-        self.appearance.settings.sync()
         logfile.event("ui", f"City servers of {place(country)}: {'shown' if country in self.expanded else 'hidden'}")
         self.apply_filter()
-        self.select_code(keep if keep and not self.row_hidden(keep) else country)
+        if item is not None:
+            self.listw.doItemsLayout()                     # (the list lays itself out a moment later: do it now)
+            self.listw.setAutoScroll(False)                # selecting must not scroll by itself
+            self.listw.setCurrentItem(item)
+            self.listw.setAutoScroll(True)
+            if before is not None:
+                self.keep_row_at(item, before)
         self.listw.viewport().update()
 
-    def row_hidden(self, code):
+    def item_of(self, code):
         for i in range(self.listw.count()):
             it = self.listw.item(i)
             if it.data(Qt.ItemDataRole.UserRole) == code:
-                return it.isHidden()
-        return True
+                return it
+        return None
+
+    def keep_row_at(self, item, top):
+        """Scroll so that `item` is `top` pixels from the top of the list again (as far as the list is long enough)."""
+        rect = self.listw.visualRect(self.listw.indexFromItem(item))
+        if not rect.height() or rect.top() == top:
+            return
+        bar = self.listw.verticalScrollBar()
+        if self.listw.verticalScrollMode() == QListWidget.ScrollMode.ScrollPerItem:
+            bar.setValue(bar.value() + round((rect.top() - top) / rect.height()))      # one step is one row
+        else:
+            bar.setValue(bar.value() + rect.top() - top)
 
     def select_code(self, code, center=False):
         owner = countries.parent_of(code)
         if owner != code and owner not in self.expanded and not self.search.text().strip():
             self.expanded.add(owner)         # a city that is picked (a chip, the Recent list) opens its country
-            self.appearance.settings.setValue("expanded", " ".join(sorted(self.expanded)))
             self.apply_filter()
         hint = QListWidget.ScrollHint.PositionAtCenter if center else QListWidget.ScrollHint.EnsureVisible
         for i in range(self.listw.count()):
@@ -677,11 +694,17 @@ class Window(QWidget):
             self.update_status()
             self.update_buttons()
         if select and self.listw.currentItem() is None:
-            for pool in (self.active, self.enabled):
-                for code in sorted(pool):
-                    self.select_code(code)
-                    if self.current_code():
-                        return
+            # at the start the countries are all closed, except those of the city servers that are connected right now
+            self.expanded.update(countries.parent_of(c) for c in self.active if countries.is_city(c))
+            self.apply_filter()
+            for code in sorted(self.active):
+                self.select_code(code)
+                if self.current_code():
+                    return
+            for code in sorted(self.enabled):              # starts at boot: its row is selected, a closed country stays closed
+                self.select_code(countries.parent_of(code))
+                if self.current_code():
+                    return
 
     def update_buttons(self, *_):
         code = self.current_code()

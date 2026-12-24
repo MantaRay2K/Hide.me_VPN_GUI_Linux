@@ -1,6 +1,6 @@
 """The country list: one row per location with flag, name and marks."""
 
-from PyQt6.QtCore import QEvent, QPoint, QRect, QRectF, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QFontMetrics, QIcon, QPainter, QPalette, QPen
 from PyQt6.QtWidgets import QApplication, QListWidget, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QToolTip
 
@@ -10,6 +10,7 @@ from data_hm_vpn.theme import MARK_AREA, draw_mark, mark_layout
 
 
 GUTTER = 22     # the left strip of every row: the + / - box of a country that has city servers
+BOX = 13        # the + / - box: an odd size, so that its middle is a pixel and the cross is sharp and in the centre
 INDENT = 14     # a city row is moved this much to the right of its country's flag
 
 
@@ -32,7 +33,7 @@ class CountryDelegate(QStyledItemDelegate):
     @staticmethod
     def box_of(row):
         """The clickable + / - box in the left strip."""
-        return QRect(row.left() + 4, row.top() + (row.height() - 14) // 2, 14, 14)
+        return QRect(row.left() + 4, row.top() + (row.height() - BOX) // 2, BOX, BOX)
 
     def expand_at(self, code, row, pos):
         return bool(cities_of(code)) and QRect(row.left(), row.top(), GUTTER, row.height()).contains(pos)
@@ -61,10 +62,10 @@ class CountryDelegate(QStyledItemDelegate):
                 painter.setBrush(glow)
             painter.drawRoundedRect(QRectF(box).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3)
             painter.setBrush(Qt.BrushStyle.NoBrush)
-            c = box.center()
-            painter.drawLine(c.x() - 3, c.y(), c.x() + 4, c.y())
+            cx, cy = box.x() + BOX / 2, box.y() + BOX / 2          # the middle of the box (the middle of a pixel)
+            painter.drawLine(QPointF(cx - 3.5, cy), QPointF(cx + 3.5, cy))
             if not expanded:
-                painter.drawLine(c.x(), c.y() - 3, c.x(), c.y() + 4)
+                painter.drawLine(QPointF(cx, cy - 3.5), QPointF(cx, cy + 3.5))
         elif is_city(code):
             x, mid = row.left() + 11, row.top() + row.height() // 2
             last = cities_of(parent_of(code))[-1] == code

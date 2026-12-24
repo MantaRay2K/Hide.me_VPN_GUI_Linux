@@ -11,7 +11,8 @@ from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QCursor, QFont, QFontMetricsF, QPainter, QPen, QPixmap, QPolygonF, QRadialGradient
 from PyQt6.QtWidgets import QToolTip, QWidget
 
-from data_hm_vpn import globecfg, globedata
+from data_hm_vpn import globecfg, globedata, globenodes
+from data_hm_vpn.countries import english_name, parent_of
 from data_hm_vpn.globelook import (AMBER, ARC_PRESETS, D2R, DARK, GLIDE_BOOST, GREEN, LIGHT_GLOBE, SPACE, angle_between, draw_icon,
                                    ease, lerp_lon, mix, rgb, slerp, to_latlon, unit, view_matrix)
 
@@ -64,9 +65,10 @@ class GlobeView(QWidget):
         self.setMinimumSize(120, 120)
         self.setMouseTracking(True)
         self.codes = globedata.codes()
-        self.loc = {c: globedata.location(c) for c in self.codes}   # code -> (English name, lat, lon)
+        self.loc = self.make_places()                # code -> (English name, lat, lon): the countries and the city servers
         self._levels = [None, None, None]            # the dot levels are made when they are first needed
-        self.pin_vec = {c: unit(self.loc[c][1], self.loc[c][2]) for c in self.codes}
+        self.node_vec = {c: unit(self.loc[c][1], self.loc[c][2]) for c in self.loc}    # where a marker or the arc ends
+        self.pin_vec = self.make_pins()              # the dots that are drawn and can be picked (a place that has the spot of another is left out)
         self.line_cache = {}
         self.cfg = globecfg.defaults()
         if cfg:
@@ -177,12 +179,33 @@ class GlobeView(QWidget):
         self.arc_world = self.make_arc()
         self.update()
 
+    def make_places(self):
+        """The countries (the hub city of globe.bin, or the node of globenodes) and then the city / state servers."""
+        loc = {c: globedata.location(c) for c in self.codes}
+        for c, (lat, lon) in globenodes.COUNTRY_POINTS.items():
+            if c in loc:
+                loc[c] = (loc[c][0], lat, lon)
+        for city, (lat, lon) in globenodes.CITY_POINTS.items():
+            if parent_of(city) in loc:
+                loc[city] = (english_name(city), lat, lon)
+        return loc
+
+    def make_pins(self):
+        pins, spots = {}, []
+        for c in self.loc:                           # countries first, so that a country wins where a city has the same spot
+            spot = (self.loc[c][1], self.loc[c][2])
+            if all(globenodes.degrees_between(spot, other) > 0.15 for other in spots):
+                spots.append(spot)
+                pins[c] = self.node_vec[c]
+        return pins
+
     def cats(self, li):
         """Per dot of level li: 0 other land, 1 a hide.me country, 2 the exit, 3 the home."""
         key = (self.home, self.exit)
         have = self._cats.get(li)
         if have is None or have[0] != key:
-            mp = [0] + [3 if c == self.home else 2 if c == self.exit else 1 for c in self.codes]
+            home, exit_ = parent_of(self.home), parent_of(self.exit)       # a city server lights up its country
+            mp = [0] + [3 if c == home else 2 if c == exit_ else 1 for c in self.codes]
             have = (key, [mp[o] for o in self.level(li).owner])
             self._cats[li] = have
         return have[1]
@@ -213,7 +236,7 @@ class GlobeView(QWidget):
         mid = slerp(a, b, 0.5)
         r = ang / 2
         for c in (self.home, self.exit):
-            clat, clon, rad = globedata.cap(c)
+            clat, clon, rad = globedata.cap(parent_of(c))
             r = max(r, angle_between(mid, unit(clat, clon)) + rad * D2R)
         z = (self.cfg["fit"] / 100.0) / (0.72 * math.sin(min(r, math.pi / 2)))
         return 1.0 if z < 1.2 else min(self.ZMAX, z)
@@ -233,7 +256,7 @@ class GlobeView(QWidget):
         self.recolor()
         self.phase = 0.0
         self.progress = 0.0
-        a, b = self.pin_vec[self.home], self.pin_vec[self.exit]
+        a, b = self.node_vec[self.home], self.node_vec[self.exit]
         mid0 = mid = slerp(a, b, 0.5) if angle_between(a, b) > 1e-3 else b
         n = (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
         nl = math.sqrt(sum(c * c for c in n))
@@ -297,7 +320,7 @@ class GlobeView(QWidget):
 
     # ---- geometry ------------------------------------------------------------------------------------------------------
     def make_arc(self, n=110):
-        a, b = self.pin_vec[self.home], self.pin_vec[self.exit]
+        a, b = self.node_vec[self.home], self.node_vec[self.exit]
         ang = angle_between(a, b)
         if ang < 1e-3:
             return []
@@ -663,7 +686,8 @@ class GlobeView(QWidget):
         for code, color, on in ((self.home, self.col("home"), True), (self.exit, self.state_color(), active)):
             if not on:
                 continue
-            ring = self.lineset("o" + code, lambda c=code: globedata.outline(c))
+            owner = parent_of(code)
+            ring = self.lineset("o" + owner, lambda c=owner: globedata.outline(c))
             if not moving:
                 self.draw_lines(p, m, cx, cy, R, ring, color, int(70 * glow), 4.0, True, cvec, theta)
             self.draw_lines(p, m, cx, cy, R, ring, color, 235, 1.4, not moving, cvec, theta)
@@ -819,7 +843,7 @@ class GlobeView(QWidget):
                 p.drawEllipse(pos, 13, 13)
 
     def draw_marker(self, p, m, cx, cy, R, code, color, role, ring_color=None):
-        sx, sy, z, _, _ = self.project(m, self.pin_vec[code], cx, cy, R)
+        sx, sy, z, _, _ = self.project(m, self.node_vec[code], cx, cy, R)
         if z <= 0.02:
             return
         glow, size = self.cfg["glow"], self.cfg["marker_size"]
@@ -860,7 +884,7 @@ class GlobeView(QWidget):
         metrics = {True: QFontMetricsF(self.label_font(True)), False: QFontMetricsF(self.label_font(False))}
 
         def add(code, bold, force=False):
-            sx, sy, z, _, _ = self.project(m, self.pin_vec[code], cx, cy, R)
+            sx, sy, z, _, _ = self.project(m, self.node_vec[code], cx, cy, R)
             if z <= 0.08:
                 return
             fm = metrics[bold]
@@ -879,7 +903,7 @@ class GlobeView(QWidget):
             add(self.exit, True, True)
         if cfg["all_names"]:
             codes = [c for c in self.codes if c not in (self.home, self.exit)]
-            codes.sort(key=lambda c: -self.project(m, self.pin_vec[c], cx, cy, R)[2])     # the ones facing us first
+            codes.sort(key=lambda c: -self.project(m, self.node_vec[c], cx, cy, R)[2])     # the ones facing us first
             for c in codes:
                 add(c, False)
         return out

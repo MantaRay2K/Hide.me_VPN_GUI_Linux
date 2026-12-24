@@ -69,9 +69,10 @@ w.toggle_mark("us", "expand")
 t.pump(app)
 check("the + / - box opens a country: its 16 cities show under it, in order",
       rows()[rows().index("us") + 1:rows().index("us") + 17] == list(countries.cities_of("us")) and len(rows()) == 57 + 16)
-check("the open state is saved", str(w.appearance.settings.value("expanded")) == "us")
+check("the open state is not remembered (every start is all closed)", not w.appearance.settings.contains("expanded"))
+check("the clicked country is the selected one", w.current_code() == "us")
 w.toggle_mark("us", "expand")
-check("and closes it again", "atlanta" not in rows() and w.expanded == set() and str(w.appearance.settings.value("expanded")) == "")
+check("and the box closes it again", "atlanta" not in rows() and w.expanded == set() and w.current_code() == "us")
 w.toggle_mark("xx", "expand")
 check("a country without city servers has no box (nothing happens)", w.expanded == set())
 
@@ -148,20 +149,78 @@ check("a click on a city chip selects the city and opens its country", w.current
 w.toggle_mark("miami", "discord")
 check("Discord and Reddit marks work for a city", w.marks.has_tag("miami", "discord"))
 
-# the list is remembered
+# nothing is remembered: a new window starts all closed, unless a city server is connected right now
+w.appearance.settings.setValue("expanded", "de fr")       # (what an older version saved)
+t.reset_fake_state()
 w2 = gui.Window()
-check("a new window opens the countries that were open", "us" in w2.expanded and "miami" in [
-    w2.listw.item(i).data(Qt.ItemDataRole.UserRole) for i in range(w2.listw.count()) if not w2.listw.item(i).isHidden()])
+shown2 = lambda win: [win.listw.item(i).data(Qt.ItemDataRole.UserRole) for i in range(win.listw.count()) if not win.listw.item(i).isHidden()]
+check("a new window starts with every country closed", w2.expanded == set() and len(shown2(w2)) == 57 and not w2.appearance.settings.contains("expanded"))
 w2.deleteLater()
+t.set_active("miami")
+w2 = gui.Window()
+w2.show()
+t.pump(app)
+check("started while connected to a city: its country is open and the city is selected",
+      w2.expanded == {"us"} and w2.current_code() == "miami" and "miami" in shown2(w2) and "boston" in shown2(w2), (w2.expanded, w2.current_code()))
+check("no other country is open", len(shown2(w2)) == 57 + 16)
+w2.deleteLater()
+t.reset_fake_state()
+t.set_active("de")
+t.set_enabled("paris")
+w2 = gui.Window()
+check("started while connected to a country: nothing opens", w2.expanded == set() and w2.current_code() == "de")
+w2.deleteLater()
+t.reset_fake_state()
+t.set_enabled("paris")
+w2 = gui.Window()
+check("a city that only starts at boot: its country is selected but stays closed", w2.expanded == set() and w2.current_code() == "fr" and "paris" not in shown2(w2))
+w2.deleteLater()
+t.reset_fake_state()
 
-# the globe knows countries only
+# the + / - box: centred cross, the clicked country is selected and stays where it is on the screen
+w.expanded.clear(); w.apply_filter(); w.search.setText("")
+bar = lw.verticalScrollBar()
+w.select_code("za")
+lw.scrollToItem(w.item_of("ca"), lw.ScrollHint.PositionAtCenter)
+t.pump(app)
+y_before = row_rect("ca").top()
+vis_before = lw.viewport().rect().contains(row_rect("ca").center())
+w.toggle_mark("ca", "expand")
+t.pump(app)
+check("the box selects its country (the old selection was far away)", w.current_code() == "ca", w.current_code())
+check("the list does not jump: the country is on the same line after opening", vis_before and row_rect("ca").top() == y_before, (y_before, row_rect("ca").top()))
+w.toggle_mark("ca", "expand")
+t.pump(app)
+check("and after closing", row_rect("ca").top() == y_before, (y_before, row_rect("ca").top()))
+w.select_code("pl")
+w.toggle_mark("fr", "expand")
+t.pump(app)
+w.select_code("paris")
+w.toggle_mark("fr", "expand")
+t.pump(app)
+check("closing from the box with a city of it selected: the country is selected", w.current_code() == "fr" and "paris" not in rows())
+
+w.select_code("pl")
+lw.scrollToItem(w.item_of("fr"), lw.ScrollHint.PositionAtCenter)
+t.pump(app)
+img = lw.viewport().grab().toImage()
+row = row_rect("fr")
+box = lw.delegate.box_of(row)
+bg = img.pixelColor(row.left() + 1, row.top() + 1)
+ink = [(x, y) for x in range(box.left() + 2, box.right() - 1) for y in range(box.top() + 2, box.bottom() - 1) if abs(img.pixelColor(x, y).lightness() - bg.lightness()) > 40]
+xs, ys = [p_[0] for p_ in ink], [p_[1] for p_ in ink]
+check("the + sign is in the middle of its box", ink and min(xs) - box.left() == box.right() - max(xs) and min(ys) - box.top() == box.bottom() - max(ys),
+      (box, min(xs), max(xs), min(ys), max(ys)))
+w.expanded.clear(); w.apply_filter()
+
+# the globe: a city server has its own spot
 layouts.switch(w)
 t.pump(app, 0.4)
 p = w.globe_panel
 p.real_state({"miami", "fr"})
-check("a connected city server shows on the globe as its country", p.active == {"us", "fr"}, p.active)
+check("a connected city server is kept as it is on the globe", p.active == {"miami", "fr"}, p.active)
 p.real_selected("paris")
-check("a selected city is its country on the globe", p.sel == "fr")
+check("a selected city is the exit of the globe", p.sel == "paris")
 
 # every row of a full list has a flag
 check("every row has an icon", all(not lw.item(i).icon().isNull() for i in range(lw.count())))

@@ -173,6 +173,40 @@ check("High detail is made only after zooming in with High allowed", v._levels[2
 v.set_option("detail_max", 0)
 check("Low detail only: never more than allowed", v.dot_level() == 0)
 
+# city / state nodes and the general US node (globenodes.py)
+from data_hm_vpn import countries, globenodes  # noqa: E402
+
+check("every city server has a spot, and nothing else is in the table", set(globenodes.CITY_POINTS) == set(countries.CITY_NAMES))
+check("every spot is a real latitude and longitude", all(-90 <= la <= 90 and -180 <= lo <= 180 for la, lo in globenodes.CITY_POINTS.values()))
+nv = globesoft.GlobeView()
+check("the globe has a place for every country and every city, with its English name",
+      all(c in nv.loc for c in nv.codes) and all(c in nv.loc and nv.loc[c][0] == countries.english_name(c) for c in countries.CITY_NAMES))
+check("countries stay the only ones in codes() and in the names option", nv.codes == globedata.codes() and not set(nv.codes) & set(countries.CITY_NAMES))
+check("a city can be the exit; its country lights up, the marker is on the city",
+      (nv.set_exit("miami"), nv.exit == "miami", nv.node_vec["miami"] != nv.node_vec["us"], 2 in nv.cats(0))[1:] == (True, True, True))
+us = codes_us = [i for i, c in enumerate(nv.codes) if c == "us"][0] + 1
+lit = {nv.level(0).owner[i] for i, k in enumerate(nv.cats(0)) if k == 2}
+check("only the dots of the country of the city are the exit", lit == {us}, lit)
+nv.connect_("miami")
+nv.advance(30)
+check("the arc and the connection work with a city (connected, arc has points)", nv.state == "connected" and len(nv.make_arc()) > 10, nv.state)
+nv.grab()
+nv.disconnect_()
+nv.advance(30)
+check("and it disconnects again", nv.state == "idle")
+check("a city is never in test mode's picking by accident: picking a country pin gives a code the globe knows", nv.pick(QPointF(-1, -1)) in ("", None))
+here = globenodes.COUNTRY_POINTS["us"]
+cities_us = [globenodes.CITY_POINTS[c] for c in countries.cities_of("us")]
+check("the general US node is the middle of the mainland (not New York, not Alaska)",
+      nv.loc["us"][1:] == here and 38 < here[0] < 43 and -102 < here[1] < -96, nv.loc["us"])
+check("and it keeps at least 4.5 degrees from every state node",
+      min(globenodes.degrees_between(here, p) for p in cities_us) >= globenodes.MIN_GAP, min(globenodes.degrees_between(here, p) for p in cities_us))
+check("the node is inside the mainland: the nearest land dot owner there is the US", nv.owner_at(globesoft.unit(*here)) == "us")
+check("pins: places on the same spot are drawn once, and a country wins over its city",
+      "us" in nv.pin_vec and "miami" in nv.pin_vec and "paris" not in nv.pin_vec and "fr" in nv.pin_vec and "amsterdam1" not in nv.pin_vec and "berlin" in nv.pin_vec)
+check("every country has a pin", all(c in nv.pin_vec for c in nv.codes))
+nv.deleteLater()
+
 # not Qt test / Qt svg, not the prototype
 mods = {m for m in sys.modules if m.startswith(("PyQt6.QtTest", "PyQt6.QtSvg"))}
 check("no QtTest or QtSvg", not mods, mods)

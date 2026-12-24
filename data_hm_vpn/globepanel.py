@@ -129,13 +129,13 @@ class GlobePanel(QWidget):
     def sync_boxes(self):
         for box, code in ((self.home_box, self.view.home), (self.exit_box, self.view.exit)):
             box.blockSignals(True)
-            box.setCurrentIndex(max(0, box.findData(code)))
+            box.setCurrentIndex(max(0, box.findData(parent_of(code))))
             box.blockSignals(False)
 
     def show_real(self, animate=True):
         """Home, exit and the connection of the globe from the real values."""
         self.view.set_home(self.real_home())
-        active = sorted(c for c in self.active if c in self.codes)
+        active = sorted(c for c in self.active if c in self.view.loc)
         if active:
             if self.view.state == "idle" or self.view.exit != active[0]:
                 if animate:
@@ -145,7 +145,7 @@ class GlobePanel(QWidget):
         else:
             if self.view.state != "idle":
                 self.view.disconnect_()
-            if self.sel in self.codes:
+            if self.sel in self.view.loc:
                 self.view.set_exit(self.sel)
         self.sync_boxes()
 
@@ -178,17 +178,15 @@ class GlobePanel(QWidget):
 
     # ---- what the window tells us (all of them do nothing in Test mode) ---------------------------------------------
     def real_selected(self, code):
-        code = parent_of(code)          # the globe knows countries: a city server is its country
-        self.sel = code
-        if not self.test_mode and code in self.codes and self.view.state == "idle" and not self.starting:
+        self.sel = code                 # a country or a city server: the globe has a spot for both
+        if not self.test_mode and code in self.view.loc and self.view.state == "idle" and not self.starting:
             self.view.set_exit(code)
             self.sync_boxes()
 
     def real_start(self, code):
-        code = parent_of(code)
         self.sel = code
         self.starting = True
-        if not self.test_mode and code in self.codes:
+        if not self.test_mode and code in self.view.loc:
             self.view.set_hold(True)          # wait at the end of the arc until the command is done
             self.view.connect_(code)
             self.sync_boxes()
@@ -208,7 +206,7 @@ class GlobePanel(QWidget):
 
     def real_state(self, active, animate=True):
         """The connected countries as the system reports them (also changes made outside the app)."""
-        self.active = {parent_of(c) for c in active}
+        self.active = set(active)
         if not self.test_mode and not self.starting:
             self.show_real(animate=animate)
 
@@ -223,7 +221,7 @@ class GlobePanel(QWidget):
 
     def on_picked(self, code):
         if self.test_mode:
-            self.exit_box.setCurrentIndex(max(0, self.exit_box.findData(code)))    # also sets the exit
+            self.exit_box.setCurrentIndex(max(0, self.exit_box.findData(parent_of(code))))    # also sets the exit (the box has countries only)
         else:
             self.countryClicked.emit(code)
 
