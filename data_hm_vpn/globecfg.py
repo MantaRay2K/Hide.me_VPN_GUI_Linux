@@ -11,7 +11,7 @@ DEFAULTS = dict(
     auto_zoom=True, fit=80.0, zoom_limit=45.0, arc_preset="Splash neon", arc_custom_a="#35d8f0", arc_custom_b="#ff5fd2",
     arc_mid=50.0, c_land=None, c_hideme=None, c_home=None, c_connecting=None, c_connected=None, c_home_marker=None,
     c_exit_marker=None, home_icon="Dot", exit_icon="Dot", glide=False, glide_strength=50.0, detail_max=0,
-    home="", test_mode=False)     # these two are kept by the globe panel: home "" = the country of the computer's locale
+    home="", test_mode=False, engine="2d")     # these two are kept by the globe panel: home "" = the country of the computer's locale
 
 # (lowest, highest) of every number: what the sliders of the lab allowed
 LIMITS = dict(
@@ -28,6 +28,19 @@ def defaults():
 
 def _color_ok(text):
     return isinstance(text, str) and len(text) == 7 and text[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in text[1:])
+
+
+ENGINES = (("auto", "Auto"), ("2d", "2D Software"), ("3d", "3D Hardware"))   # "Globe Engine Type" (English only)
+FALLBACK_HOME = "de"
+
+
+def home_from_locale(locale_name, codes, fallback=FALLBACK_HOME):
+    """'el_GR.UTF-8' -> 'gr'. hide.me says 'uk' for Great Britain. A country without a hide.me location gives the fallback."""
+    name = (locale_name or "").split(".")[0].split("@")[0]
+    parts = name.replace("-", "_").split("_")
+    code = parts[1].lower() if len(parts) > 1 else ""
+    code = "uk" if code == "gb" else code
+    return code if code in codes else fallback
 
 
 def clean(key, value):
@@ -52,6 +65,8 @@ def clean(key, value):
                 return default
             lo, hi = LIMITS.get(key, (x, x))
             return max(lo, min(hi, x))
+        if key == "engine":
+            return value if value in dict(ENGINES) else default
         return str(value)
     except (TypeError, ValueError):
         return default

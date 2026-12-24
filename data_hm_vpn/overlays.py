@@ -1,10 +1,11 @@
 """The pop-up panels over the window: About, Update, Settings, Favorites-full and Connecting."""
 
 from PyQt6.QtCore import QEvent, QRectF, QSize, QTimer, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QPainter, QPalette, QPen
+from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette, QPen
 from PyQt6.QtWidgets import QApplication, QComboBox, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from data_hm_vpn import i18n, language, logfile
+from data_hm_vpn import globecfg, i18n, language, logfile
+from data_hm_vpn.flags import flag_pixmap
 from data_hm_vpn.config import CREDIT, LICENSE_NAME, LICENSE_URL, RELEASES_URL, REPO_URL, __version__
 from data_hm_vpn.countries import name_of
 from data_hm_vpn.i18n import t
@@ -289,7 +290,7 @@ class SettingsOverlay(Overlay):
 
     NAME = "Settings window"   # for the log file
     WIDTH = 420
-    GLOBE_BUTTON = "Globe settings"   # English only, like the globe settings window it opens
+    GLOBE_BUTTON = "Globe Advanced Settings"   # English only, like the window it opens and the two globe options below it
 
     globeRequested = pyqtSignal()
 
@@ -318,12 +319,7 @@ class SettingsOverlay(Overlay):
         self.updates_switch.toggled.connect(actions["updates"])
         for label, control in ((self.lang_label, self.lang_box), (self.splash_label, self.splash_switch),
                                (self.updates_label, self.updates_switch), (self.layout_label, self.layout_box)):
-            label.setWordWrap(True)      # a long translation goes on a second line
-            row = QHBoxLayout()
-            row.setSpacing(12)
-            row.addWidget(label, 1)       # no alignment flag: the label may take all the room, so a long text wraps right
-            row.addWidget(control, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            body.addLayout(row)
+            body.addLayout(self.row(label, control))
         body.addSpacing(6)
 
         self.password_line = QLabel()     # the custom password window: its state and one button for it
@@ -347,17 +343,44 @@ class SettingsOverlay(Overlay):
         self.btn_close.setMinimumWidth(130)
         body.addWidget(self.password_line)
         body.addWidget(self.btn_password)
+        # the two globe options (English only, like the globe settings)
+        self.engine_label, self.home_label = QLabel("Globe Engine Type"), QLabel("Select your country for globe start point")
+        self.engine_box, self.home_box = QComboBox(), QComboBox()
+        for code, name in globecfg.ENGINES:
+            self.engine_box.addItem(name, code)
+        self.home_box.setIconSize(QSize(20, 15))
+        self.home_box.setMaxVisibleItems(15)
+        for box in (self.engine_box, self.home_box):
+            box.setMinimumWidth(150)
+            box.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.engine_box.activated.connect(lambda i: self.actions["engine"](self.engine_box.itemData(i)))
+        self.home_box.activated.connect(lambda i: self.actions["home"](self.home_box.itemData(i)))
+        self.engine_label.setAccessibleName("Globe Engine Type")
+        self.engine_box.setAccessibleName("Globe Engine Type")
+        self.home_box.setAccessibleName("Select your country for globe start point")
+        self.globe_rows = [self.engine_label, self.engine_box, self.home_label, self.home_box]
         body.addWidget(self.btn_globe)
         body.addWidget(self.globe_hint)
+        body.addLayout(self.row(self.engine_label, self.engine_box))
+        body.addLayout(self.row(self.home_label, self.home_box))
         body.addWidget(self.btn_close, 0, Qt.AlignmentFlag.AlignHCenter)
         for b in (self.btn_password, self.btn_globe, self.btn_close):
             b.setMinimumHeight(32)
             b.setAutoDefault(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
         self.stops = [self.lang_box, self.splash_switch, self.updates_switch, self.layout_box, self.btn_password, self.btn_globe,
-                      self.btn_close]
+                      self.engine_box, self.home_box, self.btn_close]
         self.retranslate()
         self.refresh()
+
+    def row(self, label, control):
+        """A name on the left, its control on the right."""
+        label.setWordWrap(True)          # a long translation goes on a second line
+        row = QHBoxLayout()
+        row.setSpacing(12)
+        row.addWidget(label, 1)           # no alignment flag: the label may take all the room, so a long text wraps right
+        row.addWidget(control, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        return row
 
     def retranslate(self):
         super().retranslate()
@@ -402,6 +425,15 @@ class SettingsOverlay(Overlay):
             switch.blockSignals(False)
         self.layout_box.setCurrentIndex(max(0, self.layout_box.findData(self.state["layout"]())))
         self.refresh_password()
+        homes = self.state["homes"]()          # without the map data there is no globe: its two options are hidden
+        for widget in self.globe_rows:
+            widget.setVisible(bool(homes))
+        self.engine_box.setCurrentIndex(max(0, self.engine_box.findData(self.state["engine"]())))
+        self.home_box.clear()
+        for code, name in homes:
+            pixmap = flag_pixmap(code, 20, 15)
+            self.home_box.addItem(QIcon(pixmap) if pixmap else QIcon(), name, code)
+        self.home_box.setCurrentIndex(max(0, self.home_box.findData(self.state["home"]())))
         full = self.state["full"]()
         self.btn_globe.setEnabled(full)
         self.globe_hint.setVisible(not full)

@@ -46,7 +46,7 @@ if __name__ == "__main__" and len(sys.argv) > 1:
         sys.exit(polkit.uninstall_polkit())
 
 try:
-    from PyQt6.QtCore import QEvent, QPoint, QProcess, QRect, QProcessEnvironment, QSize, QTimer, QUrl, Qt
+    from PyQt6.QtCore import QEvent, QLocale, QPoint, QProcess, QRect, QProcessEnvironment, QSize, QTimer, QUrl, Qt
     from PyQt6.QtGui import QAction, QActionGroup, QBrush, QColor, QDesktopServices, QGuiApplication, QPalette
     from PyQt6.QtWidgets import (
         QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QPlainTextEdit, QPushButton, QToolButton, QVBoxLayout, QWidget,
@@ -59,7 +59,7 @@ except ImportError:
 # Helpers
 # --------------------------------------------------------------------------
 from data_hm_vpn.flags import FLAG_PNG_B64, flag_emoji, flag_pixmap, make_flag_icon  # noqa: E402  (the app uses make_flag_icon; the tests the rest)
-from data_hm_vpn import clicheck, countries, countrylist, i18n, language, layouts, locations, logfile, overlays, settings, theme, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
+from data_hm_vpn import clicheck, countries, countrylist, globecfg, globedata, i18n, language, layouts, locations, logfile, overlays, settings, theme, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
 from data_hm_vpn.config import APP_ID, AUTHOR, CREDIT, LICENSE_NAME, LICENSE_URL, REPO_URL  # noqa: E402
 from data_hm_vpn.countries import name_of, place, places  # noqa: E402
 from data_hm_vpn.countrylist import CountryList  # noqa: E402
@@ -227,9 +227,11 @@ class Window(QWidget):
         self.info_btn.clicked.connect(self.about.open)
         self.settings_panel = SettingsOverlay(
             self, dict(language=self.apply_language, splash=self.set_splash, updates=self.set_updates_at_start,
-                       layout=self.set_layout_start, password=self.do_polkit),
+                       layout=self.set_layout_start, password=self.do_polkit,
+                       engine=lambda code: self.set_globe_option("engine", code), home=lambda code: self.set_globe_option("home", code)),
             dict(splash=splash_wanted, updates=lambda: updatecheck.wanted(self.appearance.settings),
-                 layout=lambda: layouts.start_choice(self.appearance.settings), full=lambda: self.layout_mode == layouts.FULL))
+                 layout=lambda: layouts.start_choice(self.appearance.settings), full=lambda: self.layout_mode == layouts.FULL,
+                 engine=lambda: self.globe_saved("engine"), home=self.globe_home, homes=self.globe_home_choices))
         self.settings_panel.globeRequested.connect(self.open_globe_settings)
         self.settings_btn.clicked.connect(self.settings_panel.open)
         self.updates = UpdateOverlay(self, self.open_url)
@@ -343,6 +345,34 @@ class Window(QWidget):
         self.appearance.settings.sync()
         logfile.event("option", f"Window layout at start: {old} -> {choice}")
 
+    # ---- the two globe options of the Settings panel (saved in [globe]; the globe may not exist yet) --------------------------
+    def globe_saved(self, key):
+        return globecfg.load(self.appearance.settings)[key]
+
+    def globe_home_choices(self):
+        """[(code, name)] of the countries the globe can start from: the ones with map data (the hide.me countries); [] without it."""
+        if not globedata.available():
+            return []
+        return sorted(((c, globedata.location(c)[0]) for c in globedata.codes() if globedata.location(c)), key=lambda x: x[1])
+
+    def globe_home(self):
+        """The saved start country, or the country of the computer's locale (the same as the globe uses)."""
+        codes = globedata.codes() if globedata.available() else []
+        saved = self.globe_saved("home")
+        return saved if saved in codes else globecfg.home_from_locale(QLocale.system().name(), codes)
+
+    def set_globe_option(self, key, value):
+        store = self.appearance.settings
+        old = self.globe_saved(key)
+        value = globecfg.clean(key, value)
+        if value == old:
+            return
+        globecfg.save_keys(store, {key: value}, [key])
+        store.sync()
+        logfile.event("option", f"Globe {'start country' if key == 'home' else 'engine'}: {old or 'from the locale'} -> {value}")
+        if self.globe_panel is not None:
+            self.globe_panel.option_saved(key, value)
+
     def check_updates_at_start(self):
         """Called once by main() after the window is shown: with the option on, ask GitHub quietly."""
         if updatecheck.wanted(self.appearance.settings):
@@ -368,8 +398,6 @@ class Window(QWidget):
         self.mode_btn.setToolTip(t("main.window_to_full" if compact else "main.window_to_compact"))
         green, red = self.lock_colors()
         dark = self.palette().color(QPalette.ColorRole.Base).lightness() < 128
-        if self.globe_panel:
-            self.globe_panel.follow_theme(dark)
         self.cli_line.set_colors(green, red, QColor("#ffb02e") if dark else QColor("#e08a00"))
 
     def show_appearance_menu(self):

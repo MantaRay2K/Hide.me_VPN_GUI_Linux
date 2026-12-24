@@ -15,19 +15,10 @@ from PyQt6.QtCore import QLocale, QSize, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QCheckBox, QComboBox, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from data_hm_vpn import globecfg
+from data_hm_vpn.globecfg import FALLBACK_HOME, home_from_locale      # (tests reach them here)
 from data_hm_vpn.globesoft import GlobeView
 
-FALLBACK_HOME = "de"
 AUTO_MS = 7000
-
-
-def home_from_locale(locale_name, codes, fallback=FALLBACK_HOME):
-    """'el_GR.UTF-8' -> 'gr'. hide.me says 'uk' for Great Britain. A country without a hide.me location gives the fallback."""
-    name = (locale_name or "").split(".")[0].split("@")[0]
-    parts = name.replace("-", "_").split("_")
-    code = parts[1].lower() if len(parts) > 1 else ""
-    code = "uk" if code == "gb" else code
-    return code if code in codes else fallback
 
 
 class GlobePanel(QWidget):
@@ -44,7 +35,6 @@ class GlobePanel(QWidget):
         self.starting = False              # a real start command is running
 
         self.view.setParent(self)
-        self.dark = True                   # the app's look, told by follow_theme
         self.changed = set()               # options changed in the Globe settings window and not saved yet
         self.save_timer = QTimer(self)
         self.save_timer.setSingleShot(True)
@@ -158,28 +148,29 @@ class GlobePanel(QWidget):
                 self.view.set_exit(self.sel)
         self.sync_boxes()
 
-    def follow_theme(self, dark):
-        """The globe's own look follows the app (Light / Dark) unless the user chose one in the globe settings."""
-        self.dark = dark
-        self.view.set_option("light", not dark)
-
     # ---- the options of the Globe settings window (saved in settings.ini a moment after the last change) ----------------
     def set_option(self, key, value):
         self.view.set_option(key, value)
         self.changed.add(key)
         self.save_timer.start(600)
 
+    def option_saved(self, key, value):
+        """An option that the Settings panel saved itself (the globe may not exist when it is saved): the Home country
+        and the engine type."""
+        self.cfg[key] = value
+        if key == "home" and not self.test_mode:
+            self.show_real(animate=False)
+
     def reset_options(self, keys):
-        """Back to the defaults for `keys` (the light look goes back to following the app)."""
+        """Back to the defaults for `keys`."""
         defaults = globecfg.defaults()
-        defaults["light"] = not self.dark
         self.view.set_options({key: defaults[key] for key in keys})
         self.changed.update(keys)
         self.flush_options()
 
     def flush_options(self):
         self.save_timer.stop()
-        keys, self.changed = self.changed - {"light"}, set()      # the light look follows the app: it is not saved
+        keys, self.changed = self.changed, set()
         if keys:
             globecfg.save_keys(self.settings, self.view.cfg, keys)
             self.settings.sync()

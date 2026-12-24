@@ -162,7 +162,6 @@ def ensure_panel(w):
     from data_hm_vpn.splash import SplashPicture
     panel = GlobePanel(w.appearance.settings)
     panel.countryClicked.connect(w.pick_from_chip)
-    panel.follow_theme(w.palette().color(w.backgroundRole()).lightness() < 128)
     panel.real_selected(w.current_code() if hasattr(w, "listw") else None)
     panel.real_state(w.active, animate=False)
     w.globe_panel = panel

@@ -127,7 +127,7 @@ settings.layout = Window Layout at startup
 settings.layout_full = Full
 settings.layout_compact = Compact
 settings.layout_last = Save on exit
-settings.globe_hint = Switch to the full window to use the globe settings.
+settings.globe_hint = Switch to the full window to use the Globe Advanced Settings.
 
 # ---- Main window
 main.search = Search country or code…

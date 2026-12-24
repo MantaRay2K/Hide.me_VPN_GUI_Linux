@@ -52,10 +52,11 @@ class Banner(QWidget):
     """Top of the About and update panels: the icon and neon lettering on the icon's dark blue."""
 
     CYAN, MAGENTA = QColor("#35e0ff"), QColor("#ff5ad9")
+    HEIGHT = 198
 
     def __init__(self):
         super().__init__()
-        self.setFixedHeight(198)
+        self.setFixedHeight(self.HEIGHT)
         self.retranslate()
 
     def retranslate(self):
@@ -80,21 +81,22 @@ class Banner(QWidget):
         sea.setColorAt(1, QColor("#050f1c"))
         p.fillRect(self.rect(), sea)
 
-        # circuit traces down both sides, and a few bubbles, like the icon
+        # circuit traces down both sides, and a few bubbles, like the icon (drawn for 198 pixels, scaled to the height)
+        k = h / 198
         trace = QColor(self.CYAN)
         trace.setAlpha(55)
         p.setPen(QPen(trace, 1.2))
         for points in (((0, 26), (34, 26), (52, 44), (84, 44)), ((0, 66), (24, 66), (40, 82), (40, 112)),
                        ((0, 128), (58, 128), (70, 116))):
             for mirror in (False, True):
-                line = [QPointF(w - x if mirror else x, y) for x, y in points]
+                line = [QPointF(w - x if mirror else x, y * k) for x, y in points]
                 for a, b in zip(line, line[1:]):
                     p.drawLine(a, b)
                 p.drawEllipse(line[-1], 2, 2)
         trace.setAlpha(110)
         p.setPen(QPen(trace, 1))
         for x, y, r in ((0.17, 96, 5), (0.22, 82, 2.5), (0.82, 90, 4), (0.86, 70, 2), (0.78, 106, 2)):
-            p.drawEllipse(QPointF(w * x, y), r, r)
+            p.drawEllipse(QPointF(w * x, y * k), r * k, r * k)
 
     def paint_words(self, p, title, number_text):
         """The chrome title and, below it, the neon number."""

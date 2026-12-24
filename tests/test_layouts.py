@@ -159,12 +159,48 @@ pg.reset_keys(["c_land", "arc_preset", "arc_custom_a", "arc_custom_b"])
 check("Reset on the Colors and Arc tabs", gp.view.cfg["c_land"] is None and gp.view.cfg["arc_preset"] == "Splash neon" and pg.arc_box.currentData() == "Splash neon")
 pg.reg["light"][1].setChecked(not pg.reg["light"][1].isChecked())
 gp.flush_options()
-check("the light look follows the app and is never saved", settings.value("globe/light") is None)
+check("the light globe is the user's choice and is saved", settings.value("globe/light") is not None and gp.view.cfg["light"] is True)
+pg.reset_keys(["light"])
+check("Reset puts the dark globe back (and removes the saved choice)", gp.view.cfg["light"] is False and settings.value("globe/light") is None
+      and not pg.reg["light"][1].isChecked())
 check("the dot detail choices show their dots", [pg.reg["detail_max"][1].itemText(i).split(" - ")[0] for i in range(3)] == ["High", "Medium", "Low"]
       and "dots" in pg.reg["detail_max"][1].itemText(0))
 gp.set_option("spin", 99)
 check("an out-of-range value is cut to the limit", gp.view.cfg["spin"] == 30.0)
 gp.reset_options(["spin"])
+
+check("the window is called Globe Advanced Settings, with a picture header and neon-blue tabs",
+      gs.bar.accessibleName() == "Globe Advanced Settings" and gs.bar.height() == 150 and "35d8f0" in gs.tabs.styleSheet())
+check("the window fits in the main window", w.rect().contains(gs.geometry()), (gs.geometry(), w.rect()))
+check("the Settings button is called Globe Advanced Settings", sp.btn_globe.text() == "Globe Advanced Settings")
+
+# the globe engine and the start country, in the Settings panel
+sp.open(); t.pump(app)
+check("Globe Engine Type: Auto, 2D Software, 3D Hardware, 2D Software by default (the safe choice)",
+      [sp.engine_box.itemText(i) for i in range(3)] == ["Auto", "2D Software", "3D Hardware"] and sp.engine_box.currentData() == "2d"
+      and sp.engine_label.text() == "Globe Engine Type")
+sp.engine_box.activated.emit(2)
+check("choosing 3D Hardware saves it", str(settings.value("globe/engine")) == "3d" and gui.globecfg.load(settings)["engine"] == "3d")
+sp.engine_box.activated.emit(1)
+check("choosing 2D Software again removes the saved value", settings.value("globe/engine") is None)
+settings.setValue("globe/engine", "nonsense")
+check("a damaged engine value means 2D Software", gui.globecfg.load(settings)["engine"] == "2d")
+settings.remove("globe/engine")
+check("Select your country for globe start point: every country with map data, with a flag, by name",
+      sp.home_box.count() == len(gui.globedata.codes()) and not sp.home_box.itemIcon(0).isNull()
+      and [sp.home_box.itemText(i) for i in range(sp.home_box.count())] == sorted(sp.home_box.itemText(i) for i in range(sp.home_box.count()))
+      and sp.home_label.text() == "Select your country for globe start point")
+check("it shows the country of the locale when nothing is saved", sp.home_box.currentData() == gp.real_home() == w.globe_home())
+idx = sp.home_box.findData("jp")
+sp.home_box.activated.emit(idx)
+check("choosing a country saves it and moves the globe's start point", str(settings.value("globe/home")) == "jp" and gp.real_home() == "jp"
+      and gp.view.home == "jp", (settings.value("globe/home"), gp.view.home))
+sp.refresh()
+check("... and the list shows it the next time", sp.home_box.currentData() == "jp")
+sp.dismiss()
+settings.remove("globe/home")
+gp.option_saved("home", "")
+check("without a saved choice the locale decides again", gp.real_home() == w.globe_home())
 
 # many switches: nothing lost or broken
 w.search.setText("ger")
@@ -335,13 +371,16 @@ check("Test mode off: the real values are back", v.home == p.real_home() and v.e
 check("Test mode off is remembered, controls greyed out again", settings.value("globe/test_mode") is None and not p.home_box.isEnabled())
 p.real_state(set())
 
-# the globe follows the light / dark look of the app
+# the globe is dark in every look of the app; the light globe is the user's choice
 w.appearance.set_mode("dark")
 t.pump(app)
 check("dark app: dark globe", v.cfg["light"] is False)
 w.appearance.set_mode("light")
 t.pump(app)
-check("light app: light globe", v.cfg["light"] is True)
+check("light app: the globe is still dark", v.cfg["light"] is False)
+w.appearance.set_mode("system")
+t.pump(app)
+check("a new globe panel is dark too", gui.globecfg.load(settings)["light"] is False)
 
 for name in ("layouts", "globepanel"):
     src = (t.REPO / "data_hm_vpn" / f"{name}.py").read_text()
