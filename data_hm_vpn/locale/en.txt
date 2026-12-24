@@ -113,6 +113,8 @@ status.disabled = Disabled
 
 # ---- Tooltips in the country list ({service} is Discord or Reddit, keep it)
 tip.favorite_remove = Favorite (click to remove)
+tip.expand = Show the city servers of {country}
+tip.collapse = Hide the city servers of {country}
 tip.favorite_add = Add to favorites
 tip.mark_on = {service} works with {country} (click to turn off)
 tip.mark_off = Mark: {service} works with {country}

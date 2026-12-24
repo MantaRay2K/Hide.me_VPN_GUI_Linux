@@ -19,7 +19,8 @@ def visible():
     return [w.listw.item(i).text() for i in range(w.listw.count()) if not w.listw.item(i).isHidden()]
 
 
-check("list shows all 57 countries", w.listw.count() == 57)
+check("list has the 57 countries and their 41 city servers, the cities hidden in closed countries", w.listw.count() == 57 + 41
+      and sum(not w.listw.item(i).isHidden() for i in range(w.listw.count())) == 57)
 check("starts disconnected", w.active == set() and w.enabled == set())
 
 pick("pl"); t.click(app, w, w.btn_start)

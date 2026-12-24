@@ -28,11 +28,51 @@ COUNTRIES = {
 }
 
 
+# --------------------------------------------------------------------------
+# City / state servers: 41 in 11 countries. The server name goes after the @ exactly like a country code
+# (hide.me@miami.service). Names as hide.me lists them; the US ones carry their state.
+# --------------------------------------------------------------------------
+CITIES = {
+    "au": {"melbourne": "Melbourne", "perth": "Perth", "sydney": "Sydney"},
+    "ca": {"calgary": "Calgary", "montreal": "Montreal", "toronto": "Toronto", "vancouver": "Vancouver"},
+    "fi": {"fi1": "Helsinki #1", "fi2": "Helsinki #2"},
+    "fr": {"bordeaux": "Bordeaux", "marseille": "Marseille", "paris": "Paris"},
+    "de": {"berlin": "Berlin", "frankfurt1": "Frankfurt #1", "frankfurt2": "Frankfurt #2"},
+    "it": {"milan": "Milan", "palermo": "Palermo"},
+    "nl": {"amsterdam1": "Amsterdam #1", "amsterdam2": "Amsterdam #2"},
+    "es": {"barcelona": "Barcelona", "madrid": "Madrid"},
+    "ch": {"zug": "Zug", "zurich": "Zurich"},
+    "uk": {"london": "London", "manchester": "Manchester"},
+    "us": {"atlanta": "Atlanta, Georgia", "boston": "Boston, Massachusetts", "illinois": "Chicago, Illinois",
+           "dallas": "Dallas, Texas", "denver": "Denver, Colorado", "detroit": "Detroit, Michigan",
+           "houston": "Houston, Texas", "kansascity": "Kansas City, Missouri", "losangeles": "Los Angeles, California",
+           "miami": "Miami, Florida", "newyorkcity": "New York City, New York", "phoenix": "Phoenix, Arizona",
+           "saltlakecity": "Salt Lake City, Utah", "sanjose": "San Jose, California", "seattle": "Seattle, Washington",
+           "washington-dc": "Washington, D.C."},
+}
+CITY_NAMES = {city: name for cities in CITIES.values() for city, name in cities.items()}
+PARENT = {city: country for country, cities in CITIES.items() for city in cities}
+
+
+def is_city(code):
+    return code in PARENT
+
+
+def parent_of(code):
+    """The country of a city server (the country itself for a country): its flag, its place on the globe."""
+    return PARENT.get(code, code)
+
+
+def cities_of(code):
+    """The city server names of a country, in the order of their names."""
+    return tuple(sorted(CITIES.get(code, ()), key=lambda city: fold(CITIES[code][city])))
+
+
 _LETTERS = str.maketrans({"ł": "l", "ø": "o", "đ": "d", "æ": "ae", "œ": "oe", "ı": "i", "ð": "d", "þ": "th"})
 
 
 def english_name(code):
-    return COUNTRIES.get(code, code.upper())
+    return COUNTRIES.get(code) or CITY_NAMES.get(code) or code.upper()
 
 
 def place(code):

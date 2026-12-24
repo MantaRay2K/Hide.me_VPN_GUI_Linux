@@ -83,7 +83,7 @@ for text, want in (("osterreich", "at"), ("österreich", "at"), ("austria", "at"
 w.search.setText("polen")
 check("search keeps other countries out", "fr" not in shown())
 w.search.setText("")
-check("an empty search shows everything", len(shown()) == len(rows()))
+check("an empty search shows every country (the city servers wait inside their closed countries)", len(shown()) == len(w.codes))
 check("fold: accents and case", gui_names.fold("Österreich") == "osterreich" and gui_names.fold("Łotwa") == "lotwa"
       and gui_names.fold("Ísland") == "island")
 w.select_code("pl")

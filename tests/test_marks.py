@@ -226,7 +226,7 @@ w.search.clear()
 w.select_code("de"); press(w.listw, Qt.Key.Key_Down)
 check("arrow keys still move the selection", w.current_code() == "dk" or w.current_code() != "de", w.current_code())
 w.marks.toggle_tag("pl", "reddit"); w.refresh_state(force=True)
-check("the 4-second refresh keeps marks", w.marks.has_tag("pl", "reddit") and w.listw.count() == 57)
+check("the 4-second refresh keeps marks", w.marks.has_tag("pl", "reddit") and w.listw.count() == 57 + 41)
 t.set_active("gr"); w2 = new_window()
 check("the connected country is selected and in view at start",
       w2.current_code() == "gr" and w2.listw.viewport().rect().contains(w2.listw.visualRect(w2.listw.currentIndex())))

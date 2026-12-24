@@ -1,16 +1,20 @@
 """The country list: one row per location with flag, name and marks."""
 
-from PyQt6.QtCore import QEvent, QPoint, QRectF, Qt, pyqtSignal
-from PyQt6.QtGui import QFontMetrics, QPainter, QPalette
-from PyQt6.QtWidgets import QListWidget, QStyle, QStyledItemDelegate, QToolTip
+from PyQt6.QtCore import QEvent, QPoint, QRect, QRectF, Qt, pyqtSignal
+from PyQt6.QtGui import QFontMetrics, QIcon, QPainter, QPalette, QPen
+from PyQt6.QtWidgets import QApplication, QListWidget, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QToolTip
 
-from data_hm_vpn.countries import name_of
+from data_hm_vpn.countries import cities_of, is_city, name_of, parent_of
 from data_hm_vpn.i18n import t
 from data_hm_vpn.theme import MARK_AREA, draw_mark, mark_layout
 
 
+GUTTER = 22     # the left strip of every row: the + / - box of a country that has city servers
+INDENT = 14     # a city row is moved this much to the right of its country's flag
+
+
 class CountryDelegate(QStyledItemDelegate):
-    """Draws a country row (flag + text, as usual) and the three marks at its right end."""
+    """Draws a row by hand: the + / - box or the L connector, the flag, the text, and the three marks at the right end."""
 
     def __init__(self, view, marks):
         super().__init__(view)
@@ -20,10 +24,18 @@ class CountryDelegate(QStyledItemDelegate):
     def text_room(width, decoration):
         return max(20, width - MARK_AREA - decoration - 14)
 
-    def initStyleOption(self, option, index):
-        super().initStyleOption(option, index)  # keep long text off the marks
-        room = self.text_room(option.rect.width(), option.decorationSize.width())
-        option.text = QFontMetrics(option.font).elidedText(option.text, Qt.TextElideMode.ElideRight, room)
+    @staticmethod
+    def left_of(code):
+        """Where a row's flag starts, counted from the row's left edge."""
+        return GUTTER + (INDENT if is_city(code) else 0)
+
+    @staticmethod
+    def box_of(row):
+        """The clickable + / - box in the left strip."""
+        return QRect(row.left() + 4, row.top() + (row.height() - 14) // 2, 14, 14)
+
+    def expand_at(self, code, row, pos):
+        return bool(cities_of(code)) and QRect(row.left(), row.top(), GUTTER, row.height()).contains(pos)
 
     def mark_at(self, row, pos):
         """Which mark ('discord', 'reddit', 'star') is at `pos` in a row, or None."""
@@ -32,16 +44,74 @@ class CountryDelegate(QStyledItemDelegate):
                 return tag
         return None
 
+    def paint_gutter(self, painter, option, code, expanded, hover):
+        """The + / - box of a country with city servers, or the L connector of a city."""
+        row, pal = option.rect, option.palette
+        ink = pal.color(QPalette.ColorRole.PlaceholderText)
+        selected = bool(option.state & QStyle.StateFlag.State_Selected)
+        if selected:
+            ink = pal.color(QPalette.ColorRole.HighlightedText)
+        painter.setPen(QPen(ink, 1))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        if cities_of(code):
+            box = self.box_of(row)
+            if hover:
+                glow = pal.color(QPalette.ColorRole.Highlight)
+                glow.setAlpha(70)
+                painter.setBrush(glow)
+            painter.drawRoundedRect(QRectF(box).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            c = box.center()
+            painter.drawLine(c.x() - 3, c.y(), c.x() + 4, c.y())
+            if not expanded:
+                painter.drawLine(c.x(), c.y() - 3, c.x(), c.y() + 4)
+        elif is_city(code):
+            x, mid = row.left() + 11, row.top() + row.height() // 2
+            last = cities_of(parent_of(code))[-1] == code
+            painter.drawLine(x, row.top(), x, mid if last else row.bottom() + 1)
+            painter.drawLine(x, mid, row.left() + self.left_of(code) - 4, mid)
+
     def paint(self, painter, option, index):
-        super().paint(painter, option, index)
         code = index.data(Qt.ItemDataRole.UserRole)
+        opt = QStyleOptionViewItem(option)
+        self.initStyleOption(opt, index)
         pal = option.palette
         dark = pal.color(QPalette.ColorRole.Base).lightness() < 128
-        boxes = mark_layout(option.rect)
-        hover = getattr(option.widget, "hover", None)
+        widget = option.widget
+        hover = getattr(widget, "hover", None)
+        selected = bool(option.state & QStyle.StateFlag.State_Selected)
+        # 1. the row itself (background, selection, focus), without icon and text
+        text, icon = opt.text, QIcon(opt.icon)       # (a copy: opt.icon is cleared next)
+        opt.text, opt.icon = "", QIcon()
+        opt.features &= ~QStyleOptionViewItem.ViewItemFeature.HasDecoration
+        style = widget.style() if widget else QApplication.style()
+        style.drawControl(QStyle.ControlElement.CE_ItemViewItem, opt, painter, widget)
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        if option.state & QStyle.StateFlag.State_Selected:
+        # 2. the + / - box or the L, the flag and the text
+        self.paint_gutter(painter, option, code, bool(getattr(widget, "expanded", ())) and code in widget.expanded,
+                          hover == (code, "expand"))
+        row = option.rect
+        size = option.decorationSize
+        x = row.left() + self.left_of(code)
+        icon.paint(painter, QRect(x, row.top() + (row.height() - size.height()) // 2, size.width(), size.height()),
+                   Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        x += size.width() + 6
+        room = self.text_room(row.right() - x + MARK_AREA + 14, 0)
+        painter.setFont(opt.font)
+        brush = index.data(Qt.ItemDataRole.ForegroundRole)
+        if selected:
+            painter.setPen(pal.color(QPalette.ColorRole.HighlightedText))
+        elif brush is not None and brush.style() != Qt.BrushStyle.NoBrush:
+            painter.setPen(brush.color())
+        else:
+            painter.setPen(pal.color(QPalette.ColorRole.Text))
+        shown = QFontMetrics(opt.font).elidedText(text, Qt.TextElideMode.ElideRight, room)
+        painter.drawText(QRect(x, row.top(), max(1, row.right() - x - MARK_AREA - 8), row.height()),
+                         Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, shown)
+        # 3. the marks
+        boxes = mark_layout(row)
+        if selected:
             # on the blue selected row, each group sits on a plate so grey and colours stay readable
             plate = pal.color(QPalette.ColorRole.Base)
             plate.setAlpha(238)
@@ -64,12 +134,13 @@ class CountryDelegate(QStyledItemDelegate):
 class CountryList(QListWidget):
     """The country list. A click on a mark toggles it and nothing else; right-click opens the menu."""
 
-    markClicked = pyqtSignal(str, str)       # country code, 'discord' / 'reddit' / 'star'
+    markClicked = pyqtSignal(str, str)       # country code, 'discord' / 'reddit' / 'star' / 'expand' (the + / - box)
     menuRequested = pyqtSignal(str, QPoint)  # country code, where to show the menu
 
     def __init__(self, marks):
         super().__init__()
         self.hover = None                    # (code, tag) under the mouse
+        self.expanded = set()                # the countries whose city servers are shown
         self.delegate = CountryDelegate(self, marks)
         self.setItemDelegate(self.delegate)
         self.viewport().setMouseTracking(True)
@@ -78,7 +149,10 @@ class CountryList(QListWidget):
         idx = self.indexAt(pos)
         if not idx.isValid():
             return None, None
-        return idx.data(Qt.ItemDataRole.UserRole), self.delegate.mark_at(self.visualRect(idx), pos)
+        code, row = idx.data(Qt.ItemDataRole.UserRole), self.visualRect(idx)
+        if self.delegate.expand_at(code, row, pos):
+            return code, "expand"
+        return code, self.delegate.mark_at(row, pos)
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.RightButton:
@@ -128,7 +202,23 @@ class CountryList(QListWidget):
         if idx.isValid():
             self.menuRequested.emit(idx.data(Qt.ItemDataRole.UserRole), event.globalPos())
 
+    def keyPressEvent(self, event):
+        """Right opens the city servers of a country, Left closes them (from a city row: back to its country)."""
+        idx = self.currentIndex()
+        code = idx.data(Qt.ItemDataRole.UserRole) if idx.isValid() else None
+        if code and event.key() == Qt.Key.Key_Right and cities_of(code) and code not in self.expanded:
+            self.markClicked.emit(code, "expand")
+            return
+        if code and event.key() == Qt.Key.Key_Left:
+            owner = parent_of(code)
+            if owner in self.expanded:
+                self.markClicked.emit(owner, "expand")
+                return
+        super().keyPressEvent(event)
+
     def tip_for(self, code, tag):
+        if tag == "expand":
+            return t("tip.collapse" if code in self.expanded else "tip.expand", country=name_of(code))
         on = self.delegate.marks.is_favorite(code) if tag == "star" else self.delegate.marks.has_tag(code, tag)
         if tag == "star":
             return t("tip.favorite_remove") if on else t("tip.favorite_add")
@@ -142,7 +232,8 @@ class CountryList(QListWidget):
             idx = self.indexAt(pos)
             if not tag and idx.isValid():  # long rows are shortened: the tooltip has the whole text
                 full = idx.data(Qt.ItemDataRole.DisplayRole) or ""
-                room = self.delegate.text_room(self.visualRect(idx).width(), self.iconSize().width())
+                room = self.delegate.text_room(self.visualRect(idx).width() - self.delegate.left_of(idx.data(Qt.ItemDataRole.UserRole)),
+                                               self.iconSize().width() + 6)
                 if QFontMetrics(idx.data(Qt.ItemDataRole.FontRole) or self.font()).horizontalAdvance(full) > room:
                     text = full
             if text:

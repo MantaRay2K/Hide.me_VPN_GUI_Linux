@@ -99,6 +99,7 @@ class Window(QWidget):
         self.codes = load_codes()
         self.marks = Marks(config.USER_DIR / "marks.json")
         self.recent = parse_recent(self.appearance.settings.value("recent", ""))
+        self.expanded = set(str(self.appearance.settings.value("expanded", "")).split())   # countries whose city servers are shown
         self.icons = {}
         self.active, self.enabled = set(), set()
         self.logged_state = None   # what the log file last said about running / starts-at-boot
@@ -147,6 +148,7 @@ class Window(QWidget):
 
         self.listw = CountryList(self.marks)
         self.listw.markClicked.connect(self.toggle_mark)
+        self.listw.expanded = self.expanded
         self.listw.menuRequested.connect(self.show_mark_menu)
         self.listw.setIconSize(QSize(36, 28))
         self.listw.setUniformItemSizes(True)
@@ -466,19 +468,52 @@ class Window(QWidget):
         it = self.listw.currentItem()
         return it.data(Qt.ItemDataRole.UserRole) if it else None
 
+    def known_codes(self):
+        """Every location the list can show: the countries and the city servers of those countries."""
+        return set(self.codes) | {city for code in self.codes for city in countries.cities_of(code)}
+
     def fill_list(self):
         keep = self.current_code()
         self.listw.clear()
-        for code in sorted(self.codes, key=countries.sort_key):
-            it = QListWidgetItem(self.icon_for(code), "")
-            it.setData(Qt.ItemDataRole.UserRole, code)
-            self.listw.addItem(it)
+        for country in sorted(self.codes, key=countries.sort_key):
+            for code in (country, *countries.cities_of(country)):      # a country, then its city servers
+                it = QListWidgetItem(self.icon_for(code), "")
+                it.setData(Qt.ItemDataRole.UserRole, code)
+                self.listw.addItem(it)
         self.paint_items()
         self.apply_filter()
         if keep:
             self.select_code(keep)
 
+    def toggle_expand(self, country):
+        """The + / - box of a country: show or hide its city servers (remembered in settings.ini)."""
+        if not countries.cities_of(country):
+            return
+        keep = self.current_code()
+        if country in self.expanded:
+            self.expanded.discard(country)
+        else:
+            self.expanded.add(country)
+        self.appearance.settings.setValue("expanded", " ".join(sorted(self.expanded)))
+        self.appearance.settings.sync()
+        logfile.event("ui", f"City servers of {place(country)}: {'shown' if country in self.expanded else 'hidden'}")
+        self.apply_filter()
+        self.select_code(keep if keep and not self.row_hidden(keep) else country)
+        self.listw.viewport().update()
+
+    def row_hidden(self, code):
+        for i in range(self.listw.count()):
+            it = self.listw.item(i)
+            if it.data(Qt.ItemDataRole.UserRole) == code:
+                return it.isHidden()
+        return True
+
     def select_code(self, code, center=False):
+        owner = countries.parent_of(code)
+        if owner != code and owner not in self.expanded and not self.search.text().strip():
+            self.expanded.add(owner)         # a city that is picked (a chip, the Recent list) opens its country
+            self.appearance.settings.setValue("expanded", " ".join(sorted(self.expanded)))
+            self.apply_filter()
         hint = QListWidget.ScrollHint.PositionAtCenter if center else QListWidget.ScrollHint.EnsureVisible
         for i in range(self.listw.count()):
             it = self.listw.item(i)
@@ -489,7 +524,10 @@ class Window(QWidget):
 
     # ---- favorites, service marks, recent ----------------------------------------
     def toggle_mark(self, code, mark):
-        """Flip one mark of a country: 'discord', 'reddit' or 'star' (favorite)."""
+        """Flip one mark of a country: 'discord', 'reddit' or 'star' (favorite); 'expand' is the + / - box."""
+        if mark == "expand":
+            self.toggle_expand(code)
+            return
         if mark == "star":
             if self.marks.is_favorite(code):
                 self.marks.remove_favorite(code)
@@ -547,7 +585,7 @@ class Window(QWidget):
             count = f"{len(self.marks.favorites)}/{MARKS_MAX}" if codes else ""
         else:
             codes, count = self.recent, ""
-        self.chips.show_codes(codes, set(self.codes), count)
+        self.chips.show_codes(codes, self.known_codes(), count)
 
     def pick_from_chip(self, code):
         """A chip was clicked: select that country, centred. Start still does the connecting."""
@@ -569,29 +607,41 @@ class Window(QWidget):
         self.refresh_chips()
 
     def paint_items(self):
+        # a country whose city server is connected (or starts at boot) shows it too, so a closed country does not hide it
+        via_active = {countries.parent_of(c) for c in self.active}
+        via_enabled = {countries.parent_of(c) for c in self.enabled}
         for i in range(self.listw.count()):
             it = self.listw.item(i)
             code = it.data(Qt.ItemDataRole.UserRole)
+            connected = code in self.active or code in via_active
             tags = []
-            if code in self.active:
+            if connected:
                 tags.append(t("row.connected"))
-            if code in self.enabled:
+            if code in self.enabled or code in via_enabled:
                 tags.append(t("row.boot"))
             text = f"{name_of(code)}   ({code})"
             if tags:
                 text += "   — " + ", ".join(tags)
             it.setText(text)
             f = it.font()
-            f.setBold(code in self.active)
+            f.setBold(connected)
             it.setFont(f)
             dark_bg = self.palette().color(QPalette.ColorRole.Base).lightness() < 128
             green = QColor("#4cc37a") if dark_bg else QColor("#2e9e4f")
-            it.setForeground(QBrush(green) if code in self.active else QBrush())
+            it.setForeground(QBrush(green) if connected else QBrush())
 
     def apply_filter(self):
+        """Countries show when they (or one of their city servers) fit the search; a city server shows when its
+        country is open, or whatever the search says when something is typed."""
+        query = self.search.text()
         for i in range(self.listw.count()):
             it = self.listw.item(i)
-            it.setHidden(not countries.matches(self.search.text(), it.data(Qt.ItemDataRole.UserRole)))
+            code = it.data(Qt.ItemDataRole.UserRole)
+            if countries.is_city(code):
+                it.setHidden(not (countries.matches(query, code) if query.strip() else countries.parent_of(code) in self.expanded))
+            else:
+                it.setHidden(not (countries.matches(query, code) or (query.strip() and any(
+                    countries.matches(query, city) for city in countries.cities_of(code)))))
 
     # ---- state -----------------------------------------------------------
     def lock_colors(self):

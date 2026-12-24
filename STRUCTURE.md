@@ -33,9 +33,9 @@ Only `hideme-vpn-gui.py` is a program file in the root; everything else the app 
 | `settings.py` | `settings.ini` and the Light / Dark / System appearance setting. |
 | `marks.py` | Favorites, the Discord and Reddit marks (`marks.json`) and the Recent list. |
 | `mark_shapes.py` | Outline shapes for the Discord and Reddit marks. |
-| `countries.py` | The 57 location codes and their English names (ISO alpha-2, except `uk`). |
+| `countries.py` | The 57 location codes and their English names (ISO alpha-2, except `uk`), and the 41 city / state servers in 11 countries (`CITIES`; `parent_of`, `cities_of`, `is_city`). A city server is a location like a country: its name goes after the @ (`hide.me@miami.service`). |
 | `locations.py` | hide.me locations: the systemd units, the cached list and the server fetch. |
-| `countrylist.py` | The country list: one row per location with flag, name and marks. |
+| `countrylist.py` | The country list: one row per location, painted by hand: the + / - box (a country with city servers) or the L connector (a city), the flag, the name and the marks. A click in the left strip is the mark "expand"; Right / Left open and close a country. |
 | `widgets.py` | Small painted widgets shared by the panels: banners (also the Settings banner with the big cog), pills, chips, tabs, links and the smartphone-style `ToggleSwitch`. |
 | `overlays.py` | The pop-up panels over the window: About, Update, Settings (the cog button: language, splash and update switches, Window Layout at startup, the custom password message button, Globe settings), Favorites-full and Connecting. |
 | `splash.py` | The start-up splash picture with its loading bar, and `SplashPicture`: the same picture without the bar, shown under the globe in the full window. |
@@ -91,6 +91,7 @@ Run all with `QT_QPA_PLATFORM=offscreen bash tests/run_tests.sh`. Everything run
 | `test_errors.py` | Failure paths. |
 | `test_status_ui.py` | Window title, footer and the status area. |
 | `test_marks.py` | Marks, favorites, Recent. |
+| `test_cities.py` | City / state servers: the table, the + / - box, rows, search, connected state, favorites, the globe. |
 | `test_connecting.py` | The connecting panel. |
 | `test_polkit.py` | The custom password window. |
 | `test_theme.py` | Light, Dark and System appearance. |
@@ -149,3 +150,4 @@ Written 2026-12-23 so that nothing is forgotten between chats. The master plan i
 - The sandbox has PyQt6 6.12 (yours is 6.11), so also check anything version-sensitive on your computer. Useful in the sandbox: `pip install PyQt6 shapely numpy pillow pyflakes`; tests with `QT_QPA_PLATFORM=offscreen bash tests/run_tests.sh`.
 - Upload `globe_lab_v1.3.zip` again when the settings tabs, the 3D globe or the Easter egg are ported, and `hideme_servers.md` for the city servers.
 - Until the release pass, `en.txt` keeps four unused keys (`language.tooltip`, `main.language`, `main.single_note`, `main.single_tip`) because `el.txt` and `hu.txt` still have them and the language test fails on keys English lacks. Delete them from all three files at release.
+- City servers (2026-12-24): the list always holds the 57 countries and their 41 cities as items (98); a city row is hidden while its country is closed (`apply_filter`). A search shows the matching cities (and their country) whatever is open. `select_code` opens the country of a city that is picked from a chip or the Recent list. Open countries are saved as `expanded` in `settings.ini`. A city has the flag of its country (`flags.flag_pixmap` asks `countries.parent_of`) and counts as its country on the globe (`globepanel`). A country row also says "connected" / "starts at boot" when one of its city servers does, so a closed country never hides it. Favorites, Recent and the Discord / Reddit marks accept city codes like country codes.

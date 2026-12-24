@@ -49,6 +49,7 @@ run "buttons and status logic"          test_functional.py
 run "error handling"                    test_errors.py
 run "status area, title, footer"        test_status_ui.py
 run "favorites, marks, recent"          test_marks.py
+run "city / state servers"              test_cities.py
 run "connecting panel"                  test_connecting.py
 run "password window (polkit)"          test_polkit.py
 run "appearance (Fusion, like AppImage)" test_theme.py

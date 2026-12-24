@@ -21,7 +21,8 @@ def flag_emoji(code):
 
 def flag_pixmap(code, w=36, h=27):
     """Rounded flag image from the embedded PNGs, or None if there isn't one."""
-    data = FLAG_PNG_B64.get(code)
+    from data_hm_vpn.countries import parent_of    # a city server has the flag of its country
+    data = FLAG_PNG_B64.get(parent_of(code))
     if not data:
         return None
     src = QPixmap()
