@@ -168,9 +168,8 @@ class AboutOverlay(Overlay):
 
     NAME = "About window"   # for the log file
 
-    def __init__(self, parent, on_open, on_password=None):
+    def __init__(self, parent, on_open):
         super().__init__(parent)
-        self.password_action = "install"
         body = self.banner_layout()
         self.summary = QLabel()
         self.note = QLabel()
@@ -180,23 +179,10 @@ class AboutOverlay(Overlay):
             lab.setWordWrap(True)
             body.addWidget(lab)
         body.addSpacing(4)
-        self.password_line = QLabel()  # the custom password window: its state and one button for it
-        self.password_line.setForegroundRole(QPalette.ColorRole.PlaceholderText)
-        self.password_line.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.password_line.setWordWrap(True)
-        self.btn_password = QPushButton()
-        self.btn_password.clicked.connect(lambda: on_password and on_password(self.password_action))
-        body.addWidget(self.password_line)
-        body.addWidget(self.btn_password)
-        body.addSpacing(4)
         self.btn_github, self.btn_license = self.add_buttons(
             body,
             ("", lambda: on_open(REPO_URL)),
             ("", lambda: on_open(LICENSE_URL)))
-        self.btn_password.setMinimumHeight(32)
-        self.btn_password.setAutoDefault(True)
-        self.btn_password.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.stops.insert(0, self.btn_password)
         self.retranslate()
 
     def retranslate(self):
@@ -205,19 +191,6 @@ class AboutOverlay(Overlay):
         self.note.setText(t("about.not_affiliated"))
         self.btn_github.setText(t("button.github"))
         self.btn_license.setText(t("about.license", license=LICENSE_NAME))
-        self.refresh_password()
-
-    def refresh_password(self):
-        words = {"none": ("install", t("about.password_standard"), t("about.password_install")),
-                 "installed": ("remove", t("about.password_custom"), t("about.password_remove")),
-                 "outdated": ("install", t("about.password_outdated"), t("about.password_update"))}
-        state = polkit_state()
-        self.password_line.setHidden(state not in words)
-        self.btn_password.setHidden(state not in words)
-        if state in words:
-            self.password_action, line, button = words[state]
-            self.password_line.setText(line)
-            self.btn_password.setText(button)
 
 
 class UpdateOverlay(Overlay):
@@ -312,7 +285,7 @@ class UpdateOverlay(Overlay):
 
 
 class SettingsOverlay(Overlay):
-    """The cog button: language, the two start-up switches and the way to the globe settings."""
+    """The cog button: language, the start-up options, the custom password message and the way to the globe settings."""
 
     NAME = "Settings window"   # for the log file
     WIDTH = 420
@@ -320,24 +293,31 @@ class SettingsOverlay(Overlay):
 
     globeRequested = pyqtSignal()
 
-    def __init__(self, parent, on_language, on_splash, on_updates, splash_on, updates_on, is_full):
+    def __init__(self, parent, actions, state):
+        """`actions`: what the window does for each control (language, splash, updates, layout, password);
+        `state`: what each control shows when the panel opens (splash, updates, layout, full)."""
         super().__init__(parent)
-        self.on_language, self.splash_on, self.updates_on, self.is_full = on_language, splash_on, updates_on, is_full
+        self.actions, self.state = actions, state
+        self.password_action = "install"
         body = self.banner_layout(SettingsBanner())
         body.setSpacing(12)
         body.setContentsMargins(24, 18, 24, 0)
 
-        self.lang_label, self.splash_label, self.updates_label = QLabel(), QLabel(), QLabel()
-        self.lang_box = QComboBox()
+        self.lang_label, self.splash_label, self.updates_label, self.layout_label = QLabel(), QLabel(), QLabel(), QLabel()
+        self.lang_box, self.layout_box = QComboBox(), QComboBox()
         self.lang_box.setIconSize(QSize(20, 15))
-        self.lang_box.setMinimumWidth(150)
-        self.lang_box.setCursor(Qt.CursorShape.PointingHandCursor)
+        for box in (self.lang_box, self.layout_box):
+            box.setMinimumWidth(150)
+            box.setCursor(Qt.CursorShape.PointingHandCursor)
         self.lang_box.activated.connect(self.language_picked)
+        for key, text in (("full", "settings.layout_full"), ("compact", "settings.layout_compact"), ("last", "settings.layout_last")):
+            self.layout_box.addItem("", key)
+        self.layout_box.activated.connect(self.layout_picked)
         self.splash_switch, self.updates_switch = ToggleSwitch(), ToggleSwitch()
-        self.splash_switch.toggled.connect(on_splash)
-        self.updates_switch.toggled.connect(on_updates)
+        self.splash_switch.toggled.connect(actions["splash"])
+        self.updates_switch.toggled.connect(actions["updates"])
         for label, control in ((self.lang_label, self.lang_box), (self.splash_label, self.splash_switch),
-                               (self.updates_label, self.updates_switch)):
+                               (self.updates_label, self.updates_switch), (self.layout_label, self.layout_box)):
             label.setWordWrap(True)      # a long translation goes on a second line
             row = QHBoxLayout()
             row.setSpacing(12)
@@ -346,6 +326,12 @@ class SettingsOverlay(Overlay):
             body.addLayout(row)
         body.addSpacing(6)
 
+        self.password_line = QLabel()     # the custom password window: its state and one button for it
+        self.password_line.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        self.password_line.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.password_line.setWordWrap(True)
+        self.btn_password = QPushButton()
+        self.btn_password.clicked.connect(lambda: actions["password"](self.password_action))
         self.btn_globe = QPushButton(self.GLOBE_BUTTON)
         self.btn_globe.clicked.connect(self.open_globe)
         self.globe_hint = QLabel()
@@ -359,14 +345,17 @@ class SettingsOverlay(Overlay):
         self.btn_close = QPushButton()
         self.btn_close.clicked.connect(self.dismiss)
         self.btn_close.setMinimumWidth(130)
+        body.addWidget(self.password_line)
+        body.addWidget(self.btn_password)
         body.addWidget(self.btn_globe)
         body.addWidget(self.globe_hint)
         body.addWidget(self.btn_close, 0, Qt.AlignmentFlag.AlignHCenter)
-        for b in (self.btn_globe, self.btn_close):
+        for b in (self.btn_password, self.btn_globe, self.btn_close):
             b.setMinimumHeight(32)
             b.setAutoDefault(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.stops = [self.lang_box, self.splash_switch, self.updates_switch, self.btn_globe, self.btn_close]
+        self.stops = [self.lang_box, self.splash_switch, self.updates_switch, self.layout_box, self.btn_password, self.btn_globe,
+                      self.btn_close]
         self.retranslate()
         self.refresh()
 
@@ -375,12 +364,28 @@ class SettingsOverlay(Overlay):
         self.lang_label.setText(t("settings.language"))
         self.splash_label.setText(t("main.splash"))
         self.updates_label.setText(t("main.updates_at_start"))
+        self.layout_label.setText(t("settings.layout"))
         self.updates_label.setToolTip(t("main.updates_at_start_tip"))
         self.updates_switch.setToolTip(t("main.updates_at_start_tip"))
+        for i, key in enumerate(("settings.layout_full", "settings.layout_compact", "settings.layout_last")):
+            self.layout_box.setItemText(i, t(key))
         self.globe_hint.setText(t("settings.globe_hint"))
         for control, label in ((self.lang_box, self.lang_label), (self.splash_switch, self.splash_label),
-                               (self.updates_switch, self.updates_label)):
+                               (self.updates_switch, self.updates_label), (self.layout_box, self.layout_label)):
             control.setAccessibleName(label.text())
+        self.refresh_password()
+
+    def refresh_password(self):
+        words = {"none": ("install", t("about.password_standard"), t("about.password_install")),
+                 "installed": ("remove", t("about.password_custom"), t("about.password_remove")),
+                 "outdated": ("install", t("about.password_outdated"), t("about.password_update"))}
+        current = polkit_state()
+        self.password_line.setHidden(current not in words)
+        self.btn_password.setHidden(current not in words)
+        if current in words:
+            self.password_action, line, button = words[current]
+            self.password_line.setText(line)
+            self.btn_password.setText(button)
 
     def refresh(self):
         """The controls show what is saved right now (the full window decides whether the globe settings can open)."""
@@ -390,12 +395,14 @@ class SettingsOverlay(Overlay):
             self.lang_box.addItem(language.flag_icon(code), name, code)
         self.lang_box.setCurrentIndex(max(0, self.lang_box.findData(i18n.current())))
         self.lang_box.blockSignals(False)
-        for switch, on in ((self.splash_switch, self.splash_on()), (self.updates_switch, self.updates_on())):
+        for switch, on in ((self.splash_switch, self.state["splash"]()), (self.updates_switch, self.state["updates"]())):
             switch.blockSignals(True)
             switch.setChecked(on)
             switch.slid = 1.0 if on else 0.0
             switch.blockSignals(False)
-        full = self.is_full()
+        self.layout_box.setCurrentIndex(max(0, self.layout_box.findData(self.state["layout"]())))
+        self.refresh_password()
+        full = self.state["full"]()
         self.btn_globe.setEnabled(full)
         self.globe_hint.setVisible(not full)
 
@@ -407,7 +414,10 @@ class SettingsOverlay(Overlay):
     def language_picked(self, index):
         code = self.lang_box.itemData(index)
         if code and code != i18n.current():
-            self.on_language(code)       # the window redraws every text, this panel too
+            self.actions["language"](code)       # the window redraws every text, this panel too
+
+    def layout_picked(self, index):
+        self.actions["layout"](self.layout_box.itemData(index))
 
     def open_globe(self):
         self.dismiss()

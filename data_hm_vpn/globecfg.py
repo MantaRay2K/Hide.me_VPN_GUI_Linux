@@ -84,6 +84,22 @@ def save(settings, cfg):
         settings.endGroup()
 
 
+def save_keys(settings, cfg, keys):
+    """Like save(), but only for `keys` (the globe panel keeps `home` and `test_mode` itself)."""
+    settings.beginGroup(GROUP)
+    try:
+        for key in keys:
+            if key not in DEFAULTS:
+                continue
+            value = clean(key, cfg.get(key, DEFAULTS[key]))
+            if value == DEFAULTS[key]:
+                settings.remove(key)
+            else:
+                settings.setValue(key, value)
+    finally:
+        settings.endGroup()
+
+
 def reset(settings, keys=None):
     """Back to the defaults: all options, or only `keys`. Returns the new complete options."""
     settings.beginGroup(GROUP)

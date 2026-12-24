@@ -128,6 +128,44 @@ check("the close button closes it", not gs.isVisible())
 w.open_globe_settings(); t.pump(app)
 check("it opens again where it was left (inside the window)", gs.isVisible() and w.rect().contains(gs.geometry()))
 
+# the settings tabs of the prototype
+gp, pg = w.globe_panel, gs.pages
+check("the tabs are Test mode, Look, Zoom and motion, Colors and Arc and timing, all titles visible without scroll arrows",
+      [gs.tabs.tabText(i) for i in range(gs.tabs.count())] == ["Test mode", "Look", "Zoom and motion", "Colors", "Arc and timing"]
+      and gs.tabs.tabBar().sizeHint().width() <= gs.tabs.width() and not gs.tabs.usesScrollButtons())
+check("the window fits in the left half of the full window", gs.width() <= pos_of(w.right_pane).x(), (gs.width(), pos_of(w.right_pane).x()))
+kind, slider, scale, label = pg.reg["dot_size"]
+check("the sliders show the saved values", slider.value() == 100 and label.text() == "1")
+slider.setValue(200)
+check("a slider changes the globe at once and its value label", gp.view.cfg["dot_size"] == 2.0 and label.text() == "2")
+gp.flush_options()
+check("... and is saved", float(settings.value("globe/dot_size")) == 2.0)
+pg.reg["borders"][1].setChecked(False)
+check("a check box changes the globe", gp.view.cfg["borders"] is False)
+gp.flush_options()
+check("... and is saved (only what differs from the default)", settings.value("globe/borders") is not None and settings.value("globe/coast") is None)
+pg.reset_keys(["dot_size", "borders"])
+check("Reset to defaults brings back the values, the controls and the saved file",
+      gp.view.cfg["dot_size"] == 1.0 and gp.view.cfg["borders"] is True and slider.value() == 100 and pg.reg["borders"][1].isChecked()
+      and settings.value("globe/dot_size") is None and settings.value("globe/borders") is None)
+pg.reg["c_land"][1].pick("#ff0000")
+check("a palette color changes the globe", gp.view.cfg["c_land"] == "#ff0000" and gp.view.col("land") == "#ff0000")
+gp.flush_options()
+check("... and is saved", settings.value("globe/c_land") == "#ff0000")
+pg.arc_a.pick("#112233")
+check("a custom arc color switches the arc to Custom", gp.view.cfg["arc_preset"] == "Custom" and gp.view.cfg["arc_custom_a"] == "#112233"
+      and pg.arc_box.currentData() == "Custom")
+pg.reset_keys(["c_land", "arc_preset", "arc_custom_a", "arc_custom_b"])
+check("Reset on the Colors and Arc tabs", gp.view.cfg["c_land"] is None and gp.view.cfg["arc_preset"] == "Splash neon" and pg.arc_box.currentData() == "Splash neon")
+pg.reg["light"][1].setChecked(not pg.reg["light"][1].isChecked())
+gp.flush_options()
+check("the light look follows the app and is never saved", settings.value("globe/light") is None)
+check("the dot detail choices show their dots", [pg.reg["detail_max"][1].itemText(i).split(" - ")[0] for i in range(3)] == ["High", "Medium", "Low"]
+      and "dots" in pg.reg["detail_max"][1].itemText(0))
+gp.set_option("spin", 99)
+check("an out-of-range value is cut to the limit", gp.view.cfg["spin"] == 30.0)
+gp.reset_options(["spin"])
+
 # many switches: nothing lost or broken
 w.search.setText("ger")
 t.pump(app)
@@ -156,6 +194,35 @@ check("pressing the greyed-out button does nothing", sp.isVisible() and not gs.i
 sp.dismiss()
 w.open_globe_settings()
 check("and the window cannot be opened in compact mode either", not gs.isVisible())
+
+# the "Window Layout at startup" option
+sp.open(); t.pump(app)
+check("the option is in the Settings panel with its three choices, 'Save on exit' being the default",
+      [sp.layout_box.itemText(i) for i in range(3)] == ["Full", "Compact", "Save on exit"] and sp.layout_box.currentData() == "last"
+      and sp.layout_label.text() == "Window Layout at startup")
+sp.layout_picked(0)
+check("choosing Full saves it", layouts.start_choice(settings) == "full" and str(settings.value("layout_start")) == "full")
+w.search.clear(); layouts.switch(w, layouts.COMPACT) if w.layout_mode == layouts.FULL else None
+w5 = gui.Window()
+check("Full: a new window starts full, even if it was left compact", w5.layout_mode == layouts.FULL and w5.globe_panel is not None)
+w5.deleteLater()
+sp.layout_picked(1)
+layouts.switch(w, layouts.FULL)
+w5 = gui.Window()
+check("Compact: a new window starts compact, even if it was left full", w5.layout_mode == layouts.COMPACT and w5.globe_panel is None)
+w5.deleteLater()
+sp.layout_picked(2)
+w5 = gui.Window()
+check("Save on exit: a new window starts as it was left (full)", w5.layout_mode == layouts.FULL)
+w5.deleteLater()
+layouts.switch(w, layouts.COMPACT)
+w5 = gui.Window()
+check("... and compact when it was left compact", w5.layout_mode == layouts.COMPACT)
+w5.deleteLater()
+settings.setValue("layout_start", "nonsense")
+check("a damaged value means Save on exit", layouts.start_choice(settings) == "last")
+settings.remove("layout_start")
+sp.dismiss()
 
 # a new window starts in the mode that was saved
 layouts.switch(w)

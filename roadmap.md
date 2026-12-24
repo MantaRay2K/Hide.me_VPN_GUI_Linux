@@ -19,8 +19,11 @@ Globe settings are English only (never translated, never in the locale files). E
 - [ ] GPU 3D globe (Qt Quick 3D); options menu lets me choose between the two (names to be decided)
   - [ ] Automatic fallback to the software globe if no OpenGL format works or Qt Quick 3D is missing (quiet probe in a child process, Qt Quick 3D's choice first, result remembered)
 - [ ] Defaults in the app: dot detail Low, borders on, coastline on, marker size 1.5, show speed OFF; all globe values stored in `settings.ini`
-- [ ] Advanced globe settings in the Globe settings window (the window with its Test mode tab is done, 2026-12-23; the prototype tabs Connection, Look, Zoom and motion, Colors, Arc and timing, each with Reset to defaults, are still to port), English only
+- [x] ~~Advanced globe settings in the Globe settings window: the prototype tabs Look, Zoom and motion, Colors, Arc and timing, each with Reset to defaults, English only~~ (v2.0, 2026-12-24; saved in `settings.ini`)
 - [x] ~~Test mode (dummy mode) switch: on = I pick home and exit as in the prototype; off = Home, Exit, Connect/Disconnect and Auto demo greyed out, real values used~~ (v2.0, 2026-12-23; moved into the Globe settings window's Test mode tab the same day)
+- [ ] Globe settings still to add: choosing the real Home, the idle spin default, the names of the two globes (they come with the options menu)
+- [x] ~~Option "Window Layout at startup" (Full, Compact or Save on exit) in the Settings window~~ (v2.0, 2026-12-24)
+- [x] ~~The custom password message button and its description moved from About to the Settings window~~ (v2.0, 2026-12-24)
 - [ ] Real Home = the country of the computer's locale, changeable in the options (v2.0, 2026-12-23: the locale part is done, falls back to Germany for a country hide.me does not have; the saved choice `globe/home` works, the options menu for it is still to do)
 - [x] ~~Two window modes, switched by a button (no slide-out animation): compact 500x700 (the fallback) and full 1000x700 (the compact column on the left, globe 482x482 and the splash picture on the right)~~ (v2.0, 2026-12-23, redesigned the same day after the first draft; zoom level shown as % on the globe)
 - [x] ~~Layout code in its own `layouts` module so layouts are easy to rearrange~~ (v2.0, 2026-12-23)

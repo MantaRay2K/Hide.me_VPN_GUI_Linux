@@ -97,4 +97,6 @@ check("back to the real file", globedata.available())
 modules = {m for m in sys.modules if m.startswith(("PyQt6.QtTest", "PyQt6.QtSvg"))}
 check("the module does not pull in QtTest or QtSvg", not modules, modules)
 check("the module does not import Qt at all", "PyQt6" not in Path(globedata.__file__).read_text())
+check("count() gives the number of dots of a level without making them", [globedata.count(l) for l in (0, 1, 2)] == [len(globedata.dots(l)[0]) for l in (0, 1, 2)])
+
 t.finish()

@@ -3,7 +3,7 @@
 It is a child of the main window (drawn inside it, like the other panels), because on Wayland an app cannot place or
 move its own windows. It opens over the left half (the list), never over the globe, and you can drag it by its title.
 English only on purpose: the globe settings are never translated.
-Tabs: Test mode now; the rest of the prototype's settings are added as more tabs.
+Tabs: Test mode, then the prototype's Look, Zoom and motion, Colors and Arc and timing (globetabs.py).
 """
 import logging
 
@@ -12,6 +12,7 @@ from PyQt6.QtGui import QColor, QPainter, QPalette, QPen
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QTabWidget, QToolButton, QVBoxLayout, QWidget
 
 from data_hm_vpn import logfile
+from data_hm_vpn.globetabs import OptionPages
 
 TITLE = "Globe settings"
 
@@ -66,7 +67,11 @@ class GlobeSettingsWindow(QWidget):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.tabs = QTabWidget()
         self.tabs.setDocumentMode(False)
+        self.tabs.setUsesScrollButtons(False)       # every tab title is always there: the window is made wide enough
         self.tabs.addTab(panel.test_page, "Test mode")
+        self.pages = OptionPages(panel)
+        for title, page in self.pages.pages():
+            self.tabs.addTab(page, title)
         self.bar = TitleBar(self)
         box = QVBoxLayout(self)
         box.setContentsMargins(1, 1, 1, 10)
@@ -76,7 +81,7 @@ class GlobeSettingsWindow(QWidget):
         body.setContentsMargins(12, 4, 12, 0)
         body.addWidget(self.tabs)
         box.addLayout(body)
-        self.setFixedWidth(self.WIDTH)
+        self.setFixedWidth(max(self.WIDTH, self.tabs.tabBar().sizeHint().width() + 24 + 30))
         self.hide()
 
     def paintEvent(self, event):
@@ -100,6 +105,7 @@ class GlobeSettingsWindow(QWidget):
 
     def open(self, keep_clear=None):
         """Show it. `keep_clear` is the rectangle of the globe (in the main window): the window goes where it does not cover it."""
+        self.pages.sync_all()                     # the globe may have changed some of them (the light look follows the app)
         self.adjustSize()
         first = not getattr(self, "placed", False)
         if first:

@@ -88,7 +88,7 @@ class Window(QWidget):
         language.start(self.appearance.settings)   # before any text is made
         self.setWindowTitle(f"{APP_TITLE} v{__version__}")
         self.setWindowIcon(app_icon())
-        self.layout_mode = layouts.saved_mode(self.appearance.settings)   # compact or full; the first size of each is in layouts.SIZES
+        self.layout_mode = layouts.start_mode(self.appearance.settings)   # compact or full (the "Window Layout at startup" option); the first size of each is in layouts.SIZES
         self.sizes = {}            # the size each mode was left at, while the app runs
         self.globe_panel = None    # made the first time the full window is used
         self.splash_pic = None     # the splash picture under the globe: made together with the globe panel
@@ -223,11 +223,13 @@ class Window(QWidget):
         self.foot_block = layouts.block(foot, None)
         layouts.apply(self, self.layout_mode)   # where everything goes: data_hm_vpn/layouts.py
 
-        self.about = AboutOverlay(self, self.open_url, self.do_polkit)
+        self.about = AboutOverlay(self, self.open_url)
         self.info_btn.clicked.connect(self.about.open)
-        self.settings_panel = SettingsOverlay(self, self.apply_language, self.set_splash, self.set_updates_at_start,
-                                              splash_wanted, lambda: updatecheck.wanted(self.appearance.settings),
-                                              lambda: self.layout_mode == layouts.FULL)
+        self.settings_panel = SettingsOverlay(
+            self, dict(language=self.apply_language, splash=self.set_splash, updates=self.set_updates_at_start,
+                       layout=self.set_layout_start, password=self.do_polkit),
+            dict(splash=splash_wanted, updates=lambda: updatecheck.wanted(self.appearance.settings),
+                 layout=lambda: layouts.start_choice(self.appearance.settings), full=lambda: self.layout_mode == layouts.FULL))
         self.settings_panel.globeRequested.connect(self.open_globe_settings)
         self.settings_btn.clicked.connect(self.settings_panel.open)
         self.updates = UpdateOverlay(self, self.open_url)
@@ -332,6 +334,14 @@ class Window(QWidget):
     def set_updates_at_start(self, on):
         updatecheck.set_wanted(self.appearance.settings, on)
         logfile.event("option", f"Check for updates at start: {logfile.onoff(on)}")
+
+    def set_layout_start(self, choice):
+        old = layouts.start_choice(self.appearance.settings)
+        if choice not in layouts.START_CHOICES or choice == old:
+            return
+        self.appearance.settings.setValue(layouts.START_KEY, choice)
+        self.appearance.settings.sync()
+        logfile.event("option", f"Window layout at start: {old} -> {choice}")
 
     def check_updates_at_start(self):
         """Called once by main() after the window is shown: with the option on, ask GitHub quietly."""
@@ -745,7 +755,7 @@ class Window(QWidget):
         if self.globe_panel and start_unit:
             self.globe_panel.real_start_done(failure is None)
         self.refresh_state(force=True)
-        self.about.refresh_password()
+        self.settings_panel.refresh_password()
         if failure:
             self.connecting.fail(*failure)
         else:

@@ -123,6 +123,10 @@ settings.language = Language Selection
 main.splash = Show splash screen at start
 main.updates_at_start = Check for updates at start
 main.updates_at_start_tip = Asks GitHub once when the app starts whether a newer release exists.\nIt only tells you when there is one. Off by default.
+settings.layout = Window Layout at startup
+settings.layout_full = Full
+settings.layout_compact = Compact
+settings.layout_last = Save on exit
 settings.globe_hint = Switch to the full window to use the globe settings.
 
 # ---- Main window

@@ -125,6 +125,12 @@ def dots(level=0):
     return [(a[i] / 100, a[i + 1] / 100) for i in range(0, len(a), 2)], list(_raw(f"owner{level}"))
 
 
+def count(level=0):
+    """How many dots a level of detail has (without making them)."""
+    level = _level(level, len(_get_meta()["steps"]))
+    return len(_raw(f"owner{level}"))
+
+
 def _lines(raw):
     out, pos = [], 0
     while pos < len(raw):

@@ -44,6 +44,11 @@ class GlobePanel(QWidget):
         self.starting = False              # a real start command is running
 
         self.view.setParent(self)
+        self.dark = True                   # the app's look, told by follow_theme
+        self.changed = set()               # options changed in the Globe settings window and not saved yet
+        self.save_timer = QTimer(self)
+        self.save_timer.setSingleShot(True)
+        self.save_timer.timeout.connect(self.flush_options)
 
         self.test_box = QCheckBox("Test mode")
         self.test_box.setToolTip("On: you choose Home and Exit and press Connect. Off: the real home and the real connection are shown.")
@@ -155,7 +160,29 @@ class GlobePanel(QWidget):
 
     def follow_theme(self, dark):
         """The globe's own look follows the app (Light / Dark) unless the user chose one in the globe settings."""
+        self.dark = dark
         self.view.set_option("light", not dark)
+
+    # ---- the options of the Globe settings window (saved in settings.ini a moment after the last change) ----------------
+    def set_option(self, key, value):
+        self.view.set_option(key, value)
+        self.changed.add(key)
+        self.save_timer.start(600)
+
+    def reset_options(self, keys):
+        """Back to the defaults for `keys` (the light look goes back to following the app)."""
+        defaults = globecfg.defaults()
+        defaults["light"] = not self.dark
+        self.view.set_options({key: defaults[key] for key in keys})
+        self.changed.update(keys)
+        self.flush_options()
+
+    def flush_options(self):
+        self.save_timer.stop()
+        keys, self.changed = self.changed - {"light"}, set()      # the light look follows the app: it is not saved
+        if keys:
+            globecfg.save_keys(self.settings, self.view.cfg, keys)
+            self.settings.sync()
 
     # ---- what the window tells us (all of them do nothing in Test mode) ---------------------------------------------
     def real_selected(self, code):

@@ -232,17 +232,19 @@ do(w.btn_start)
 check("a changed helper is not used, the old way takes over", calls[-1][:2] == ["/bin/sh", "-c"], calls[-1][:2])
 do(w.btn_stop)
 
-# ---- the About panel and its button ------------------------------------------------------------------------
+# ---- the Settings panel and its button ------------------------------------------------------------------------
 root = fresh(fake_systemctl=False)  # these texts are written by a real install, so they must match the defaults
-about = w.about
+about = w.settings_panel
 about.open()
-check("About offers the install", not about.btn_password.isHidden() and about.btn_password.text() == "Install custom password message" and about.password_action == "install", about.btn_password.text())
+check("Settings offers the install", not about.btn_password.isHidden() and about.btn_password.text() == "Install custom password message" and about.password_action == "install", about.btn_password.text())
 check("it says the standard window is used", "standard" in about.password_line.text())
-check("the button is the first keyboard stop", about.stops[0] is about.btn_password and about.btn_close in about.stops)
+check("the button is a keyboard stop, above the Globe settings button", about.btn_password in about.stops and about.btn_close in about.stops
+      and about.stops.index(about.btn_password) < about.stops.index(about.btn_globe))
+check("About no longer has it", not hasattr(w.about, "btn_password") and not hasattr(w.about, "password_line"))
 about.dismiss()
 w.resize(1, 1)
 t.pump(app, 0.1)
-check("the smallest window still fits the About panel", w.height() >= about.card.heightForWidth(about.card.width()) + 12, (w.height(), about.card.heightForWidth(about.card.width())))
+check("the smallest window still fits the Settings panel", w.height() >= about.card.heightForWidth(about.card.width()) + 12, (w.height(), about.card.heightForWidth(about.card.width())))
 w.resize(500, 700)
 t.pump(app, 0.1)
 
@@ -258,7 +260,7 @@ check("the files are there", gui.polkit.polkit_state() == "installed", gui.polki
 check("the log has what the installer said", "Installed" in w.logw.toPlainText())
 w.connecting.close_result()
 about.open()
-check("About now offers to remove it", about.btn_password.text() == "Remove custom password message" and about.password_action == "remove" and "own message" in about.password_line.text(), about.btn_password.text())
+check("Settings now offers to remove it", about.btn_password.text() == "Remove custom password message" and about.password_action == "remove" and "own message" in about.password_line.text(), about.btn_password.text())
 
 calls.clear()
 about.btn_password.click()
@@ -267,7 +269,7 @@ check("the remove run finishes", t.wait_idle(app, w))
 check("it is gone and the panel says so", gui.polkit.polkit_state() == "none" and "removed" in w.connecting.message.text(), w.connecting.message.text())
 w.connecting.close_result()
 about.open()
-check("About offers the install again", about.btn_password.text() == "Install custom password message")
+check("Settings offers the install again", about.btn_password.text() == "Install custom password message")
 
 quiet(gui.polkit.install_polkit)
 with open(gui.polkit.polkit_paths()["helper"], "a") as fh:

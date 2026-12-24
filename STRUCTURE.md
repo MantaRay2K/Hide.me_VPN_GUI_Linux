@@ -37,7 +37,7 @@ Only `hideme-vpn-gui.py` is a program file in the root; everything else the app 
 | `locations.py` | hide.me locations: the systemd units, the cached list and the server fetch. |
 | `countrylist.py` | The country list: one row per location with flag, name and marks. |
 | `widgets.py` | Small painted widgets shared by the panels: banners (also the Settings banner with the big cog), pills, chips, tabs, links and the smartphone-style `ToggleSwitch`. |
-| `overlays.py` | The pop-up panels over the window: About, Update, Settings (the cog button), Favorites-full and Connecting. |
+| `overlays.py` | The pop-up panels over the window: About, Update, Settings (the cog button: language, splash and update switches, Window Layout at startup, the custom password message button, Globe settings), Favorites-full and Connecting. |
 | `splash.py` | The start-up splash picture with its loading bar, and `SplashPicture`: the same picture without the bar, shown under the globe in the full window. |
 | `updatecheck.py` | Asks GitHub in the background whether a newer release exists. |
 | `clicheck.py` | Checks that the hide.me CLI program is installed. |
@@ -47,7 +47,8 @@ Only `hideme-vpn-gui.py` is a program file in the root; everything else the app 
 | `globelook.py` | The globe's colors (dark and light look, arc color duets), marker shapes and the 3D math (turning, arcs, angles). |
 | `globesoft.py` | The software globe: a dotted globe drawn with QPainter only (no OpenGL), the lightest of the two globes. Set home and exit, connect and disconnect; it turns, zooms, flies to the arc and can be clicked. |
 | `globepanel.py` | The globe panel of the full window: the software globe, and the Test mode controls built as `test_page` for the Globe settings window. With Test mode off it shows the real home and the real connection. English only. |
-| `globesettings.py` | The Globe settings window: a panel that floats inside the main window, opens over the left half (never over the globe) and is dragged by its title bar. Tabs: Test mode now; the prototype's other tabs are still to be ported. English only. |
+| `globesettings.py` | The Globe settings window: a panel that floats inside the main window, opens over the left half (never over the globe) and is dragged by its title bar. Tabs: Test mode, then the prototype's four tabs from `globetabs.py`. English only. |
+| `globetabs.py` | The prototype's settings tabs Look, Zoom and motion, Colors, Arc and timing (sliders, check boxes, the 112-color palette button, Reset to defaults on every tab). Each control changes one option of the globe through `GlobePanel.set_option`, which draws it and saves it 0.6 s later (`globecfg.save_keys`). English only. |
 | `layouts.py` | Where every widget of the main window goes: the compact and the full window (with the small `RightPane` that makes the globe square and puts the splash picture under it), and the switch between them. To change or add a layout, change or add a function here. |
 | `flags.py` | The flag pictures as embedded base64 PNG (data only, large; artwork from flag-icons) and the code that draws them. Never open or print it in full. |
 
@@ -132,7 +133,8 @@ Written 2026-12-23 so that nothing is forgotten between chats. The master plan i
 - First sizes: `layouts.SIZES`; narrowest: `layouts.MIN_WIDTH` (460 / 920); later each mode keeps the size it was left at (for the session).
 - The log has a fixed height (`LOG_HEIGHT` in the main file): the space freed by the options that moved to Settings.
 - The mode is saved in `settings.ini` as `layout`. Without `globe.bin` there is no full window (a line in the log).
-- The cog opens `SettingsOverlay`: Language Selection (drop-down with flag and name), the switches "Show splash screen at start" and "Check for updates at start", and the Globe settings button (English only; greyed out with a hint in the compact window). The three text keys kept their old names (`main.splash`, `main.updates_at_start`, `main.updates_at_start_tip`) so the Greek and Hungarian files still fit.
+- The cog opens `SettingsOverlay`: Language Selection (drop-down with flag and name), the switches "Show splash screen at start" and "Check for updates at start", "Window Layout at startup" (Full / Compact / Save on exit, saved as `layout_start`; "Save on exit", the default, uses the `layout` value that every window switch writes), the install / update / remove button of the custom password message with its one-line state (moved from About on 2026-12-24; its texts keep their `about.password_*` keys), and the Globe settings button (English only; greyed out with a hint in the compact window). The three text keys kept their old names (`main.splash`, `main.updates_at_start`, `main.updates_at_start_tip`) so the Greek and Hungarian files still fit.
+- The saved globe options are only the ones that differ from the defaults, in `[globe]`; the light look is never saved (it follows the app).
 - Globe settings window: a child of the main window, not a separate window, because Wayland does not let an app place or move its own windows. It is closed when the window goes compact.
 - On the globe the only text is the zoom level top left as a percentage (`GlobeView.draw_zoom_label`); the debug frame-rate line moved to the bottom left.
 - In tests the offscreen screen is only 800x600, so `test_layouts.py` switches off `layouts.keep_on_screen`.

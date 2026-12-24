@@ -30,7 +30,23 @@ def block(layout, margins=(0, 0, 0, 0)):
 
 
 def saved_mode(settings):
+    """The window mode it was left in."""
     return FULL if settings.value("layout", COMPACT) == FULL else COMPACT
+
+
+START_CHOICES = ("full", "compact", "last")     # "Window Layout at startup": always full, always compact, or as it was left
+START_KEY = "layout_start"
+
+
+def start_choice(settings):
+    value = str(settings.value(START_KEY, "last"))
+    return value if value in START_CHOICES else "last"
+
+
+def start_mode(settings):
+    """The mode a new window starts in."""
+    choice = start_choice(settings)
+    return FULL if choice == "full" else COMPACT if choice == "compact" else saved_mode(settings)
 
 
 class RightPane(QWidget):
