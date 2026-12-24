@@ -26,6 +26,7 @@ D = globecfg.defaults()
 check("defaults: dot detail Low, borders on, coastline on, marker size 1.5, show speed off",
       D["detail_max"] == 0 and D["borders"] is True and D["coast"] is True and D["marker_size"] == 1.5 and D["fps"] is False, D)
 check("defaults() gives a copy", globecfg.defaults() is not globecfg.DEFAULTS and globecfg.defaults() == D)
+check("defaults: the idle spin is slow (3 degrees a second)", D["spin"] == 3.0, D["spin"])
 check("every limit belongs to a number option", all(k in D and isinstance(D[k], (int, float)) and not isinstance(D[k], bool) for k in globecfg.LIMITS))
 check("every default is inside its limits", all(globecfg.LIMITS[k][0] <= D[k] <= globecfg.LIMITS[k][1] for k in globecfg.LIMITS))
 

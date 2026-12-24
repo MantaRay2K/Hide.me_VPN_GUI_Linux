@@ -6,7 +6,7 @@ No Qt in here: `settings` is the QSettings object of the app (or anything with b
 
 # Defaults of the app (the prototype's, except: show speed is off)
 DEFAULTS = dict(
-    arc_dur=1.4, turn_dur=1.2, handshake=1.0, tilt=28.0, glow=0.7, dot_size=1.0, marker_size=1.5, spin=6.0,
+    arc_dur=1.4, turn_dur=1.2, handshake=1.0, tilt=28.0, glow=0.7, dot_size=1.0, marker_size=1.5, spin=3.0,
     borders=True, coast=True, atmos=True, pins=True, labels=True, all_names=False, light=False, fps=False,
     auto_zoom=True, fit=80.0, zoom_limit=45.0, arc_preset="Splash neon", arc_custom_a="#35d8f0", arc_custom_b="#ff5fd2",
     arc_mid=50.0, c_land=None, c_hideme=None, c_home=None, c_connecting=None, c_connected=None, c_home_marker=None,

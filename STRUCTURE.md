@@ -123,7 +123,7 @@ Written 2026-12-23 so that nothing is forgotten between chats. The master plan i
 
 **The globe**
 - `globesoft.py` is the lab v1.3 globe drawn with QPainter only. Changes from the lab: dot levels are made when first needed (Low is the default), its own random generator, unknown codes are ignored, the Easter egg is removed (it plugs in later through `view.ufo` and `view.hint`).
-- CPU rules: the timer stops when the globe is hidden; 60 frames a second only while dragging, flying, gliding or while the arc grows; otherwise 30. The idle spin (default 6 degrees a second) keeps the globe busy while it is visible: about 10 ms a frame in the sandbox's software drawing. The default is still to be decided with the options menu.
+- CPU rules: the timer stops when the globe is hidden; 60 frames a second only while dragging, flying, gliding or while the arc grows; otherwise 30. The idle spin (default 3 degrees a second since 2026-12-24, before that 6) keeps the globe busy while it is visible: about 10 ms a frame in the sandbox's software drawing. The default was decided with the options (see the end of this file).
 - Globe options are English only, never in the locale files. They live in `settings.ini`, group `[globe]`; only values that differ from the defaults are written (`globecfg.py`). `home` ("" = the country of the computer's locale) and `test_mode` are kept by the panel.
 - The globe's light or dark look follows the app's appearance (`GlobePanel.follow_theme`).
 - Real connection on the globe: `set_hold(True)` makes the arc wait at its end until the real command is done; `snap_connected(code)` shows "connected" at once (window opened while connected). The window calls `real_selected`, `real_start`, `real_start_done`, `real_stop` and `real_state` of the panel; all of them do nothing while Test mode is on.
@@ -145,7 +145,7 @@ Written 2026-12-23 so that nothing is forgotten between chats. The master plan i
 
 **Decisions and open questions (2026-12-23)**
 - Decided: window-switch as a button; no slide-out animation for now; Test mode starts off; `tools/` folder with the two data scripts goes into the repo at release; flags come from lipis/flag-icons (credited in the README).
-- Settled 2026-12-23: the globe area (a square on the right), Test mode (now in the Globe settings window), no language button. Open: default of the idle spin; names of the two globes in the options; what the cog button opens; how the CLI is called for a city server.
+- Settled 2026-12-23: the globe area (a square on the right), Test mode (now in the Globe settings window), no language button. Decided 2026-12-24: the idle spin default is slow (3 degrees a second; in the compact window the globe is hidden, so nothing runs there, and there is no battery check), and the two globes keep the names "2D Software" and "3D Hardware".
 
 **Working in a new chat**
 - The sandbox has PyQt6 6.12 (yours is 6.11), so also check anything version-sensitive on your computer. Useful in the sandbox: `pip install PyQt6 shapely numpy pillow pyflakes`; tests with `QT_QPA_PLATFORM=offscreen bash tests/run_tests.sh`.

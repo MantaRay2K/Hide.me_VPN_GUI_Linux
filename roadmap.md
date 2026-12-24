@@ -23,7 +23,7 @@ Globe settings are English only (never translated, never in the locale files). E
 - [x] ~~Test mode (dummy mode) switch: on = I pick home and exit as in the prototype; off = Home, Exit, Connect/Disconnect and Auto demo greyed out, real values used~~ (v2.0, 2026-12-23; moved into the Globe settings window's Test mode tab the same day)
 - [x] ~~Globe settings window renamed Globe Advanced Settings, with a picture header (globe and cog) and neon-blue tabs; the globe is dark by default in every app look and "Light globe" is the user's saved choice~~ (v2.0, 2026-12-24)
 - [x] ~~"Globe Engine Type" (Auto / 2D Software / 3D Hardware, default 2D Software) and "Select your country for globe start point" (the countries with map data, with flags) in the Settings window~~ (v2.0, 2026-12-24; the engine choice is only saved until the 3D globe exists)
-- [ ] Globe Advanced Settings still to add: the idle spin default and the names of the two globes
+- [x] ~~Globe Advanced Settings still to add: the idle spin default and the names of the two globes~~ (v2.0, 2026-12-24: idle spin default 3 degrees a second; names stay 2D Software / 3D Hardware)
 - [ ] Start-country list: an "Auto" item on top when the geolocation option comes; all world countries (needs map data with a centre point and name per country)
 - [x] ~~Option "Window Layout at startup" (Full, Compact or Save on exit) in the Settings window~~ (v2.0, 2026-12-24)
 - [x] ~~The custom password message button and its description moved from About to the Settings window~~ (v2.0, 2026-12-24)
