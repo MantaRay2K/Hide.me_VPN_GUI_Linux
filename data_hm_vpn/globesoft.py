@@ -1,8 +1,8 @@
 """The software globe: a dotted globe drawn with QPainter only (no OpenGL), the lightest of the two globes.
 
 Use: set_home(code), set_exit(code), connect_(), disconnect_(); signals state_changed, picked (a country was
-clicked), hovered. Ported from the approved globe lab prototype v1.3. The Easter egg plugs in later through
-the `ufo` and `hint` layers."""
+clicked), hovered. Ported from the approved globe lab prototype v1.3. The Easter egg plugs in through the `ufo` and
+`hint` layers (`globeegg.attach`, called by the globe panel)."""
 import math
 import random
 from time import perf_counter
@@ -101,7 +101,7 @@ class GlobeView(QWidget):
         self.timer.timeout.connect(self.tick)
         self.last_tick = perf_counter()
         self.recolor()
-        self.ufo = None                              # the Easter egg (globeegg.py) plugs in here later
+        self.ufo = None                              # the Easter egg (globeegg.attach) plugs in here
         self.hint = None
         self.timer.start(16)
 

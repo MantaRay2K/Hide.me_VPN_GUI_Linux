@@ -18,7 +18,7 @@ import random
 from PyQt6.QtCore import QLocale, QSize, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QApplication, QCheckBox, QComboBox, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from data_hm_vpn import globecfg, globeprobe, logfile
+from data_hm_vpn import globecfg, globeegg, globeprobe, logfile
 from data_hm_vpn.countries import parent_of
 from data_hm_vpn.globecfg import FALLBACK_HOME, home_from_locale      # (tests reach them here)
 from data_hm_vpn.globesoft import GlobeView
@@ -138,6 +138,7 @@ class GlobePanel(QWidget):
         old, self.view = self.view, view
         view.setParent(self)
         view.setGeometry(self.rect())
+        globeegg.attach(view)                        # a hidden extra, for both globes
         view.picked.connect(self.on_picked)
         view.show()
         if old is not None:

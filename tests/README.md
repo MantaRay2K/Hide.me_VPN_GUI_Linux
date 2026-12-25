@@ -29,6 +29,7 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `test_functional.py` | Start / Stop / Enable / Disable, one-location-at-a-time, search, outside changes, list position at start |
 | `test_errors.py` | failed start (+ journal tail), missing hide.me CLI program, cancelled password prompt, busy state |
 | `test_globedata.py` | the globe's map data (`globe.bin`): countries, dots, borders, outlines |
+| `test_globeegg.py` | the Easter egg on both globes (plugging in, drawing, start, stopping when hidden); with OpenGL (`xvfb-run -a env QT_QPA_PLATFORM=xcb python3 tests/test_globeegg.py`) also over the 3D globe |
 | `test_globesoft.py` | the globe options (limits, saving, damaged settings) and the software globe |
 | `test_layouts.py` | compact and full window, the globe panel, the Settings panel and its globe options |
 | `test_globe3d.py` | the 3D globe's check in a second process, what is remembered about it, the swap of the two globes in the panel; with OpenGL (`xvfb-run -a env QT_QPA_PLATFORM=xcb python3 tests/test_globe3d.py`) also the 3D drawing, city exits and picking. Without OpenGL it prints a note and tests the fall-back |

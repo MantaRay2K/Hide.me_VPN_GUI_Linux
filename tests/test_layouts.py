@@ -23,7 +23,8 @@ w.show()
 t.pump(app)
 settings = w.appearance.settings
 check("starts compact", w.layout_mode == layouts.COMPACT and w.globe_panel is None)
-check("the compact window did not load the globe", "data_hm_vpn.globesoft" not in sys.modules and "data_hm_vpn.globepanel" not in sys.modules)
+check("the compact window did not load the globe", "data_hm_vpn.globesoft" not in sys.modules and "data_hm_vpn.globepanel" not in sys.modules
+      and "data_hm_vpn.globeegg" not in sys.modules)
 check("compact size", (w.width(), w.height()) == (500, max(700, w.minimumHeight())), (w.width(), w.height()))
 
 
