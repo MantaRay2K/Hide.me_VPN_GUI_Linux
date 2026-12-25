@@ -234,8 +234,11 @@ class Window(QWidget):
                        engine=lambda code: self.set_globe_option("engine", code), home=lambda code: self.set_globe_option("home", code)),
             dict(splash=splash_wanted, updates=lambda: updatecheck.wanted(self.appearance.settings),
                  layout=lambda: layouts.start_choice(self.appearance.settings), full=lambda: self.layout_mode == layouts.FULL,
-                 engine=lambda: self.globe_saved("engine"), home=self.globe_home, homes=self.globe_home_choices))
+                 engine=lambda: self.globe_saved("engine"), home=self.globe_home, homes=self.globe_home_choices,
+                 engine_note=self.globe_engine_note))
         self.settings_panel.globeRequested.connect(self.open_globe_settings)
+        if self.globe_panel is not None:
+            self.globe_panel.engineNote.connect(self.settings_panel.refresh_engine_note)
         self.settings_btn.clicked.connect(self.settings_panel.open)
         self.updates = UpdateOverlay(self, self.open_url)
         self.updates.report.connect(self.log)
@@ -351,6 +354,13 @@ class Window(QWidget):
     # ---- the two globe options of the Settings panel (saved in [globe]; the globe may not exist yet) --------------------------
     def globe_saved(self, key):
         return globecfg.load(self.appearance.settings)[key]
+
+    def globe_engine_note(self):
+        """The line under "Globe Engine Type": what the chosen globe does on this computer."""
+        if self.globe_panel is not None:
+            return self.globe_panel.engine_note()
+        from data_hm_vpn import globeprobe      # small, but the compact window loads no globe code until it is needed
+        return globeprobe.note(self.appearance.settings, self.globe_saved("engine"), "2d")
 
     def globe_home_choices(self):
         """[(code, name)] of the countries the globe can start from: the ones with map data (the hide.me countries); [] without it."""

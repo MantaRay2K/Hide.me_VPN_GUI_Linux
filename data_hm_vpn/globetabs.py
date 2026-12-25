@@ -60,8 +60,12 @@ class OptionPages:
     """Makes the four pages; `pages()` -> [(tab title, widget)]."""
 
     def __init__(self, panel):
-        self.panel, self.view = panel, panel.view
+        self.panel = panel
         self.reg = {}          # option key -> (kind, widget, scale, value label)
+
+    @property
+    def view(self):
+        return self.panel.view          # the panel may swap the 2D and the 3D globe
 
     def pages(self):
         return [("Look", self.tab_look()), ("Zoom and motion", self.tab_zoom()), ("Colors", self.tab_colors()),

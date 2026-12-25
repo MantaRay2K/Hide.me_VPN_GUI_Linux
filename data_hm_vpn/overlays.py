@@ -338,6 +338,11 @@ class SettingsOverlay(Overlay):
         if small.pointSizeF() > 0:
             small.setPointSizeF(max(7.0, small.pointSizeF() - 1.0))
         self.globe_hint.setFont(small)
+        self.engine_note = QLabel()            # what the chosen engine does on this computer (English only)
+        self.engine_note.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.engine_note.setWordWrap(True)
+        self.engine_note.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        self.engine_note.setFont(small)
         self.btn_close = QPushButton()
         self.btn_close.clicked.connect(self.dismiss)
         self.btn_close.setMinimumWidth(130)
@@ -362,6 +367,7 @@ class SettingsOverlay(Overlay):
         body.addWidget(self.btn_globe)
         body.addWidget(self.globe_hint)
         body.addLayout(self.row(self.engine_label, self.engine_box))
+        body.addWidget(self.engine_note)
         body.addLayout(self.row(self.home_label, self.home_box))
         body.addWidget(self.btn_close, 0, Qt.AlignmentFlag.AlignHCenter)
         for b in (self.btn_password, self.btn_globe, self.btn_close):
@@ -398,6 +404,11 @@ class SettingsOverlay(Overlay):
             control.setAccessibleName(label.text())
         self.refresh_password()
 
+    def refresh_engine_note(self):
+        text = self.state["engine_note"]() if "engine_note" in self.state else ""
+        self.engine_note.setText(text)
+        self.engine_note.setVisible(bool(text) and bool(self.state["homes"]()))
+
     def refresh_password(self):
         words = {"none": ("install", t("about.password_standard"), t("about.password_install")),
                  "installed": ("remove", t("about.password_custom"), t("about.password_remove")),
@@ -429,6 +440,7 @@ class SettingsOverlay(Overlay):
         for widget in self.globe_rows:
             widget.setVisible(bool(homes))
         self.engine_box.setCurrentIndex(max(0, self.engine_box.findData(self.state["engine"]())))
+        self.refresh_engine_note()
         self.home_box.clear()
         for code, name in homes:
             pixmap = flag_pixmap(code, 20, 15)

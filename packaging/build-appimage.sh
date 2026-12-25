@@ -15,6 +15,7 @@ WORK="$REPO/build"
 DIST="$REPO/dist"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/hideme-vpn-gui-build"
 PYTHON_VERSION="3.12"
+# BASE_IMAGE=/path/python3.12.x-cp312-cp312-manylinux2014_x86_64.AppImage uses a downloaded Python image (when GitHub's API says 403)
 PYQT6_VERSION="${PYQT6_VERSION:-6.12.1}"      # pinned for repeatable builds; override to upgrade
 APP_ID="hideme-vpn-gui"
 VERSION="$(python3 "$REPO/$APP_ID.py" --version | awk '{print $NF}')"
@@ -56,13 +57,13 @@ EOS
 python3 -m venv "$WORK/venv"
 "$WORK/venv/bin/pip" install -q python-appimage
 ( cd "$WORK/out" &&
-  "$WORK/venv/bin/python-appimage" build app -p "$PYTHON_VERSION" -l manylinux2014_x86_64 \
+  "$WORK/venv/bin/python-appimage" build app -p "$PYTHON_VERSION" -l manylinux2014_x86_64 ${BASE_IMAGE:+-b "$BASE_IMAGE"} \
       --no-packaging "$WORK/recipe" -x "$REPO/$APP_ID.py" )
 mv "$WORK"/out/*-x86_64 "$WORK/AppDir"
 APPDIR="$WORK/AppDir"
 # code, images and language files (only .py, .png and locale/*.txt: never your own settings, marks or log file)
 mkdir -p "$APPDIR/data_hm_vpn/images" "$APPDIR/data_hm_vpn/locale"
-cp "$REPO"/data_hm_vpn/*.py "$APPDIR/data_hm_vpn/"
+cp "$REPO"/data_hm_vpn/*.py "$REPO"/data_hm_vpn/*.qml "$REPO"/data_hm_vpn/globe.bin "$APPDIR/data_hm_vpn/"   # code, the 3D scene and the map data
 cp "$REPO"/data_hm_vpn/images/*.png "$APPDIR/data_hm_vpn/images/"
 cp "$REPO"/data_hm_vpn/locale/*.txt "$APPDIR/data_hm_vpn/locale/"
 for code in en el hu; do
@@ -74,20 +75,28 @@ grep -rqs '^GenericName\[el\]=' "$APPDIR" --include='*.desktop' || { echo "!! th
 SP="$(ls -d "$APPDIR"/opt/python3*/lib/python3*/site-packages)"
 PYLIB="$(dirname "$SP")"
 Q="$SP/PyQt6"
-for f in "$Q"/*.abi3.so; do          # keep only the three modules the app imports
-  case "$(basename "$f")" in QtCore.abi3.so|QtGui.abi3.so|QtWidgets.abi3.so) ;; *) rm -f "$f";; esac
+for f in "$Q"/*.abi3.so; do          # keep only the modules the app imports (the last five are for the 3D globe)
+  case "$(basename "$f")" in QtCore.abi3.so|QtGui.abi3.so|QtWidgets.abi3.so|QtNetwork.abi3.so|QtQml.abi3.so|QtQuick.abi3.so|QtQuickWidgets.abi3.so|QtQuick3D.abi3.so) ;; *) rm -f "$f";; esac
 done
 rm -f "$Q"/*.pyi
-rm -rf "$Q/bindings" "$Q/uic" "$Q/lupdate" "$Q/Qt6/qml" "$Q/Qt6/qsci" "$Q/Qt6/translations" \
+rm -rf "$Q/bindings" "$Q/uic" "$Q/lupdate" "$Q/Qt6/qsci" "$Q/Qt6/translations" \
        "$Q/Qt6/libexec" "$Q/Qt6/metatypes" "$Q/Qt6/modules" "$Q/Qt6/resources"
 ( cd "$Q/Qt6/lib" && for f in *; do          # Qt libraries: allowlist
     case "$f" in
       libQt6Core.so*|libQt6Gui.so*|libQt6Widgets.so*|libQt6DBus.so*|libQt6Network.so*|\
       libQt6OpenGL.so*|libQt6Svg.so*|libQt6Xml.so*|libQt6Concurrent.so*|libQt6XcbQpa.so*|\
       libQt6WaylandClient.so*|libQt6WlShellIntegration.so*|libicu*) ;;
+      libQt6Qml.so*|libQt6QmlMeta.so*|libQt6QmlModels.so*|libQt6QmlWorkerScript.so*|libQt6Quick.so*|libQt6QuickWidgets.so*) ;;     # the 3D globe:
+      libQt6Quick3D.so*|libQt6Quick3DRuntimeRender.so*|libQt6Quick3DUtils.so*|libQt6ShaderTools.so*) ;;                          # Qt Quick 3D, nothing more
       *) rm -rf "$f";;
     esac
   done )
+( cd "$Q/Qt6/qml" && rm -rf QtMultimedia QtNetwork QtPositioning QtRemoteObjects QtSensors QtTest QtTextToSpeech QtWebChannel QtWebSockets QtCore \
+    QtQml/DesignSupport QtQml/StateMachine QtQml/XmlListModel QtQml/WorkerScript \
+    QtQuick/Controls QtQuick/Dialogs QtQuick/Effects QtQuick/Layouts QtQuick/LocalStorage QtQuick/Particles QtQuick/Scene2D QtQuick/Scene3D \
+    QtQuick/Shapes QtQuick/Templates QtQuick/Timeline QtQuick/VectorImage QtQuick/tooling QtQuick/Window \
+    QtQuick3D/AssetUtils QtQuick3D/Effects QtQuick3D/Helpers QtQuick3D/LightmapperOutputWindow.qml QtQuick3D/MaterialEditor \
+    QtQuick3D/ParticleEffects QtQuick3D/Particles3D QtQuick3D/Physics QtQuick3D/SpatialAudio QtQuick3D/Xr QtQuick3D/designer QtQuick3D/lightmapviewer )
 ( cd "$Q/Qt6/plugins" && for d in *; do      # Qt plugins: allowlist
     case "$d" in
       platforms|platformthemes|platforminputcontexts|xcbglintegrations|imageformats|iconengines|generic|\

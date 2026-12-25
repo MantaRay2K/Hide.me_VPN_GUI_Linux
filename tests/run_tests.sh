@@ -45,6 +45,7 @@ run "log file"                             test_logfile.py
 run "globe map data"                      test_globedata.py
 run "software globe and its options"      test_globesoft.py
 run "compact and full window, globe panel" test_layouts.py
+run "3D globe, its check, engine swap"     test_globe3d.py
 run "buttons and status logic"          test_functional.py
 run "error handling"                    test_errors.py
 run "status area, title, footer"        test_status_ui.py

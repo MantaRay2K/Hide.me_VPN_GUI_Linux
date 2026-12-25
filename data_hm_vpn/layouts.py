@@ -162,6 +162,8 @@ def ensure_panel(w):
     from data_hm_vpn.splash import SplashPicture
     panel = GlobePanel(w.appearance.settings)
     panel.countryClicked.connect(w.pick_from_chip)
+    if hasattr(w, "settings_panel"):                   # (at start-up in the full window the Settings panel comes later)
+        panel.engineNote.connect(w.settings_panel.refresh_engine_note)
     panel.real_selected(w.current_code() if hasattr(w, "listw") else None)
     panel.real_state(w.active, animate=False)
     w.globe_panel = panel
