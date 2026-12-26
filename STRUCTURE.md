@@ -16,8 +16,8 @@ Only `hideme-vpn-gui.py` is a program file in the root; everything else the app 
 | `LICENSE` | GPL-3.0, the licence of the app. |
 | `THIRD_PARTY_LICENSES.md` | Licences and credits of other people's work (flag-icons, Natural Earth map data, Qt, PyQt6). |
 | `readme_img.png` | The picture at the top of the README. |
-| `screenshot.png`, `screenshot-dark.png` | Light and dark window pictures for the README (made by `tests/render_screenshots.sh`). |
-| `.gitignore` | Files git must not upload: settings, favorites, log, builds. |
+| `screenshot.png`, `screenshot-dark.png`, `screenshot-full-dark.png` | The README pictures: the compact window light and dark, and the full window with the globe, dark (made by `tests/render_screenshots.sh`: connected to Serbia, Poland starts at boot, the arc starts in Canada). |
+| `.gitignore` | Files git must not upload: settings, favorites, log, builds, the downloaded Natural Earth files. |
 
 ## `data_hm_vpn/` (the modules)
 
@@ -61,7 +61,7 @@ Only `hideme-vpn-gui.py` is a program file in the root; everything else the app 
 
 | File | What it is |
 | --- | --- |
-| `globe.bin` | Binary map data for the globe, made from Natural Earth (public domain) with the scripts in `globe_lab` (`make_data.py`, then `make_globe_bin.py`). Do not edit by hand. |
+| `globe.bin` | Binary map data for the globe, made from Natural Earth (public domain) with the scripts in `tools/` (`make_data.py`, then `make_globe_bin.py`). Do not edit by hand. |
 | `locale/en.txt` | All English texts of the app. The master file: every new text goes here first. |
 | `locale/el.txt`, `locale/hu.txt` | Greek and Hungarian translations. Texts missing here show in English. |
 | `images/app_icon.png` | The app icon. |
@@ -80,7 +80,7 @@ Run all with `QT_QPA_PLATFORM=offscreen bash tests/run_tests.sh`. Everything run
 | `fakes/` | Fake `systemctl`, `busctl`, `journalctl` and `pkexec`. |
 | `README.md` | How the tests work. |
 | `check_appimage.sh` | Smoke test of a built AppImage. |
-| `render_screenshots.sh`, `render_screenshots.py` | Re-make the README screenshots with fake data. |
+| `render_screenshots.sh`, `render_screenshots.py` | Re-make the three README screenshots with fake data. |
 | `test_data.py` | Country data, embedded flags, version consistency across the repo files. |
 | `test_globedata.py` | The globe map file and its loader, including damaged and missing files. |
 | `test_globe3d.py` | What is remembered about 3D, the check in a second process, the swap of the two globes in the panel; with OpenGL (run it under `xvfb-run`) also the 3D drawing, city exits and picking. |
@@ -109,21 +109,30 @@ Run all with `QT_QPA_PLATFORM=offscreen bash tests/run_tests.sh`. Everything run
 | --- | --- |
 | `build-appimage.sh` | Builds the portable AppImage (`dist/hideme-vpn-gui-<version>-x86_64.AppImage`). |
 
+## `tools/` (developer tools, not part of the app)
+
+| File | What it does |
+| --- | --- |
+| `make_data.py` | Step 1: builds `globe_data.py` (dots in 3 levels, borders, coastline, country outlines, hub cities) from the Natural Earth GeoJSON files. Needs shapely and numpy. `python3 tools/make_data.py [folder with the GeoJSON files] [output file]`, default folder `tools/ne/`, default output `tools/globe_data.py` (both are in `.gitignore`). |
+| `make_globe_bin.py` | Step 2: turns `globe_data.py` into `data_hm_vpn/globe.bin`. `python3 tools/make_globe_bin.py [globe_data.py] [globe.bin]`. Knows nothing of `globenodes.py`: the city / state spots and the US node are plain Python in `data_hm_vpn/globenodes.py`, not in `globe.bin`. |
+
+Checked 2026-12-26: with the Natural Earth files from github.com/nvkelso/natural-earth-vector (folder `geojson`) the two steps give exactly the shipped `globe.bin`.
+
 ## Made by the app while it runs (never uploaded)
 
 In `data_hm_vpn/` next to the app: `settings.ini` (your choices), `locations.json` (cached server list), `marks.json` (favorites and marks) and `hideme-vpn-gui.log`.
 
 ## Outside the repo (developer's computer only)
 
-`~/MyProjects/ProjectHidemeVPN/globe_lab/`: the throwaway globe prototypes (`v1.0` to `v1.3`), `CHANGES.txt`, `make_data.py` (builds `globe_data.py` from Natural Earth) and `make_globe_bin.py` (turns it into `globe.bin`).
+`~/MyProjects/ProjectHidemeVPN/globe_lab/`: the throwaway globe prototypes (`v1.0` to `v1.3`) and `CHANGES.txt`. The two map-data scripts now live in `tools/` in the repo (the lab copies are the old ones).
 
 ## Design notes for 2.0 (how the pieces work together, and what was decided)
 
 Written 2026-12-23 so that nothing is forgotten between chats. The master plan is the 2.0 section of `roadmap.md`.
 
 **Map data and Morocco**
-- `globe.bin` is made in three steps outside the app: Natural Earth GeoJSON (`ne_50m_admin_0_countries`, `ne_110m`/`ne_50m` `boundary_lines_land` and `coastline`, from github.com/nvkelso/natural-earth-vector, folder `geojson`) -> `make_data.py` (needs shapely and numpy; makes `globe_data.py`) -> `make_globe_bin.py` (makes `globe.bin`). Rebuilding with the same Natural Earth files reproduces the approved lab v1.3 data exactly.
-- `make_data.py` has the sandbox path of the repo and the `ne/` folder written into it; make them relative when the scripts move into `tools/` at release.
+- `globe.bin` is made in three steps outside the app: Natural Earth GeoJSON (`ne_50m_admin_0_countries`, `ne_110m`/`ne_50m` `boundary_lines_land` and `coastline`, from github.com/nvkelso/natural-earth-vector, folder `geojson`) -> `tools/make_data.py` (needs shapely and numpy; makes `globe_data.py`) -> `tools/make_globe_bin.py` (makes `globe.bin`). Rebuilding with the same Natural Earth files reproduces the shipped `globe.bin` exactly (checked 2026-12-26).
+- The scripts live in `tools/` since 2.0 and use paths relative to themselves (see the `tools/` table above).
 - File format of `globe.bin`: `HMGLOBE1`, a count, a table of (name, offset, length) and zlib pieces (`meta` as JSON, `dotsN`, `ownerN`, `bordersN`, `coastN`, `o_<code>`). `globedata.py` reads a piece only when it is asked for and never crashes on a damaged file.
 - 2026-12-23: Morocco (`ma`, hub city Casablanca, flag from flag-icons) replaced Saudi Arabia (`sa`), as in hide.me's list. A location the map does not know gets no marker and no error. Greek and Hungarian names for Morocco come at release.
 

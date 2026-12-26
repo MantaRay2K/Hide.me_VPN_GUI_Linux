@@ -105,25 +105,35 @@ status.disabled = Απενεργοποιημένο
 
 # ---- Tooltips in the country list
 tip.favorite_remove = Αγαπημένο (κλικ για αφαίρεση)
+tip.expand = {country}: εμφάνιση των διακομιστών πόλεων
+tip.collapse = {country}: απόκρυψη των διακομιστών πόλεων
 tip.favorite_add = Προσθήκη στα αγαπημένα
 tip.mark_on = {country}: το {service} λειτουργεί (κλικ για απενεργοποίηση)
 tip.mark_off = {country}: σήμανση ότι το {service} λειτουργεί
+settings.title = Ρυθμίσεις
+settings.language = Επιλογή γλώσσας
 
 # ---- Main window
 main.search = Αναζήτηση χώρας ή κωδικού…
 main.appearance = Εμφάνιση
-main.language = Γλώσσα
 main.about = Πληροφορίες
+main.settings = Ρυθμίσεις
 main.about_tip = Πληροφορίες για το {title}
+main.window_mode = Μέγεθος παραθύρου
+main.window_to_full = Πλήρες παράθυρο με την υδρόγειο
+main.window_to_compact = Συμπαγές παράθυρο
 main.start = Έναρξη
 main.stop = Διακοπή
 main.enable = Ενεργοποίηση στην εκκίνηση
 main.disable = Απενεργοποίηση στην εκκίνηση
-main.single_note = Μία τοποθεσία τη φορά
-main.single_tip = Έναρξη: σταματά πρώτα κάθε άλλη τοποθεσία hide.me που εκτελείται.\nΕνεργοποίηση: απενεργοποιεί κάθε άλλη τοποθεσία που ξεκινά κατά την εκκίνηση.
 main.splash = Εμφάνιση οθόνης υποδοχής
 main.updates_at_start = Έλεγχος ενημερώσεων στην εκκίνηση
 main.updates_at_start_tip = Ρωτά το GitHub μία φορά όταν ξεκινά η εφαρμογή αν υπάρχει νεότερη έκδοση.\nΣας ειδοποιεί μόνο όταν υπάρχει. Απενεργοποιημένο από προεπιλογή.
+settings.layout = Διάταξη παραθύρου κατά την εκκίνηση
+settings.layout_full = Πλήρης
+settings.layout_compact = Συμπαγής
+settings.layout_last = Αποθήκευση κατά την έξοδο
+settings.globe_hint = Μεταβείτε στο πλήρες παράθυρο για να χρησιμοποιήσετε τα Globe Advanced Settings.
 main.update_list = Ενημέρωση λίστας από το hide.me
 main.footer_tip = {title} v{version}: ανεπίσημη εφαρμογή, δεν συνδέεται με το hide.me
 main.check_updates = Έλεγχος για ενημερώσεις
@@ -149,7 +159,6 @@ theme.light = Φωτεινή
 theme.dark = Σκοτεινή
 theme.system = Σύστημα
 theme.tooltip = Εμφάνιση: {mode}
-language.tooltip = Γλώσσα: {name}
 
 # ---- Words after a country in the list
 row.connected = συνδεδεμένο
@@ -207,6 +216,7 @@ country.lu = Λουξεμβούργο
 country.my = Μαλαισία
 country.mx = Μεξικό
 country.md = Μολδαβία
+country.ma = Μαρόκο
 country.nl = Ολλανδία
 country.nz = Νέα Ζηλανδία
 country.no = Νορβηγία

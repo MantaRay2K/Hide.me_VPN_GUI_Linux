@@ -151,13 +151,6 @@ main.working = Working… (connecting can take a few seconds)
 tip.stop_none = Nothing is connected
 tip.disable_none = Nothing starts at boot
 
-# ---- No longer used (since 2.0 the language button and the "one location at a time" note are gone). The Greek and Hungarian files still have
-# ---- them, so they stay here until the release pass, which deletes these four lines in every language.
-language.tooltip = Language: {name}
-main.language = Language
-main.single_note = Only one location at a time
-main.single_tip = Start: stops any other running hide.me location first.\nEnable: disables any other location that starts at boot.
-
 # ---- hide.me CLI check (the line above the connection status, and the warning window)
 cli.label = hide.me CLI:
 cli.checking = Checking

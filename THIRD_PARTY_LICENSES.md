@@ -1,5 +1,12 @@
 # Third-party licenses
 
+## Globe map data: Natural Earth
+
+Made with Natural Earth. Free vector and raster map data at https://www.naturalearthdata.com (public domain, no
+permission or credit is required; this is a courtesy line and a thank you to its makers).
+The land dots, borders, coastline and country outlines of the globe (`data_hm_vpn/globe.bin`) are made from the Natural Earth
+1:50m and 1:110m files (countries, boundary lines, coastline) with the scripts in `tools/`.
+
 ## Discord and Reddit outlines: Simple Icons
 
 Source: https://simpleicons.org (CC0 1.0 Universal, public domain dedication, https://creativecommons.org/publicdomain/zero/1.0/).

@@ -19,7 +19,7 @@ Globe settings are English only (never translated, never in the locale files). E
 - [x] ~~GPU 3D globe (Qt Quick 3D); options menu lets me choose between the two~~ (v2.0, 2026-12-25: `globe3d.py` + `globe3d.qml`, ported from lab v1.3; same rules as the 2D globe: city exits, the country lights up, pins, US node, zoom level; Globe Engine Type Auto / 2D Software / 3D Hardware is wired, the panel swaps the globes live; **to test on the real KDE Wayland machine**)
   - [x] ~~Automatic fallback to the software globe if no OpenGL format works or Qt Quick 3D is missing (probe in a child process, result remembered, a crash is remembered too)~~ (v2.0, 2026-12-25: `globeprobe.py`)
   - [ ] Maybe later: tell a software OpenGL (llvmpipe) from a real graphics card, so that Auto prefers the 2D globe there (PyQt6 cannot read the GL renderer name)
-- [ ] Defaults in the app: dot detail Low, borders on, coastline on, marker size 1.5, show speed OFF; all globe values stored in `settings.ini`
+- [x] ~~Defaults in the app: dot detail Low, borders on, coastline on, marker size 1.5, show speed OFF; all globe values stored in `settings.ini`~~ (v2.0, 2026-12-24)
 - [x] ~~Advanced globe settings in the Globe settings window: the prototype tabs Look, Zoom and motion, Colors, Arc and timing, each with Reset to defaults, English only~~ (v2.0, 2026-12-24; saved in `settings.ini`)
 - [x] ~~Test mode (dummy mode) switch: on = I pick home and exit as in the prototype; off = Home, Exit, Connect/Disconnect and Auto demo greyed out, real values used~~ (v2.0, 2026-12-23; moved into the Globe settings window's Test mode tab the same day)
 - [x] ~~Globe settings window renamed Globe Advanced Settings, with a picture header (globe and cog) and neon-blue tabs; the globe is dark by default in every app look and "Light globe" is the user's saved choice~~ (v2.0, 2026-12-24)
@@ -37,7 +37,7 @@ Globe settings are English only (never translated, never in the locale files). E
 - [x] ~~Easter egg kept (`globeegg.py`, works on both globes); don't spoil it~~ (v2.0, 2026-12-25)
 - [x] ~~AppImage keeps the Qt Quick 3D parts~~ (v2.0, 2026-12-25: 44.8 MB -> 57 MB; it also had no `globe.bin` before: now copied)
 - [ ] Maybe: big rounded window corners, only if they cost no resources
-- [ ] Release: add a `tools/` folder to the repo with `make_data.py` and `make_globe_bin.py` (how `globe.bin` is made) and list it in `STRUCTURE.md`; update `STRUCTURE.md` and `THIRD_PARTY_LICENSES.md`; `packaging/build-appimage.sh` must also copy `data_hm_vpn/globe.bin` (it only copies *.py, images and locale now), then check that file in `tests/check_appimage.sh`; also version, README, CHANGELOG, Natural Earth courtesy line (public domain map data), language pass (Greek, Hungarian), tests, AppImage
+- [x] ~~Release: `tools/` folder with `make_data.py` and `make_globe_bin.py` (relative paths; rebuilding `globe.bin` from the Natural Earth files gives the same file byte for byte), `STRUCTURE.md` and `THIRD_PARTY_LICENSES.md` updated, the AppImage script copies `globe.bin` and `check_appimage.sh` checks it, version 2.0, README (new screenshots: compact light and dark, full dark), CHANGELOG, Natural Earth courtesy line, language pass (Greek and Hungarian, four unused texts removed), tests, AppImage~~ (v2.0, 2026-12-26)
 - [ ] Maybe: tray icon or Plasma widget
 - [ ] Maybe: a theme inspired by the hide.me desktop app (Windows-app style)
 - [ ] Update the wiki (it is only updated on special releases like 2.0)

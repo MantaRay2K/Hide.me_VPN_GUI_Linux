@@ -7,8 +7,8 @@ Headless tests for hide.me VPN GUI. They need only `python3` and PyQt6. They nev
 ```bash
 bash tests/run_tests.sh          # one line per suite
 bash tests/run_tests.sh -v       # every individual check
-bash tests/render_screenshots.sh # re-render screenshot.png / screenshot-dark.png (fake data)
-bash tests/check_appimage.sh dist/hideme-vpn-gui-1.3-x86_64.AppImage   # smoke-test a build
+bash tests/render_screenshots.sh # re-render screenshot.png, screenshot-dark.png (compact) and screenshot-full-dark.png (full window), fake data
+bash tests/check_appimage.sh dist/hideme-vpn-gui-2.0-x86_64.AppImage   # smoke-test a build
 ```
 
 Test another copy of the app (for example the one inside a built AppDir):

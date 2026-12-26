@@ -14,3 +14,7 @@ data_hm_vpn/marks.json.*
 # the log file (made by the app, personal)
 data_hm_vpn/hideme-vpn-gui.log
 data_hm_vpn/hideme-vpn-gui.log.*
+
+# map data tools: the downloaded Natural Earth files and the step-1 result (tools/make_data.py)
+tools/ne/
+tools/globe_data.py

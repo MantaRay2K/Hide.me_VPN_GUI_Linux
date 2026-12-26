@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.0 (2026-12-26)
+
+- **Animated globe** (2026-12-23): a dotted globe of the world with an arc that flies from your home country to the exit, amber while connecting and green when connected. Drag to turn it, scroll to zoom (the zoom level shows in %), click a country to pick it. The two countries light up, and the view zooms in to fit them. The real connection shows on it too, also when the VPN was started outside the app
+- **Two globes** (2026-12-25): a light **2D software** globe (the default, drawn with QPainter only) and a **3D hardware** globe (Qt Quick 3D). *Globe Engine Type* in Settings is Auto, 2D Software or 3D Hardware. The 3D globe is checked in a second process first, the answer is remembered, and a computer without a working OpenGL simply keeps the 2D globe
+- **Two window sizes** (2026-12-23): the compact window (500x700, like before) and a full window (1000x700) with the globe and the splash picture on the right. A button next to the search box switches, and *Window Layout at startup* (Full, Compact or Save on exit, 2026-12-24) says which one opens. The compact window pays nothing for the globe
+- **Settings window** (2026-12-23): the new cog button opens it. Language Selection is now a drop-down with flags (the language button is gone from the main window), *Show splash screen at start* and *Check for updates at start* moved here as switches, and so did the custom password message button (from About, 2026-12-24)
+- **Globe Advanced Settings** (2026-12-24): a window inside the app, opened from Settings in the full window, with Test mode (pick any home and exit to try the globe) and the tabs Look, Zoom and motion, Colors, and Arc and timing: sizes, marker shapes, 112 colors, color duets for the arc, zoom limits, dot detail, glide and speed, each tab with *Reset to defaults*. Everything is saved in `settings.ini`. These settings are in English only
+- **City and state servers** (2026-12-24): 41 servers in 11 countries (Australia, Canada, Finland, France, Germany, Italy, Netherlands, Spain, Switzerland, UK, US). A **+** box on the country opens its cities, each with its flag and the Discord, Reddit and Favorite marks. They work like countries everywhere: search, Favorites, Recent, connected state, and a spot of their own on the globe
+- **Morocco** (2026-12-23) replaces Saudi Arabia, as in hide.me's current list (still 57 countries)
+- **New splash picture** (2026-12-25), also shown under the globe in the full window
+- The note *Only one location at a time* left the main window (2026-12-23); starting a new location still stops the old one. The freed space goes to the log
+- **Languages** (2026-12-26): everything new is translated into Greek and Hungarian; four texts that are not used any more were removed from all language files
+- Under the hood: new modules for the globe and the layouts, the map data in `data_hm_vpn/globe.bin` (Natural Earth, public domain), `tools/` with the two scripts that make it, the AppImage keeps the Qt Quick 3D parts (57 MB instead of 45 MB), `STRUCTURE.md` lists every file, and there are now 21 test suites. README: new screenshots of the compact window (light and dark) and of the full window (dark)
+
 ## 1.5 (2026-12-19)
 
 - **Languages**: a 🌐 menu next to the search box (flag, name and a dot for the one in use) switches the whole app instantly and is remembered. English, Greek and Hungarian are built in, the country names are translated too, and the password window and the app-menu entry use your computer's language. Add your own language with one text file (see the README)
@@ -48,7 +62,3 @@
 - "Update list from hide.me" and a built-in log
 - Version in the window title and a footer with version, credit and license
 - AppImage build with Python and Qt bundled
-
-## Planned: 2.0
-
-- Animated globe map showing the exit location, plus extra features

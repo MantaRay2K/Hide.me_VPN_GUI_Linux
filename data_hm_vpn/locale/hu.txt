@@ -105,25 +105,35 @@ status.disabled = Letiltva
 
 # ---- Tooltips in the country list
 tip.favorite_remove = Kedvenc (kattintson az eltávolításhoz)
+tip.expand = {country}: városi szerverek megjelenítése
+tip.collapse = {country}: városi szerverek elrejtése
 tip.favorite_add = Hozzáadás a kedvencekhez
 tip.mark_on = {country}: a(z) {service} működik (kattintson a kikapcsoláshoz)
 tip.mark_off = {country}: megjelölés – a(z) {service} működik
+settings.title = Beállítások
+settings.language = Nyelv kiválasztása
 
 # ---- Main window
 main.search = Ország vagy kód keresése…
 main.appearance = Megjelenés
-main.language = Nyelv
 main.about = Névjegy
+main.settings = Beállítások
 main.about_tip = {title} névjegye
+main.window_mode = Ablakméret
+main.window_to_full = Teljes ablak a földgömbbel
+main.window_to_compact = Kompakt ablak
 main.start = Indítás
 main.stop = Leállítás
 main.enable = Engedélyezés rendszerindításkor
 main.disable = Letiltás rendszerindításkor
-main.single_note = Egyszerre csak egy hely
-main.single_tip = Indítás: előbb leállít minden más futó hide.me helyet.\nEngedélyezés: letilt minden más, rendszerindításkor induló helyet.
 main.splash = Indítóképernyő megjelenítése
 main.updates_at_start = Frissítések keresése indításkor
 main.updates_at_start_tip = Az alkalmazás indításakor egyszer megkérdezi a GitHubot, hogy van-e újabb kiadás.\nCsak akkor szól, ha van. Alapértelmezés szerint ki van kapcsolva.
+settings.layout = Ablakelrendezés indításkor
+settings.layout_full = Teljes
+settings.layout_compact = Kompakt
+settings.layout_last = Mentés kilépéskor
+settings.globe_hint = Váltson a teljes ablakra a Globe Advanced Settings használatához.
 main.update_list = Lista frissítése a hide.me-ből
 main.footer_tip = {title} v{version}: nem hivatalos, nincs kapcsolatban a hide.me-vel
 main.check_updates = Frissítések keresése
@@ -149,7 +159,6 @@ theme.light = Világos
 theme.dark = Sötét
 theme.system = Rendszer
 theme.tooltip = Megjelenés: {mode}
-language.tooltip = Nyelv: {name}
 
 # ---- Words after a country in the list
 row.connected = csatlakozva
@@ -207,6 +216,7 @@ country.lu = Luxemburg
 country.my = Malajzia
 country.mx = Mexikó
 country.md = Moldova
+country.ma = Marokkó
 country.nl = Hollandia
 country.nz = Új-Zéland
 country.no = Norvégia
