@@ -32,7 +32,7 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `test_globeegg.py` | the Easter egg on both globes (plugging in, drawing, start, stopping when hidden); with OpenGL (`xvfb-run -a env QT_QPA_PLATFORM=xcb python3 tests/test_globeegg.py`) also over the 3D globe |
 | `test_globesoft.py` | the globe options (limits, saving, damaged settings) and the software globe |
 | `test_layouts.py` | compact and full window, the globe panel, the Settings panel and its globe options |
-| `test_globe3d.py` | the 3D globe's check in a second process, what is remembered about it, the swap of the two globes in the panel; with OpenGL (`xvfb-run -a env QT_QPA_PLATFORM=xcb python3 tests/test_globe3d.py`) also the 3D drawing, city exits and picking. Without OpenGL it prints a note and tests the fall-back |
+| `test_globe3d.py` | the 3D globe's check in a second process (also through a launcher that starts the whole app, like an AppImage: it must still answer), what is remembered about it, the swap of the two globes in the panel; with OpenGL (`xvfb-run -a env QT_QPA_PLATFORM=xcb python3 tests/test_globe3d.py`) also the 3D drawing, city exits and picking. Without OpenGL it prints a note and tests the fall-back |
 | `test_cities.py` | city and state servers: the + / - list, search, marks, the globe spots |
 | `test_status_ui.py` | window title, footer, lock icons, flags in the status area, About and update windows (with a local stand-in for GitHub) |
 | `test_theme.py` | Light / Dark / System, live desktop changes, persistence (`test_theme.py Windows` pretends a native style) |

@@ -50,7 +50,7 @@ Only `hideme-vpn-gui.py` is a program file in the root; everything else the app 
 | `globe3d.py` | The GPU 3D globe (Qt Quick 3D in a `QQuickWidget`): `Globe3D` is a `globesoft.GlobeView` that only draws differently (lit sphere, land texture made in a thread, arc as a tube, marker pictures); also the OpenGL format choice. Only imported when the 3D globe is wanted. |
 | `globe3d.qml` | The Qt Quick 3D scene of `globe3d.py` (sphere, atmosphere, stars, arc, pins, markers, rings, names, zoom level). Shipped in the AppImage. |
 | `globeegg.py` | A hidden extra (an Easter egg) for both globes: two transparent layers drawn with QPainter, plugged in by `globeegg.attach(view)` as `view.ufo` and `view.hint`. Nothing is said about what it does, on purpose. |
-| `globeprobe.py` | Asks in a second process whether this computer can run the 3D globe (`child_main`), remembers the answer in `settings.ini` (`[probe3d]`, per Qt / platform / app version), marks `trying` so that a crash is remembered, and gives the line under "Globe Engine Type". |
+| `globeprobe.py` | Asks in a second process whether this computer can run the 3D globe (`child_main`; `child_command` picks what starts it: the Python inside an AppImage, because there `sys.executable` is the AppImage itself and would start the whole app again and again, and the environment variable `HIDEME_GLOBE_PROBE=1` makes `hideme-vpn-gui.py` do only the check), remembers the answer in `settings.ini` (`[probe3d]`, per Qt / platform / app version), marks `trying` so that a crash is remembered, and gives the line under "Globe Engine Type". |
 | `globepanel.py` | The globe panel of the full window: the software or the 3D globe (it swaps them: `swap_view`), and the Test mode controls built as `test_page` for the Globe settings window. With Test mode off it shows the real home and the real connection. English only. |
 | `globesettings.py` | The Globe Advanced Settings window: a panel that floats inside the main window, opens over the left half (never over the globe) and is dragged by its picture header (a globe and a cog, the title below; the tabs have a neon-blue outline). Tabs: Test mode, then the prototype's four tabs from `globetabs.py`. English only. |
 | `globetabs.py` | The prototype's settings tabs Look, Zoom and motion, Colors, Arc and timing (sliders, check boxes, the 112-color palette button, Reset to defaults on every tab). Each control changes one option of the globe through `GlobePanel.set_option`, which draws it and saves it 0.6 s later (`globecfg.save_keys`). English only. |
@@ -79,11 +79,11 @@ Run all with `QT_QPA_PLATFORM=offscreen bash tests/run_tests.sh`. Everything run
 | `common.py` | Shared test helpers (`check`, `finish`, `load_gui`). |
 | `fakes/` | Fake `systemctl`, `busctl`, `journalctl` and `pkexec`. |
 | `README.md` | How the tests work. |
-| `check_appimage.sh` | Smoke test of a built AppImage. |
+| `check_appimage.sh` | Smoke test of a built AppImage (also: a 3D engine setting must not make it start itself again and again). |
 | `render_screenshots.sh`, `render_screenshots.py` | Re-make the three README screenshots with fake data. |
 | `test_data.py` | Country data, embedded flags, version consistency across the repo files. |
 | `test_globedata.py` | The globe map file and its loader, including damaged and missing files. |
-| `test_globe3d.py` | What is remembered about 3D, the check in a second process, the swap of the two globes in the panel; with OpenGL (run it under `xvfb-run`) also the 3D drawing, city exits and picking. |
+| `test_globe3d.py` | What is remembered about 3D, the check in a second process (also through a launcher that would start the whole app, like an AppImage does), the swap of the two globes in the panel; with OpenGL (run it under `xvfb-run`) also the 3D drawing, city exits and picking. |
 | `test_globeegg.py` | The Easter egg: plugging into both globes, every moment drawn, where it starts, the layers stop when the globe is hidden; with OpenGL (run it under `xvfb-run`) also over the 3D globe. |
 | `test_globesoft.py` | The globe options (limits, saving, damaged settings) and the software globe (connect, switch, disconnect, picking, looks, CPU saving). |
 | `test_layouts.py` | The compact and full window, the window-switch button, the Settings panel and the Globe settings window, the globe panel, the real connection on the globe and Test mode. |

@@ -30,6 +30,12 @@ from data_hm_vpn import config, launcher, polkit  # noqa: E402
 from data_hm_vpn.config import APP_TITLE, __version__  # noqa: E402
 
 
+if __name__ == "__main__" and os.environ.get(config.GLOBE_PROBE_ENV) == "1":
+    # The 3D check (globeprobe.py) started this program as its second process. In an AppImage the only way to start
+    # Python is the AppImage itself, which runs the whole app: so here it does the check and nothing else, never the app.
+    from data_hm_vpn import globeprobe  # noqa: E402
+    sys.exit(globeprobe.child_main())
+
 if __name__ == "__main__" and len(sys.argv) > 1:
     if sys.argv[1] in ("--version", "-V"):
         print(f"{APP_TITLE} {__version__}")

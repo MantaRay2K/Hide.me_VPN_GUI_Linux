@@ -70,6 +70,50 @@ check("... with a yes (and a format) or a no (and a reason)", len(answers) == 1 
 CAN_GL = bool(answers and answers[0][0])
 print(f"note: OpenGL is {'available' if CAN_GL else 'not available'} here, so the 3D drawing is {'' if CAN_GL else 'NOT '}tested")
 
+# ---- the second process must never start the app again (bug in the 2.0 AppImage: sys.executable there is the AppImage itself,
+# ---- so switching to 3D Hardware opened new windows without end)
+import os  # noqa: E402
+import subprocess  # noqa: E402
+
+check("the second process is told to do only the check", probe.proc.processEnvironment().value(globeprobe.config.GLOBE_PROBE_ENV) == "1")
+fake_dir = tmp / "appdir"
+(fake_dir / "usr" / "bin").mkdir(parents=True)
+fake_python = fake_dir / "usr" / "bin" / "python3"
+fake_python.write_text("#!/bin/sh\n")
+fake_python.chmod(0o755)
+saved_env = {k: os.environ.get(k) for k in ("APPIMAGE", "APPDIR")}
+os.environ.pop("APPIMAGE", None)
+os.environ.pop("APPDIR", None)
+program, arguments = globeprobe.child_command()
+check("from source: the second process is this Python", program == sys.executable and arguments[0] == "-c", (program, arguments))
+os.environ["APPIMAGE"], os.environ["APPDIR"] = "/somewhere/fake.AppImage", str(fake_dir)
+program, arguments = globeprobe.child_command()
+check("in an AppImage: the Python inside it, not the AppImage", program == str(fake_python) and arguments[:2] == ["-s", "-c"], (program, arguments))
+for key, value in saved_env.items():
+    os.environ.pop(key, None)
+    if value is not None:
+        os.environ[key] = value
+
+try:
+    done = subprocess.run([sys.executable, str(t.SCRIPT), "-c", "ignored"], capture_output=True, text=True, timeout=60,
+                          env={**os.environ, globeprobe.config.GLOBE_PROBE_ENV: "1"})
+    last = (done.stdout.strip().splitlines() or [""])[-1]
+    check("the program with the flag set does the check and ends (it does not open the app)", last.startswith(("OK ", "FAIL ")), (done.returncode, last))
+except subprocess.TimeoutExpired:
+    check("the program with the flag set does the check and ends (it does not open the app)", False, "it kept running: that is the app")
+
+launcher = tmp / "fake.AppImage"      # starts the app whatever it is given, like a real AppImage does
+launcher.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{t.SCRIPT}" "$@"\n')
+launcher.chmod(0o755)
+real_executable, sys.executable = sys.executable, str(launcher)
+trap = []
+probe2 = globeprobe.Probe()
+probe2.done.connect(lambda ok, fmt, why: trap.append((ok, fmt, why)))
+probe2.start()
+got = pump(40, lambda: bool(trap))
+sys.executable = real_executable
+check("through a launcher that runs the whole app, the check still gives a real answer", got and "too long" not in trap[0][2] and "without an answer" not in trap[0][2], trap)
+
 try:
     from data_hm_vpn import globe3d  # noqa: E402
     HAVE_QUICK3D = True

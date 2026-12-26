@@ -12,7 +12,7 @@ software globe without a word; 3d = the same, but the Settings panel says why wh
 import os
 import sys
 
-from PyQt6.QtCore import QObject, QProcess, QTimer, pyqtSignal, qVersion
+from PyQt6.QtCore import QObject, QProcess, QProcessEnvironment, QTimer, pyqtSignal, qVersion
 
 from data_hm_vpn import config
 
@@ -86,6 +86,22 @@ def note(settings, engine, running):
 CODE = "import sys; sys.path.insert(0, %r); from data_hm_vpn import globeprobe; sys.exit(globeprobe.child_main())"
 
 
+def child_command():
+    """(program, arguments) that start the second process.
+
+    Inside an AppImage `sys.executable` is the AppImage itself, and starting that runs the whole app (a window that opens
+    more windows, without end): so there the Python bundled in the AppImage is used. As a second safety the second process
+    always gets `config.GLOBE_PROBE_ENV`, which makes `hideme-vpn-gui.py` do only the check, whatever started it."""
+    code = CODE % str(config.SCRIPT_DIR)
+    appdir = os.environ.get("APPDIR") or ""
+    if os.environ.get("APPIMAGE") and appdir:
+        for name in ("python3", "python"):
+            python = os.path.join(appdir, "usr", "bin", name)
+            if os.access(python, os.X_OK):
+                return python, ["-s", "-c", code]
+    return sys.executable, ["-c", code]
+
+
 class Probe(QObject):
     """Runs the check without stopping the window. `done(ok, format key, reason)` comes exactly once."""
     done = pyqtSignal(bool, str, str)
@@ -102,7 +118,11 @@ class Probe(QObject):
         self.finished_already = False
 
     def start(self):
-        self.proc.start(sys.executable, ["-c", CODE % str(config.SCRIPT_DIR)])
+        env = QProcessEnvironment.systemEnvironment()
+        env.insert(config.GLOBE_PROBE_ENV, "1")
+        self.proc.setProcessEnvironment(env)
+        program, arguments = child_command()
+        self.proc.start(program, arguments)
         self.timer.start(TIMEOUT_MS)
 
     def finish(self, ok, fmt="", why=""):

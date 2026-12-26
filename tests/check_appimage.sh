@@ -42,6 +42,21 @@ if [ -n "$dir" ]; then   # flags are embedded, so they must not depend on an emo
   launch "starts with no emoji font installed" "FONTCONFIG_FILE=$FAKE_ROOT/nofonts.conf"
 fi
 
+# the 2.0 bug: with a 3D engine chosen, the check in a second process started the whole AppImage again, again and again
+if command -v xvfb-run >/dev/null; then
+  loop="$FAKE_ROOT/loop"; mkdir -p "$loop/data_hm_vpn"; cp "$A" "$loop/app.AppImage"
+  printf '[General]\nlayout=full\nlayout_start=full\n[globe]\nengine=3d\n' > "$loop/data_hm_vpn/settings.ini"
+  before="$(pgrep -fc 'hideme-vpn-gui[.]py')"
+  ( env -u QT_QPA_PLATFORM timeout 14 xvfb-run -a "$loop/app.AppImage" >/dev/null 2>&1 & )
+  sleep 12
+  during=$(( $(pgrep -fc 'hideme-vpn-gui[.]py') - before ))
+  sleep 3
+  [ "$during" -le 4 ] && ok "3D engine chosen: the app does not start itself again and again ($during processes)" \
+    || fail "3D engine chosen: $during processes of the app are running (it starts itself again and again)"
+else
+  echo "skip  3D engine start-up check (no xvfb-run)"
+fi
+
 "$A" --install >/dev/null 2>&1
 inst="$HOME/.local/bin/hideme-vpn-gui.AppImage"
 [ -x "$inst" ] && [ "$("$inst" --version 2>&1)" = "hide.me VPN GUI $want" ] && ok "--install copies a working AppImage" || fail "--install"
