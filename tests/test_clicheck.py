@@ -42,8 +42,8 @@ def dot_pixel(ln):
     return img.pixelColor(x if ln.filled else x + 4, y).name()      # the middle of a dot, the edge of a ring
 
 
-check("a new line says 'hide.me CLI: Checking' with an orange dot",
-      line.text().startswith("hide.me CLI: Checking") and dot_pixel(line) == clicheck.AMBER.name(), (line.text(), dot_pixel(line)))
+check("a new line says 'Hide.me CLI: Checking' with an orange dot",
+      line.text().startswith("Hide.me CLI: Checking") and dot_pixel(line) == clicheck.AMBER.name(), (line.text(), dot_pixel(line)))
 line.begin(True)
 sizes, shapes = [], []
 for _ in range(9):
@@ -68,12 +68,12 @@ check("the result is always a solid dot", ring.filled and dot_pixel(ring) == rin
 check("still orange and 'Checking' while it runs", line.state == "checking" and "Checking" in line.text() and dot_pixel(line) == clicheck.AMBER.name())
 t.pump(app, 0.5)
 check("positive: 'Installed', green dot, green letters, the dots are gone",
-      line.text() == "hide.me CLI: Installed" and dot_pixel(line) == line.green.name() and line.green.name() in line.value.text(),
+      line.text() == "Hide.me CLI: Installed" and dot_pixel(line) == line.green.name() and line.green.name() in line.value.text(),
       (line.text(), dot_pixel(line)))
 line.begin(False)
 t.pump(app, 0.6)
 check("negative: 'Not Installed', red dot, red letters",
-      line.text() == "hide.me CLI: Not Installed" and dot_pixel(line) == line.red.name() and line.red.name() in line.value.text(),
+      line.text() == "Hide.me CLI: Not Installed" and dot_pixel(line) == line.red.name() and line.red.name() in line.value.text(),
       (line.text(), dot_pixel(line)))
 line.begin(True)
 line.set_result(False)
@@ -90,13 +90,13 @@ w.show()
 t.pump(app, 0.1)
 check("shown: the check animation starts", w.cli_line.timer.isActive() and "Checking" in w.cli_line.text(), w.cli_line.text())
 t.pump(app, 0.5)
-check("the real answer follows: Installed", w.cli_line.text() == "hide.me CLI: Installed", w.cli_line.text())
+check("the real answer follows: Installed", w.cli_line.text() == "Hide.me CLI: Installed", w.cli_line.text())
 check("the status text is unchanged by the new line", w.status.text().startswith("Not connected"), w.status.text())
 lock = w.status.rows[0].layout().itemAt(0).widget()
 check("the line is above the connection status", w.cli_line.mapTo(w, QPoint(0, 0)).y() < w.status.mapTo(w, QPoint(0, 0)).y())
 check("the dot is exactly above the lock icon", w.cli_line.dot.mapTo(w, QPoint(0, 0)).x() == lock.mapTo(w, QPoint(0, 0)).x()
       and w.cli_line.dot.width() == lock.width(), (w.cli_line.dot.mapTo(w, QPoint(0, 0)), lock.mapTo(w, QPoint(0, 0))))
-check("'hide.me CLI:' has the same width as the other status words",
+check("'Hide.me CLI:' has the same width as the other status words",
       w.cli_line.name.minimumWidth() == gui.widgets.StatusPanel.prefix_width(w.fontMetrics()))
 check("window height still holds every panel", w.minimumHeight() >= w.clipanel.card.height())
 
@@ -107,7 +107,7 @@ w.btn_start.click()
 t.pump(app, 0.1)
 check("Start without the CLI: the warning window opens", w.clipanel.isVisible())
 check("...and nothing was started", w.proc is None and not w.busy and w.active == set() and not w.connecting.isVisible())
-check("...the line is red: Not Installed", w.cli_line.state == "missing" and w.cli_line.text() == "hide.me CLI: Not Installed", w.cli_line.text())
+check("...the line is red: Not Installed", w.cli_line.state == "missing" and w.cli_line.text() == "Hide.me CLI: Not Installed", w.cli_line.text())
 check("...the log says why", "not installed" in w.logw.toPlainText())
 w.clipanel.btn_close.click()
 check("Close closes the warning window", not w.clipanel.isVisible())
@@ -125,13 +125,13 @@ TEMPLATE.touch()      # the user installed it meanwhile
 w.select_code("pl")
 t.click(app, w, w.btn_start)
 check("once it is installed Start works at once", w.active == {"pl"} and not w.clipanel.isVisible(), w.active)
-check("...and the line turns green again", w.cli_line.text() == "hide.me CLI: Installed", w.cli_line.text())
+check("...and the line turns green again", w.cli_line.text() == "Hide.me CLI: Installed", w.cli_line.text())
 t.click(app, w, w.btn_stop)
 
 # --- what the warning window says ------------------------------------------------------------------
 panel = w.clipanel
 banner = panel.findChild(clicheck.CliBanner)
-check("banner: amber warning sign, 'hide.me CLI' and 'Not found'", banner.words() == ("hide.me CLI", "Not found") and banner.accessibleName() == "hide.me CLI")
+check("banner: amber warning sign, 'Hide.me CLI' and 'Not found'", banner.words() == ("Hide.me CLI", "Not found") and banner.accessibleName() == "Hide.me CLI")
 check("explains that the CLI is needed", "not installed" in panel.message.text() and "needs it" in panel.message.text())
 check("gives the steps", all(f"{n}." in panel.steps.text() for n in "123"), panel.steps.text())
 check("shows the install command, selectable", panel.command.text() == clicheck.CLI_INSTALL_COMMAND and panel.command.textInteractionFlags())
@@ -154,17 +154,17 @@ locale.mkdir(exist_ok=True)
                                "cli.message = Der hide.me-CLI-Client fehlt.\ncli.banner_big = Nicht gefunden\ncli.copy = Befehl kopieren\n", encoding="utf-8")
 i18n.reset()
 w.apply_language("de")
-check("the line follows the language", w.cli_line.text() == "hide.me CLI: Installiert", w.cli_line.text())
+check("the line follows the language", w.cli_line.text() == "Hide.me CLI: Installiert", w.cli_line.text())
 TEMPLATE.unlink()
 w.select_code("pl")
 w.btn_start.click()
 t.pump(app, 0.1)
-check("Not Installed in German", w.cli_line.text() == "hide.me CLI: Nicht installiert", w.cli_line.text())
+check("Not Installed in German", w.cli_line.text() == "Hide.me CLI: Nicht installiert", w.cli_line.text())
 check("the warning window follows the language too", panel.message.text() == "Der hide.me-CLI-Client fehlt." and panel.btn_copy.text() == "Befehl kopieren"
       and panel.findChild(clicheck.CliBanner).words()[1] == "Nicht gefunden")
 panel.dismiss()
 w.apply_language("en")
-check("back to English", w.cli_line.text() == "hide.me CLI: Not Installed" and panel.btn_copy.text() == "Copy command")
+check("back to English", w.cli_line.text() == "Hide.me CLI: Not Installed" and panel.btn_copy.text() == "Copy command")
 
 # --- themes ----------------------------------------------------------------------------------------
 TEMPLATE.touch()

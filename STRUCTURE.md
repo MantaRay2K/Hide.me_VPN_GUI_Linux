@@ -41,6 +41,8 @@ Only `hideme-vpn-gui.py` is a program file in the root; everything else the app 
 | `splash.py` | The start-up splash picture with its loading bar, and `SplashPicture`: the same picture without the bar, shown under the globe in the full window. |
 | `updatecheck.py` | Asks GitHub in the background whether a newer release exists. |
 | `clicheck.py` | Checks that the hide.me CLI program is installed. |
+| `conntimer.py` | The connection timer (2.1): asks systemd when the service went active (`systemctl show`, `--timestamp=unix`, or the monotonic clock on an old systemd) and keeps it, so the running time survives closing the window. No Qt. |
+| `trayicon.py` | The system tray (2.1): the icon (the program's icon with a green or red dot), its menu, and the option "Close button hides to the system tray". Made only when the option is on and the desktop has a tray. |
 | `logfile.py` | The log file `hideme-vpn-gui.log`: always on, date and time on every line, rolls over at 1 MB. |
 | `globedata.py` | Reads the globe map data from `globe.bin` (dots, borders, coastline, country outlines). No Qt. |
 | `globecfg.py` | The globe's look and behaviour options: defaults, limits, saving in `settings.ini` (group `globe`). English only, never translated. No Qt. |
@@ -93,6 +95,9 @@ Run all with `QT_QPA_PLATFORM=offscreen bash tests/run_tests.sh`. Everything run
 | `test_clicheck.py` | The hide.me CLI check and its warning window. |
 | `test_padded.py` | Long texts are never cut off, in every language. |
 | `test_updatestart.py` | The option "Check for updates at start". |
+| `test_conntimer.py` | The connection timer: the text, asking systemd (fake `systemctl show`), when it asks again, the clock in the window. |
+| `test_gas_theme.py` | Globe Advanced Settings after being opened once: switching light <-> dark still changes all of it (tab bar, tab pane), both directions. |
+| `test_tray.py` | The option "Close button hides to the system tray": off by default, hide / bring back, Quit, logout, no tray, globe stops. |
 | `test_logfile.py` | The log file. |
 | `test_functional.py` | Button logic: start, switch, enable, disable, stop, search. |
 | `test_errors.py` | Failure paths. |

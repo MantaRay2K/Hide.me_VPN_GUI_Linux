@@ -301,10 +301,11 @@ class SettingsOverlay(Overlay):
         self.actions, self.state = actions, state
         self.password_action = "install"
         body = self.banner_layout(SettingsBanner())
-        body.setSpacing(12)
+        body.setSpacing(9)
         body.setContentsMargins(24, 18, 24, 0)
 
         self.lang_label, self.splash_label, self.updates_label, self.layout_label = QLabel(), QLabel(), QLabel(), QLabel()
+        self.tray_label = QLabel()
         self.lang_box, self.layout_box = QComboBox(), QComboBox()
         self.lang_box.setIconSize(QSize(20, 15))
         for box in (self.lang_box, self.layout_box):
@@ -317,8 +318,11 @@ class SettingsOverlay(Overlay):
         self.splash_switch, self.updates_switch = ToggleSwitch(), ToggleSwitch()
         self.splash_switch.toggled.connect(actions["splash"])
         self.updates_switch.toggled.connect(actions["updates"])
+        self.tray_switch = ToggleSwitch()
+        self.tray_switch.toggled.connect(actions["tray"])
         for label, control in ((self.lang_label, self.lang_box), (self.splash_label, self.splash_switch),
-                               (self.updates_label, self.updates_switch), (self.layout_label, self.layout_box)):
+                               (self.updates_label, self.updates_switch), (self.layout_label, self.layout_box),
+                               (self.tray_label, self.tray_switch)):
             body.addLayout(self.row(label, control))
         body.addSpacing(6)
 
@@ -374,7 +378,7 @@ class SettingsOverlay(Overlay):
             b.setMinimumHeight(32)
             b.setAutoDefault(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.stops = [self.lang_box, self.splash_switch, self.updates_switch, self.layout_box, self.btn_password, self.btn_globe,
+        self.stops = [self.lang_box, self.splash_switch, self.updates_switch, self.layout_box, self.tray_switch, self.btn_password, self.btn_globe,
                       self.engine_box, self.home_box, self.btn_close]
         self.retranslate()
         self.refresh()
@@ -394,13 +398,18 @@ class SettingsOverlay(Overlay):
         self.splash_label.setText(t("main.splash"))
         self.updates_label.setText(t("main.updates_at_start"))
         self.layout_label.setText(t("settings.layout"))
+        self.tray_label.setText(t("settings.tray"))
+        tip = t("settings.tray_tip") if self.state["tray_ok"]() else t("settings.tray_none")
+        self.tray_label.setToolTip(tip)
+        self.tray_switch.setToolTip(tip)
         self.updates_label.setToolTip(t("main.updates_at_start_tip"))
         self.updates_switch.setToolTip(t("main.updates_at_start_tip"))
         for i, key in enumerate(("settings.layout_full", "settings.layout_compact", "settings.layout_last")):
             self.layout_box.setItemText(i, t(key))
         self.globe_hint.setText(t("settings.globe_hint"))
         for control, label in ((self.lang_box, self.lang_label), (self.splash_switch, self.splash_label),
-                               (self.updates_switch, self.updates_label), (self.layout_box, self.layout_label)):
+                               (self.updates_switch, self.updates_label), (self.layout_box, self.layout_label),
+                               (self.tray_switch, self.tray_label)):
             control.setAccessibleName(label.text())
         self.refresh_password()
 
@@ -429,7 +438,9 @@ class SettingsOverlay(Overlay):
             self.lang_box.addItem(language.flag_icon(code), name, code)
         self.lang_box.setCurrentIndex(max(0, self.lang_box.findData(i18n.current())))
         self.lang_box.blockSignals(False)
-        for switch, on in ((self.splash_switch, self.state["splash"]()), (self.updates_switch, self.state["updates"]())):
+        self.tray_switch.setEnabled(self.state["tray_ok"]())      # greyed out on a desktop without a system tray
+        for switch, on in ((self.splash_switch, self.state["splash"]()), (self.updates_switch, self.state["updates"]()),
+                           (self.tray_switch, self.state["tray"]())):
             switch.blockSignals(True)
             switch.setChecked(on)
             switch.slid = 1.0 if on else 0.0

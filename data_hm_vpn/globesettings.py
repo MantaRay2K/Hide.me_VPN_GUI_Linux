@@ -7,7 +7,7 @@ Tabs: Test mode, then the prototype's Look, Zoom and motion, Colors and Arc and 
 """
 import logging
 
-from PyQt6.QtCore import QPoint, QPointF, QRectF, Qt
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt, QTimer
 from PyQt6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QRadialGradient
 from PyQt6.QtWidgets import QTabWidget, QToolButton, QVBoxLayout, QWidget
 
@@ -154,6 +154,22 @@ class GlobeSettingsWindow(QWidget):
         box.addLayout(body)
         self.setFixedWidth(max(self.WIDTH, self.tabs.tabBar().sizeHint().width() + 24 + 30))
         self.hide()
+
+    def changeEvent(self, event):
+        """Light <-> dark. A style sheet remembers the colours it worked out when the window was first shown, so after a
+        switch the parts it covers (the tabs and everything on them) kept the old mode. It is put on again, but a moment
+        later: the window hears about the new colours before its children do."""
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.ApplicationPaletteChange) and hasattr(self, "tabs") \
+                and self.palette().cacheKey() != getattr(self, "styled_for", None) and not getattr(self, "restyle_due", False):
+            self.restyle_due = True
+            QTimer.singleShot(0, self.restyle)
+
+    def restyle(self):
+        self.restyle_due = False
+        self.styled_for = self.palette().cacheKey()
+        self.tabs.setStyleSheet("")                  # forget the old colours ...
+        self.tabs.setStyleSheet(TAB_STYLE)           # ... and work them out again
 
     def paintEvent(self, event):
         p = QPainter(self)

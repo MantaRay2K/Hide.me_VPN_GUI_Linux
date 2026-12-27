@@ -24,6 +24,9 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `test_language.py` | choosing a language: saved in settings.ini, read at start, all texts redrawn at once, the language menu |
 | `test_clicheck.py` | the hide.me CLI check: real check, animated status line, warning window, Start/Enable guard |
 | `test_padded.py` | long texts (a fake language and every real one): nothing in the window or the panels may be cut off |
+| `test_conntimer.py` | the connection timer: the text, asking systemd (fake `systemctl show`), when it asks again, the clock in the window, closing and reopening the window |
+| `test_gas_theme.py` | Globe Advanced Settings: after being opened once, a light <-> dark switch still changes all of it (both directions) |
+| `test_tray.py` | the option "Close button hides to the system tray" (a tray is pretended): off by default, hide and bring back, Quit, logout, no tray, the globe stops while hidden |
 | `test_updatestart.py` | the option "Check for updates at start": off by default, saved, quiet check that opens the update panel only when there is news |
 | `test_logfile.py` | the log file hideme-vpn-gui.log: a whole run (start, close, crash), service actions, options, favorites and marks, errors, size limit, an unwritable folder |
 | `test_functional.py` | Start / Stop / Enable / Disable, one-location-at-a-time, search, outside changes, list position at start |
@@ -46,7 +49,7 @@ Test another copy of the app (for example the one inside a built AppDir):
 
 | Fake | Behavior |
 |---|---|
-| `systemctl` | tracks "active" units as files in `$FAKE_STATE` and "enabled" ones as symlinks in `$FAKE_UNITS/multi-user.target.wants` |
+| `systemctl` | tracks "active" units as files in `$FAKE_STATE` and "enabled" ones as symlinks in `$FAKE_UNITS/multi-user.target.wants`; `show` answers the start time (flag files `activating`, `no_timestamp_opt`; `since_<unit>`, `mono_<unit>`) |
 | `pkexec` | runs the command as-is, with no root |
 | `busctl` | answers the desktop's dark/light question from `$FAKE_SCHEME` (0 none, 1 dark, 2 light) |
 | `journalctl` | prints `fake journal line` |

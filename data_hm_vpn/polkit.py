@@ -20,7 +20,7 @@ from data_hm_vpn.config import APP_ID, APP_TITLE, ICON_FILE, REPO_URL, SCRIPT_FI
 POLKIT_ID = "io.github.hidemevpngui.HideMeVpnGui.control"
 POLKIT_ROOT = Path(os.environ.get("HIDEME_POLKIT_ROOT") or "/")  # the tests install into a temp folder
 SYSTEMCTL = "/usr/bin/systemctl"
-POLKIT_MESSAGE = "hide.me VPN GUI needs your password to start, stop or change a VPN connection"
+POLKIT_MESSAGE = "Hide.me VPN GUI needs your password to start, stop or change a VPN connection"
 POLKIT_DESCRIPTION = "Control the hide.me VPN"
 
 HELPER_SH = r"""#!/bin/sh

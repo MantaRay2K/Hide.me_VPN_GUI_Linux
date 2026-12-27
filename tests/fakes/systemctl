@@ -1,10 +1,29 @@
 #!/bin/sh
 # Fake systemctl for the test suite. State: $FAKE_STATE (active units), $FAKE_UNITS/multi-user.target.wants (enabled).
-# Flag files in $FAKE_ROOT: fail_start, fail_notfound, slow.
+# Flag files in $FAKE_ROOT: fail_start, fail_notfound, slow, activating, no_timestamp_opt; since_<unit> (epoch seconds), mono_<unit> (microseconds).
 S="${FAKE_STATE:?}"; W="${FAKE_UNITS:?}/multi-user.target.wants"
 case "$1" in
   list-units)
     for f in "$S"/*; do [ -e "$f" ] && echo "$(basename "$f") loaded active running hide.me connection"; done
+    exit 0;;
+  show)    # systemctl show -p Id -p ActiveEnterTimestamp -p ActiveEnterTimestampMonotonic [--timestamp=unix] UNIT...
+    shift; unix=0; units=""
+    for a in "$@"; do case "$a" in
+      -p) ;; Id|ActiveEnterTimestamp|ActiveEnterTimestampMonotonic) ;;
+      --timestamp=unix) unix=1;;
+      -*) echo "fake systemctl: unrecognized option $a" >&2; exit 1;;
+      *) units="$units $a";;
+    esac; done
+    if [ $unix = 1 ] && [ -e "$FAKE_ROOT/no_timestamp_opt" ]; then echo "systemctl: unrecognized option '--timestamp=unix'" >&2; exit 1; fi
+    first=1
+    for u in $units; do
+      [ $first = 1 ] || echo; first=0
+      echo "Id=$u"
+      if [ -e "$FAKE_ROOT/activating" ]; then echo "ActiveEnterTimestamp="; echo "ActiveEnterTimestampMonotonic=0"; continue; fi
+      since="$(cat "$FAKE_ROOT/since_$u" 2>/dev/null || echo $(( $(date +%s) - 90 )))"
+      if [ $unix = 1 ]; then echo "ActiveEnterTimestamp=@$since"; else echo "ActiveEnterTimestamp=Sun 2026-12-27 10:00:00 UTC"; fi
+      echo "ActiveEnterTimestampMonotonic=$(cat "$FAKE_ROOT/mono_$u" 2>/dev/null || echo 0)"
+    done
     exit 0;;
   start)
     [ -e "$FAKE_ROOT/slow" ] && sleep 1

@@ -41,6 +41,9 @@ run "language setting and menu"          test_language.py
 run "hide.me CLI check and warning"        test_clicheck.py
 run "long texts (nothing cut off)"         test_padded.py
 run "check for updates at start"           test_updatestart.py
+run "connection timer"                     test_conntimer.py
+run "system tray option"                   test_tray.py
+run "GAS light/dark switch"                test_gas_theme.py
 run "log file"                             test_logfile.py
 run "globe map data"                      test_globedata.py
 run "software globe and its options"      test_globesoft.py

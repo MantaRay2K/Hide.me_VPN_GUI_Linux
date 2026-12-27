@@ -7,13 +7,13 @@ gets ticked, crossed out and tagged with the version and the date it was finishe
 
 ## 2.0 (the big one)
 
-Built on the git branch `v2.0` (main stays at 1.5 until the release). Simple and stable first, extras after.
+Released 2026-12-27 (merged into main, tag `v2.0`, GitHub release with the AppImage). Simple and stable first, extras after.
 Globe settings are English only (never translated, never in the locale files). Everything else new is localized at "release".
 
 - [x] ~~Branch `v2.0` and this roadmap committed~~ (v2.0, 2026-12-23)
 - [x] ~~Globe data as a small binary file `globe.bin` (made from the approved globe_lab v1.3 data) plus the loader module `globedata.py`, no numpy~~ (v2.0, 2026-12-23)
 - [x] ~~hide.me's list changed: Saudi Arabia (`sa`) is gone, Morocco (`ma`) is new (still 57 countries)~~ (v2.0, 2026-12-23: country list, flag from flag-icons, map data and `en.txt` done; the two old Saudi Arabia lines were removed from `el.txt` and `hu.txt`; the Greek and Hungarian name for Morocco comes at release)
-- [ ] Software globe (QPainter dotted globe): the default and lightest; arc from home to exit, amber while connecting, green when connected
+- [x] ~~Software globe (QPainter dotted globe): the default and lightest; arc from home to exit, amber while connecting, green when connected~~ (v2.0, 2026-12-27)
   - [x] ~~The globe widget `globesoft.py`, its options `globecfg.py` and colors/math `globelook.py`, ported from lab v1.3, with tests; it pauses when hidden and needs only 30 frames a second unless you drag or it flies~~ (v2.0, 2026-12-23)
   - [x] ~~Shown in the full window~~ (v2.0, 2026-12-23)
 - [x] ~~GPU 3D globe (Qt Quick 3D); options menu lets me choose between the two~~ (v2.0, 2026-12-25: `globe3d.py` + `globe3d.qml`, ported from lab v1.3; same rules as the 2D globe: city exits, the country lights up, pins, US node, zoom level; Globe Engine Type Auto / 2D Software / 3D Hardware is wired, the panel swaps the globes live; **to test on the real KDE Wayland machine**)
@@ -38,16 +38,21 @@ Globe settings are English only (never translated, never in the locale files). E
 - [x] ~~AppImage keeps the Qt Quick 3D parts~~ (v2.0, 2026-12-25: 44.8 MB -> 57 MB; it also had no `globe.bin` before: now copied)
 - [ ] Maybe: big rounded window corners, only if they cost no resources
 - [x] ~~Release: `tools/` folder with `make_data.py` and `make_globe_bin.py` (relative paths; rebuilding `globe.bin` from the Natural Earth files gives the same file byte for byte), `STRUCTURE.md` and `THIRD_PARTY_LICENSES.md` updated, the AppImage script copies `globe.bin` and `check_appimage.sh` checks it, version 2.0, README (new screenshots: compact light and dark, full dark), CHANGELOG, Natural Earth courtesy line, language pass (Greek and Hungarian, four unused texts removed), tests, AppImage~~ (v2.0, 2026-12-26)
-- [ ] Maybe: tray icon or Plasma widget
+- [x] ~~Tray icon: shows whether the VPN is on, and an option so that the window's close button hides the window to the tray~~ (v2.1, 2026-12-27; internal build, no release yet)
+- [ ] Maybe: a Plasma widget
+- [ ] Maybe: an option to start hidden in the tray (for starting at login)
+- [ ] More entries in the tray icon menu: Connect / Disconnect, show the connection time, and so on
+- [ ] Maybe: a `pyproject.toml` (name, version, licence, PyQt6 as a dependency). Only needed for `pipx install` / `pip install` or shared tool settings, so not sure it is needed; if added, it should read the version from `config.py`
+- [x] ~~Fix: the Globe Advanced Settings window kept the old light/dark colours when the mode was switched after it had been opened once~~ (v2.1, 2026-12-27; internal build)
 - [ ] Maybe: a theme inspired by the hide.me desktop app (Windows-app style)
-- [ ] Update the wiki (it is only updated on special releases like 2.0)
+- [x] ~~Update the wiki (it is only updated on special releases like 2.0)~~ (v2.0, 2026-12-26)
   - Wiki note (languages): the first time a real translation file is added, an installed custom password window shows as "outdated" in About. One click on Update, with your password, adds the translation. (The password window and the menu entry use the language of the computer, not the one chosen in the app.)
 
 ## 2.x
 
 - [ ] Investigate hide.me's multi-hop: can it be used from the Linux CLI, and how? (The "only one location at a time" note left the main window on 2026-12-23 because two connections are not possible for now.)
 - [ ] Option: show the exit IPs (IPv4 and IPv6) and the exact geolocation (the hide.me endpoint will be given later)
-- [ ] A timer showing how long the VPN has been on
+- [x] ~~A timer showing how long the VPN has been on (read from systemd, so it survives closing the window)~~ (v2.1, 2026-12-27; internal build, no release yet)
 - [ ] Options window for the hide.me CLI settings
 - [ ] Retro demoscene demo in the About window (code graphics and music), with greetings to fellow programmers and groups
 - [ ] Sound effects for certain tasks

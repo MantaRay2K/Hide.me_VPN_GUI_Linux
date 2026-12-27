@@ -18,7 +18,7 @@ export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-offscreen}"
 reset_env() {   # clean slate: no active/enabled units, no saved settings, no failure flags
   rm -rf "$FAKE_STATE" "$FAKE_UNITS" "$XDG_CONFIG_HOME" "$HOME" "$HIDEME_POLKIT_ROOT"
   mkdir -p "$FAKE_STATE" "$FAKE_UNITS/multi-user.target.wants" "$XDG_CONFIG_HOME" "$HOME"
-  rm -f "$FAKE_ROOT"/fail_start "$FAKE_ROOT"/fail_notfound "$FAKE_ROOT"/cancel_pkexec "$FAKE_ROOT"/slow
+  rm -f "$FAKE_ROOT"/fail_start "$FAKE_ROOT"/fail_notfound "$FAKE_ROOT"/cancel_pkexec "$FAKE_ROOT"/slow "$FAKE_ROOT"/activating "$FAKE_ROOT"/no_timestamp_opt "$FAKE_ROOT"/since_* "$FAKE_ROOT"/mono_*
   echo 0 > "$FAKE_SCHEME"
   touch "$FAKE_UNITS/hide.me@.service"     # the hide.me CLI counts as installed
 }

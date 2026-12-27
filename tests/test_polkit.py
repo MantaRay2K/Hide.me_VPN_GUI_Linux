@@ -76,7 +76,7 @@ actions = pol.findall("action")
 check("the policy has one action with its own id", len(actions) == 1 and actions[0].get("id") == gui.polkit.POLKIT_ID, [a.get("id") for a in actions])
 act = actions[0]
 check("the action id is a reverse-domain name", gui.polkit.POLKIT_ID.startswith("io.github.hidemevpngui."))
-check("it has our own message", act.findtext("message") == gui.polkit.POLKIT_MESSAGE and "hide.me" in gui.polkit.POLKIT_MESSAGE)
+check("it has our own message", act.findtext("message") == gui.polkit.POLKIT_MESSAGE and "Hide.me" in gui.polkit.POLKIT_MESSAGE)
 check("it has our icon name", act.findtext("icon_name") == gui.APP_ID)
 check("it is tied to the helper by path", [a.text for a in act.findall("annotate") if a.get("key") == "org.freedesktop.policykit.exec.path"] == [str(paths["helper"])])
 defaults = {c.tag: c.text for c in act.find("defaults")}

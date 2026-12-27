@@ -1,14 +1,16 @@
 """Small painted widgets shared by the panels: banners, pills, chips, tabs, links."""
 import html
 import math
+import time
 
-from PyQt6.QtCore import QElapsedTimer, QPoint, QPointF, QRect, QRectF, QSize, Qt, QVariantAnimation, pyqtSignal
+from PyQt6.QtCore import QElapsedTimer, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, QVariantAnimation, pyqtSignal
 from PyQt6.QtGui import (
     QBrush, QColor, QConicalGradient, QFont, QFontMetrics, QLinearGradient, QPainter, QPainterPath, QPalette, QPen,
 )
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from data_hm_vpn.config import APP_TITLE, __version__
+from data_hm_vpn.conntimer import format_elapsed
 from data_hm_vpn.countries import name_of, sort_key
 from data_hm_vpn.flags import flag_pixmap
 from data_hm_vpn.i18n import t
@@ -628,9 +630,67 @@ class StatusPanel(QWidget):
             outer.addWidget(row)
             self.rows.append(row)
         self._text = ""
+        self.since = None      # when the connection started (seconds since the epoch), None = nothing to show
+        self.clock = None      # the label with the running time, at the right end of the connection line
+        self.tick = QTimer(self)
+        self.tick.setInterval(1000)
+        self.tick.timeout.connect(self._tick)
 
     def text(self):
         return self._text
+
+    # ---- the connection timer (the start comes from conntimer, i.e. from systemd) ----
+    def set_since(self, epoch):
+        if epoch == self.since:
+            return
+        self.since = epoch
+        if self.last is not None:
+            self.set_state(*self.last)       # draws the line again, with or without the clock
+
+    def _add_clock(self):
+        """The running time at the right end of the connection line (not part of text(): it is no status)."""
+        self.clock = None
+        self.tick.stop()
+        if self.since is None:
+            return
+        lab = QLabel()
+        lab.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        lab.setMinimumWidth(lab.fontMetrics().horizontalAdvance("0000:00:00"))   # no jumping when a digit changes
+        lab.setToolTip(t("status.time_tip"))
+        self.rows[0].layout().addWidget(lab)
+        self.clock = lab
+        self._tick()
+        if self.isVisible():
+            self.tick.start()
+
+    def _tick(self):
+        if self.clock is None or self.since is None:
+            self.tick.stop()
+            return
+        elapsed = format_elapsed(time.time() - self.since)
+        full = t("status.time") + " " + elapsed
+        # "Connection time: 01:02:05"; a very long place name (a city server) leaves no room for the words: only the time then
+        lay = self.rows[0].layout()
+        parts = [lay.itemAt(i).widget() for i in range(lay.count()) if lay.itemAt(i).widget() not in (None, self.clock)]
+        used = sum(w.sizeHint().width() for w in parts) + lay.spacing() * len(parts)
+        room = (self.rows[0].width() if self.rows[0].width() > 100 else self.width()) - used \
+            - lay.contentsMargins().left() - lay.contentsMargins().right()
+        self.clock.setText(full if self.clock.fontMetrics().horizontalAdvance(full) <= room else elapsed)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.clock is not None:
+            self._tick()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self.clock is not None:           # the clock only runs while it can be seen
+            self._tick()
+            self.tick.start()
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        self.tick.stop()
 
     @staticmethod
     def prefix_width(fm):
@@ -678,6 +738,8 @@ class StatusPanel(QWidget):
     def show_text(self, text):
         """Replace the connection line only; the start-at-boot line stays visible."""
         self._fill(0, None, [text])
+        self.clock = None
+        self.tick.stop()
         self._text = "\n".join([text, *self._text.split("\n")[1:]])
 
     def retranslate(self):
@@ -690,9 +752,12 @@ class StatusPanel(QWidget):
         label = lambda codes: ", ".join(f"{name_of(c)} ({c})" for c in by_name(codes))
         if active:
             self._fill(0, lock_pixmap(True, green), self._parts(t("status.connected"), by_name(active)), prefix=True)
+            self._add_clock()
             lines = [t("status.connected") + " " + label(active)]
         else:
             self._fill(0, lock_pixmap(False, red), [t("status.not_connected")])
+            self.clock = None
+            self.tick.stop()
             lines = [t("status.not_connected")]
         if enabled:
             icon = dot_pixmap(True, green)

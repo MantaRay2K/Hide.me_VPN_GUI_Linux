@@ -65,7 +65,7 @@ except ImportError:
 # Helpers
 # --------------------------------------------------------------------------
 from data_hm_vpn.flags import FLAG_PNG_B64, flag_emoji, flag_pixmap, make_flag_icon  # noqa: E402  (the app uses make_flag_icon; the tests the rest)
-from data_hm_vpn import clicheck, countries, countrylist, globecfg, globedata, i18n, language, layouts, locations, logfile, overlays, settings, theme, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
+from data_hm_vpn import clicheck, conntimer, countries, countrylist, globecfg, globedata, i18n, language, layouts, locations, logfile, overlays, settings, theme, trayicon, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
 from data_hm_vpn.config import APP_ID, AUTHOR, CREDIT, LICENSE_NAME, LICENSE_URL, REPO_URL  # noqa: E402
 from data_hm_vpn.countries import name_of, place, places  # noqa: E402
 from data_hm_vpn.countrylist import CountryList  # noqa: E402
@@ -167,6 +167,7 @@ class Window(QWidget):
         status_box.addWidget(self.cli_line)
         self.status = StatusPanel()
         status_box.addWidget(self.status)
+        self.conn = conntimer.Tracker()        # when the VPN went active (from systemd): the running time next to "Connected"
         self.status_block = layouts.block(status_box)
 
         grid = QGridLayout()
@@ -234,12 +235,14 @@ class Window(QWidget):
 
         self.about = AboutOverlay(self, self.open_url)
         self.info_btn.clicked.connect(self.about.open)
+        self.tray = trayicon.TrayController(self, self.appearance.settings)   # the icon is only made when the option is on
         self.settings_panel = SettingsOverlay(
             self, dict(language=self.apply_language, splash=self.set_splash, updates=self.set_updates_at_start,
-                       layout=self.set_layout_start, password=self.do_polkit,
+                       layout=self.set_layout_start, password=self.do_polkit, tray=self.set_tray,
                        engine=lambda code: self.set_globe_option("engine", code), home=lambda code: self.set_globe_option("home", code)),
             dict(splash=splash_wanted, updates=lambda: updatecheck.wanted(self.appearance.settings),
                  layout=lambda: layouts.start_choice(self.appearance.settings), full=lambda: self.layout_mode == layouts.FULL,
+                 tray=self.tray.wanted, tray_ok=trayicon.available,
                  engine=lambda: self.globe_saved("engine"), home=self.globe_home, homes=self.globe_home_choices,
                  engine_note=self.globe_engine_note))
         self.settings_panel.globeRequested.connect(self.open_globe_settings)
@@ -263,6 +266,7 @@ class Window(QWidget):
         self.update_buttons()
         self.update_theme_button()
         self.log_settings()
+        self.tray.apply()          # the tray icon, when the option is on
 
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh_state)
@@ -281,6 +285,7 @@ class Window(QWidget):
     def retranslate(self):
         """Put the fixed texts of the window and its panels in the current language."""
         self.search.setPlaceholderText(t("main.search"))
+        self.tray.retranslate()
         self.theme_btn.setAccessibleName(t("main.appearance"))
         self.settings_btn.setAccessibleName(t("main.settings"))
         self.settings_btn.setToolTip(t("main.settings"))
@@ -325,13 +330,21 @@ class Window(QWidget):
             (logfile.event if installed else logfile.warn)(
                 "state", "hide.me CLI program: " + ("installed" if installed else "NOT installed"))
             self.cli_line.begin(installed)  # "Checking ..." for a moment, then the answer
+        else:   # shown again after being hidden to the tray: look at the VPN and its running time right now
+            self.conn.ask_again()
+            QTimer.singleShot(0, self.refresh_state)
+
+    def closeEvent(self, event):
+        if not self.tray.on_close(event):   # the option "close button hides to the system tray" may keep the program running
+            super().closeEvent(event)
 
     def log_settings(self):
         """The log file's picture of the settings at start."""
         s = self.appearance.settings
         logfile.event("option", f"Language: {i18n.current()}; appearance: {self.appearance.mode}; "
                       f"splash screen: {logfile.onoff(splash_wanted())}; "
-                      f"check for updates at start: {logfile.onoff(updatecheck.wanted(s))}")
+                      f"check for updates at start: {logfile.onoff(updatecheck.wanted(s))}; "
+                      f"close button hides to the system tray: {logfile.onoff(trayicon.wanted(s))}")
         tags = {tag: sorted(c for c in self.marks.tags if self.marks.has_tag(c, tag)) for tag in SERVICE_TAGS}
         logfile.event("marks", "Favorites: {}; Recent: {}; ".format(" ".join(self.marks.favorites) or "none",
                                                                    " ".join(self.recent) or "none")
@@ -344,6 +357,12 @@ class Window(QWidget):
     def set_splash(self, on):
         self.appearance.settings.setValue("splash", on)
         logfile.event("option", f"Splash screen at start: {logfile.onoff(on)}")
+
+    def set_tray(self, on):
+        trayicon.set_wanted(self.appearance.settings, on)
+        shown = self.tray.apply()
+        logfile.event("option", f"Close button hides to the system tray: {logfile.onoff(on)}"
+                      + ("" if shown or not on else " (no system tray found on this desktop)"))
 
     def set_updates_at_start(self, on):
         updatecheck.set_wanted(self.appearance.settings, on)
@@ -687,6 +706,7 @@ class Window(QWidget):
             return
         green, red = self.lock_colors()
         self.status.set_state(self.active, self.enabled, green, red)
+        self.tray.set_state(bool(self.active), self.status.text())
 
     def note_state(self):
         """One log line whenever what runs or starts at boot differs from the last line (also changes made outside)."""
@@ -701,6 +721,8 @@ class Window(QWidget):
         if self.busy:
             return
         active, enabled = active_locations(), enabled_locations()
+        if self.conn.update(active, visible=self.isVisible()):
+            self.status.set_since(self.conn.start())
         if force or (active, enabled) != (self.active, self.enabled):
             self.active, self.enabled = active, enabled
             if self.globe_panel:
