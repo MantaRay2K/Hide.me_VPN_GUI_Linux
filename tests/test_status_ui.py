@@ -32,7 +32,7 @@ ver = gui.__version__
 check(f"window title is 'hide.me VPN GUI v{ver}'", w.windowTitle() == f"hide.me VPN GUI v{ver}", w.windowTitle())
 foot = [l.text() for l in w.findChildren(QLabel)]
 check("footer shows version", f"v{ver}" in foot)
-check("footer shows the credit", {"Built by", "MantaRay2K", "with Claude AI assist"} <= set(foot))
+check("footer shows the credit", {"Created and developed by", "MantaRay2K", "with Claude AI assist"} <= set(foot))
 check("footer shows the license", "GPL-3.0" in foot)
 
 r0, r1 = w.status.rows

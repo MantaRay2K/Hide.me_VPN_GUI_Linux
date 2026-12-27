@@ -7,7 +7,7 @@
 **A small, unofficial Qt app for the hide.me Linux CLI program.**
 Pick a country, click **Start**. No terminal, no `sudo`. Watch it on an animated globe.
 
-**Version 2.0** · Built by **MantaRay2K** with Claude AI assist
+**Version 2.0** · Created and developed by **MantaRay2K** with Claude AI assist
 
 <table>
 <tr>
@@ -201,7 +201,7 @@ The ideas and to-dos, with the version each one was added in, are in [`roadmap.m
 
 ## Credits
 
-Built by **MantaRay2K** with Claude AI assist.
+Created and developed by **MantaRay2K** with Claude AI assist.
 
 Flag artwork: [flag-icons](https://github.com/lipis/flag-icons) by Panayiotis Lipiridis, MIT License (see [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md)).
 Discord and Reddit outlines: [Simple Icons](https://simpleicons.org), CC0 1.0.

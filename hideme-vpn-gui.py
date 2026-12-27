@@ -4,7 +4,7 @@
 A small Qt front-end for the systemd units installed by the hide.me Linux CLI
 client (hide.me@<location>.service).
 
-Built by MantaRay2K with Claude AI assist. License: GPL-3.0.
+Created and developed by MantaRay2K with Claude AI assist. License: GPL-3.0.
 
     python3 hideme-vpn-gui.py              run the app
     python3 hideme-vpn-gui.py --install    add it to the application menu
