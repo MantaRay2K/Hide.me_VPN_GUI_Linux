@@ -139,11 +139,12 @@ settings.cli_install = Install the hide.me CLI program
 settings.cli_update = Reinstall / update the hide.me CLI program
 settings.cli_install_tip = Opens a terminal and runs the install command from hide.me's website.\nThere you type your password and your hide.me login.
 settings.tray = Close button hides to the system tray
-settings.tray_tip = When on, the close button only hides the window.\nHide.me VPN keeps running in the system tray: click its icon to open it again.\nUse Quit in the tray menu to close the program.
+settings.tray_tip = When on, the close button only hides the window.\nHide.me VPN keeps running in the system tray: click its icon to open it again.\nRight-click the icon to start or stop the VPN, or to quit the program.
 settings.tray_none = No system tray was found on this desktop.
-settings.minimize = Minimize button hides to the system tray
-settings.minimize_tip = When on, the minimize button hides the window to the system tray instead of the taskbar.\nClick the tray icon to open it again.\nOn some Wayland desktops the program is not told about a minimize; then this does nothing.
 tray.open = Open window
+tray.start = Start: {place}
+tray.start_none = Start (connect once in the window first)
+tray.stop = Stop
 tray.quit = Quit
 settings.globe_hint = Switch to the full window to use the Globe Advanced Settings.
 

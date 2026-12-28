@@ -238,12 +238,12 @@ class Window(QWidget):
         self.tray = trayicon.TrayController(self, self.appearance.settings)   # the icon is only made when the option is on
         self.settings_panel = SettingsOverlay(
             self, dict(language=self.apply_language, splash=self.set_splash, updates=self.set_updates_at_start,
-                       layout=self.set_layout_start, password=self.do_polkit, cli=self.do_cli_install, tray=self.set_tray, minimize=self.set_minimize_to_tray,
+                       layout=self.set_layout_start, password=self.do_polkit, cli=self.do_cli_install, tray=self.set_tray,
                        engine=lambda code: self.set_globe_option("engine", code), home=lambda code: self.set_globe_option("home", code)),
             dict(splash=splash_wanted, updates=lambda: updatecheck.wanted(self.appearance.settings),
                  layout=lambda: layouts.start_choice(self.appearance.settings), full=lambda: self.layout_mode == layouts.FULL,
                  cli_installed=clicheck.cli_installed,
-                 tray=self.tray.wanted, minimize=self.tray.minimize_wanted, tray_ok=trayicon.available,
+                 tray=self.tray.wanted, tray_ok=trayicon.available,
                  engine=lambda: self.globe_saved("engine"), home=self.globe_home, homes=self.globe_home_choices,
                  engine_note=self.globe_engine_note))
         self.settings_panel.globeRequested.connect(self.open_globe_settings)
@@ -349,8 +349,7 @@ class Window(QWidget):
         logfile.event("option", f"Language: {i18n.current()}; appearance: {self.appearance.mode}; "
                       f"splash screen: {logfile.onoff(splash_wanted())}; "
                       f"check for updates at start: {logfile.onoff(updatecheck.wanted(s))}; "
-                      f"close button hides to the system tray: {logfile.onoff(trayicon.wanted(s))}; "
-                      f"minimize button hides to the system tray: {logfile.onoff(trayicon.minimize_wanted(s))}")
+                      f"close button hides to the system tray: {logfile.onoff(trayicon.wanted(s))}")
         tags = {tag: sorted(c for c in self.marks.tags if self.marks.has_tag(c, tag)) for tag in SERVICE_TAGS}
         logfile.event("marks", "Favorites: {}; Recent: {}; ".format(" ".join(self.marks.favorites) or "none",
                                                                    " ".join(self.recent) or "none")
@@ -368,12 +367,6 @@ class Window(QWidget):
         trayicon.set_wanted(self.appearance.settings, on)
         shown = self.tray.apply()
         logfile.event("option", f"Close button hides to the system tray: {logfile.onoff(on)}"
-                      + ("" if shown or not on else " (no system tray found on this desktop)"))
-
-    def set_minimize_to_tray(self, on):
-        trayicon.set_minimize_wanted(self.appearance.settings, on)
-        shown = self.tray.apply()
-        logfile.event("option", f"Minimize button hides to the system tray: {logfile.onoff(on)}"
                       + ("" if shown or not on else " (no system tray found on this desktop)"))
 
     def set_updates_at_start(self, on):
@@ -499,8 +492,6 @@ class Window(QWidget):
             self.update_status()        # draws the status lines again in the new language
 
     def changeEvent(self, event):
-        if event.type() == QEvent.Type.WindowStateChange and hasattr(self, "tray"):
-            self.tray.on_state_change()          # (the option "Minimize button hides to the system tray")
         if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.ApplicationPaletteChange):
             if hasattr(self, "theme_btn") and hasattr(self, "listw") and hasattr(self, "status"):
                 self.update_theme_button()
@@ -737,6 +728,7 @@ class Window(QWidget):
         active, enabled = active_locations(), enabled_locations()
         if self.conn.update(active, visible=self.isVisible()):
             self.status.set_since(self.conn.start())
+            self.tray.set_since(self.conn.start())
         if force or (active, enabled) != (self.active, self.enabled):
             self.active, self.enabled = active, enabled
             if self.globe_panel:
@@ -801,7 +793,36 @@ class Window(QWidget):
         return installed
 
     def do_start(self):
-        code = self.current_code()
+        self.start_code(self.current_code())
+
+    def last_place(self):
+        """The place that was connected last (the top of the Recent list), if the list still has it."""
+        known = self.known_codes()
+        return next((c for c in self.recent if c in known), None)
+
+    def tray_menu_state(self):
+        """For the tray menu: (is the VPN on, is a command running, the name of the place Start would connect to)."""
+        code = self.last_place()
+        return bool(self.active), self.busy, name_of(code) if code else None
+
+    def tray_toggle(self):
+        """The tray menu's Start / Stop. Start connects to the place that was connected last."""
+        if self.busy:
+            return
+        if self.active:
+            logfile.event("service", "Stop from the tray menu")
+            self.do_stop()
+            return
+        code = self.last_place()
+        if not code:
+            return
+        logfile.event("service", f"Start from the tray menu: {place(code)}")
+        if not clicheck.cli_installed():
+            self.tray.show_window()                # the window has to say that the program is missing
+        self.select_code(code)
+        self.start_code(code)
+
+    def start_code(self, code):
         if not code or not self.cli_ready():
             return
         u = unit_of(code)

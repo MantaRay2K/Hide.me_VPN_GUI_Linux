@@ -28,9 +28,9 @@ tabs = sp.tabs
 check("three tabs: General, Globe, Installs", [tabs.tabText(i) for i in range(tabs.count())] == ["General", "Globe", "Installs"],
       [tabs.tabText(i) for i in range(tabs.count())])
 on = lambda i, *widgets: all(tabs.widget(i).isAncestorOf(x) for x in widgets)   # noqa: E731
-check("General: language, splash, updates, layout and the two tray options",
-      on(0, sp.lang_box, sp.splash_switch, sp.updates_switch, sp.layout_box, sp.tray_switch, sp.min_switch,
-         sp.lang_label, sp.splash_label, sp.updates_label, sp.layout_label, sp.tray_label, sp.min_label))
+check("General: language, splash, updates, layout and the tray option",
+      on(0, sp.lang_box, sp.splash_switch, sp.updates_switch, sp.layout_box, sp.tray_switch,
+         sp.lang_label, sp.splash_label, sp.updates_label, sp.layout_label, sp.tray_label))
 check("Globe: the Globe Advanced Settings button with its hint, the engine type and the start country (English only)",
       on(1, sp.btn_globe, sp.globe_hint, sp.engine_box, sp.engine_label, sp.engine_note, sp.home_box, sp.home_label))
 check("Installs: the password message and its button", on(2, sp.password_line, sp.btn_password))
@@ -45,11 +45,11 @@ t.pump(app, 0.1)
 check("it opens on General again, even when it was left on another tab", tabs.currentIndex() == 0)
 
 # the keyboard
-sp.min_switch.setFocus()
+sp.tray_switch.setFocus()
 sp.focusNextPrevChild(True)
 check("Tab from the last General control goes to Close (what is on a hidden tab is skipped)", app.focusWidget() is sp.btn_close, app.focusWidget())
 sp.focusNextPrevChild(False)
-check("Shift+Tab goes back", app.focusWidget() is sp.min_switch, app.focusWidget())
+check("Shift+Tab goes back", app.focusWidget() is sp.tray_switch, app.focusWidget())
 sp.tabs.tabBar().setFocus()
 sp.focusNextPrevChild(True)
 check("Tab from the tab bar goes into the page", app.focusWidget() is sp.lang_box, app.focusWidget())

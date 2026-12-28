@@ -42,12 +42,12 @@ Globe settings are English only (never translated, never in the locale files). E
 - [ ] Maybe: a Plasma widget
 - [ ] Maybe: an option to start hidden in the tray (for starting at login)
 - [x] ~~Settings window in three tabs: General, Globe, Installs~~ (v2.2, 2026-12-28; internal build)
-- [x] ~~Option: the minimize button hides the window to the system tray (default off)~~ (v2.2, 2026-12-28; internal build; tested on KDE Plasma Wayland: the tray icon appears but the taskbar entry stays, see the open item below)
+- [x] ~~Option: the minimize button hides the window to the system tray (default off)~~ (v2.2, 2026-12-28; tried and REMOVED the same day: on Wayland the desktop never reports a minimize, XWayland works but is sluggish)
 - [x] ~~One-button install of the hide.me CLI in the Installs tab, from the instructions on hide.me's site (the command comes from the author)~~ (v2.2, 2026-12-28; internal build: opens a terminal with the command, because hide.me's installer asks for the password and the login)
 - [x] ~~Fix: the 3D globe crashed when going from compact back to full after a size change or a light/dark switch~~ (v2.2, 2026-12-28)
-- [ ] Minimize to the tray does not work on KDE Wayland (2026-12-28): the compositor draws the title bar and never tells Qt that the window was minimized (QTBUG-74310, "won't do"), so the app cannot react. Ideas: an option to run through XWayland (`QT_QPA_PLATFORM=xcb`, where the minimize is reported; needs a restart), a "Hide to tray" button inside the window, or greying out the option on Wayland with a note
 - [ ] Install the hide.me CLI with a login form inside the app (user name and password fields, a nice GUI) instead of the terminal; needs the exact prompts and files of hide.me's installer / `hide.me token`
-- [ ] More entries in the tray icon menu: Connect / Disconnect, show the connection time, and so on
+- [x] ~~Tray menu: Start (the place connected last) / Stop, and the connection time in the tray tooltip~~ (v2.2, 2026-12-28)
+- [ ] More entries in the tray icon menu (Start / Stop and the connection time are done): for example connect to a favorite place
 - [ ] Maybe: a `pyproject.toml` (name, version, licence, PyQt6 as a dependency). Only needed for `pipx install` / `pip install` or shared tool settings, so not sure it is needed; if added, it should read the version from `config.py`
 - [x] ~~Fix: the Globe Advanced Settings window kept the old light/dark colours when the mode was switched after it had been opened once~~ (v2.1, 2026-12-27; internal build)
 - [ ] Maybe: a theme inspired by the hide.me desktop app (Windows-app style)

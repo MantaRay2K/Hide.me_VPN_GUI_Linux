@@ -125,56 +125,110 @@ check("without a tray the switch is greyed out and says why", not w.settings_pan
       and "No system tray" in w.settings_panel.tray_switch.toolTip())
 check("a saved choice is kept (shown on) while the tray is missing", w.settings_panel.tray_switch.isChecked())
 
-# --- the option "Minimize button hides to the system tray" ----------------------------------------------------------
+# --- the minimize option was removed (Wayland never reports a minimize) ------------------------------------------------
 trayicon.available = lambda: True
 t.reset_fake_state()
 w = window()
 sp = w.settings_panel
-for key in (trayicon.KEY, trayicon.KEY_MINIMIZE):
-    w.appearance.settings.remove(key)
+check("there is no minimize option any more (Settings, module, saved value)", not hasattr(sp, "min_switch") and not hasattr(trayicon, "minimize_wanted")
+      and not any("inimize" in lbl.text() for lbl in sp.findChildren(type(sp.tray_label))))
+w.appearance.settings.remove(trayicon.KEY)
+w.appearance.settings.setValue("minimize_to_tray", True)       # an old settings file: it is simply ignored
 w.tray.apply()
-w.settings_panel.refresh()
-check("the minimize option is in Settings, with a text and a tooltip, off by default and not saved",
-      sp.min_label.text() == "Minimize button hides to the system tray" and bool(sp.min_switch.toolTip()) and not sp.min_switch.isChecked()
-      and w.appearance.settings.value(trayicon.KEY_MINIMIZE) is None)
+check("... an old saved value changes nothing (no tray icon, the window minimizes as usual)", not w.tray.in_use())
 w.showMinimized()
 t.pump(app, 0.1)
-check("off: the minimize button works as usual (the window is minimized, not hidden to a tray)", w.isMinimized() and not w.tray.in_use())
+check("... the minimize button works as usual", w.isMinimized())
 w.showNormal()
 t.pump(app, 0.1)
 
-sp.min_switch.setChecked(True)
-check("turning it on saves it, and makes the tray icon (the close option is still off)",
-      trayicon.minimize_wanted(w.appearance.settings) is True and trayicon.wanted(w.appearance.settings) is False and w.tray.in_use())
-check("the log says so", "Minimize button hides to the system tray: on" in lines(w))
-check("the program keeps running without a window", not QApplication.quitOnLastWindowClosed())
-w.showMinimized()
-t.pump(app, 0.2)
-check("on: minimizing hides the window to the tray (and it is no longer 'minimized')", not w.isVisible() and not w.isMinimized())
-check("the log says the window went to the tray", "Window minimized to the system tray" in lines(w))
-w.tray.clicked(TRIGGER)
-t.pump(app, 0.1)
-check("a click on the tray icon brings it back as a normal window", w.isVisible() and not w.isMinimized())
-check("the close button still closes (only the minimize option is on)", w.close() is True)
+# --- the tray menu: Open window, Start / Stop, Quit ---------------------------------------------------------------
+import time  # noqa: E402
 
+t.reset_fake_state()
 w = window()
-sp = w.settings_panel
-sp.tray_switch.setChecked(True)
-sp.min_switch.setChecked(True)
-sp.tray_switch.setChecked(False)
-check("turning the close option off keeps the tray for the minimize option", w.tray.in_use())
-sp.min_switch.setChecked(False)
-check("both off: the tray icon goes", not w.tray.in_use() and QApplication.quitOnLastWindowClosed())
+w.appearance.settings.remove("recent")
+w.recent = []
+w.settings_panel.tray_switch.setChecked(True)
+tray = w.tray
+acts = [a.text() for a in tray.menu.actions() if not a.isSeparator()]
+check("the menu has Open window, Start and Quit, in this order", acts[0] == "Open window" and acts[2] == "Quit" and len(acts) == 3, acts)
+check("never connected from the window: Start says so and is greyed out", tray.act_toggle.text().startswith("Start (") and not tray.act_toggle.isEnabled(), tray.act_toggle.text())
+before = len(w.active)
+w.tray_toggle()
+check("... and pressing it does nothing", len(w.active) == before)
+code = sorted(w.known_codes())[0]
+w.record_recent(code)
+tray.refresh_menu()
+check("after a connection in the window: Start names the place that was connected last",
+      tray.act_toggle.text() == "Start: " + gui.name_of(code) and tray.act_toggle.isEnabled(), tray.act_toggle.text())
+other = sorted(w.known_codes())[1]
+w.record_recent(other)
+w.record_recent(code)
+check("the place is the top of the Recent list (the last one connected)", w.last_place() == code)
+w.recent = ["zz", other]
+check("a place the list does not have (any more) is skipped", w.last_place() == other)
+w.recent = [code]
+
+calls = []
+w.start_code = lambda c: calls.append(("start", c))
+w.do_stop = lambda: calls.append(("stop",))
+w.tray_toggle()
+check("Start from the tray starts that place, and selects it in the list", calls == [("start", code)] and w.current_code() == code, calls)
+w.busy = True
+tray.refresh_menu()
+w.tray_toggle()
+check("while a command is running the item is greyed out and does nothing", not tray.act_toggle.isEnabled() and calls == [("start", code)])
+w.busy = False
+w.active = {code}
+tray.refresh_menu()
+check("connected: the item says Stop", tray.act_toggle.text() == "Stop" and tray.act_toggle.isEnabled())
+w.tray_toggle()
+check("Stop from the tray stops the VPN", calls[-1] == ("stop",))
+check("the Start / Stop choices are in the log", "Start from the tray menu" in lines(w) and "Stop from the tray menu" in lines(w))
+del w.start_code, w.do_stop
+w.active = set()
+
+# --- a real Start and Stop through the tray menu (fake systemd, fake polkit) ----------------------------------------
+t.reset_fake_state()
+w = window()
+w.settings_panel.tray_switch.setChecked(True)
+code = sorted(w.known_codes())[0]
+w.record_recent(code)
+w.tray_toggle()
+t.wait_idle(app, w)
+t.pump(app, 0.3)
+check("Start from the tray really connects (the place connected last)", code in w.active and w.tray.act_toggle.text() == "Stop", (w.active, w.tray.act_toggle.text()))
+w.tray_toggle()
+t.wait_idle(app, w)
+t.pump(app, 0.3)
+check("Stop from the tray really disconnects", not w.active and w.tray.act_toggle.text().startswith("Start: "), (w.active, w.tray.act_toggle.text()))
+
+# --- the tooltip: status and how long the VPN has been connected -------------------------------------------------------
+tray = w.tray
+tray.set_state(False, "Not connected")
+tray.set_since(None)
+check("not connected: the tooltip has the status and no time, and the clock does not run", tray.icon.toolTip() == "hide.me VPN\nNot connected" and not tray.ticker.isActive(), tray.icon.toolTip())
+tray.set_state(True, "Connected to Serbia")
+tray.set_since(time.time() - 3725)
+check("connected: the tooltip adds the connection time", tray.icon.toolTip().endswith("Connection time: 01:02:05") and "Connected to Serbia" in tray.icon.toolTip(), tray.icon.toolTip())
+check("... and a timer keeps it up to date", tray.ticker.isActive() and tray.ticker.interval() == 1000)
+tray.set_since(time.time() - 90000)
+check("after a day it shows the days too", "Connection time: 1d 01:00:00" in tray.icon.toolTip(), tray.icon.toolTip())
+tray.set_since(None)
+check("a start that is not known: no time (and no timer)", "Connection time" not in tray.icon.toolTip() and not tray.ticker.isActive())
+tray.set_since(time.time() - 5)
+tray.set_state(False, "Not connected")
+check("disconnected: the time and the timer are gone", "Connection time" not in tray.icon.toolTip() and not tray.ticker.isActive())
+tray.set_state(True, "Connected to Serbia")
+check("connected again with a known start: the time is back", "Connection time: 00:00:0" in tray.icon.toolTip() and tray.ticker.isActive())
+w.settings_panel.tray_switch.setChecked(False)
+check("when the tray option is turned off the timer stops", not tray.ticker.isActive())
 
 trayicon.available = lambda: False          # no tray on this desktop
 w = window()
-w.appearance.settings.setValue(trayicon.KEY_MINIMIZE, True)
-w.tray.apply()
 w.showMinimized()
 t.pump(app, 0.2)
-check("without a tray the minimize button works as usual, the window is never lost", w.isVisible() or w.isMinimized())
-w = window()
-check("without a tray the minimize switch is greyed out and says why", not w.settings_panel.min_switch.isEnabled()
-      and "No system tray" in w.settings_panel.min_switch.toolTip())
+check("without a tray the window is never lost", w.isVisible() or w.isMinimized())
 
 t.finish()

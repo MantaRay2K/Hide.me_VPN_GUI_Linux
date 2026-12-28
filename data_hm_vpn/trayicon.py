@@ -1,19 +1,25 @@
 """System tray: an icon that shows whether the VPN is on, and the option "close button hides to the tray".
 
 With the option on, the window's X only hides the window; the program keeps running and the tray icon brings the
-window back (click) or quits the program (menu). The tray is only made when the option is on and the desktop has
-a tray, so nobody else pays anything for it. If the tray is not there when the window is closed, the X simply
-closes the program as before, so the window can never be lost."""
+window back (click). Its menu opens the window, starts the VPN (the place that was connected last) or stops it, and
+quits the program; hovering over the icon shows the status and how long the VPN has been connected. The tray is only
+made when the option is on and the desktop has a tray, so nobody else pays anything for it. If the tray is not there
+when the window is closed, the X simply closes the program as before, so the window can never be lost.
+
+(A "minimize button hides to the tray" option was tried in 2.2 and removed: on Wayland the desktop never tells a
+program that its window was minimized, so it cannot work there.)"""
+import time
+
 from PyQt6.QtCore import QObject, QPointF, Qt, QTimer
 from PyQt6.QtGui import QAction, QColor, QGuiApplication, QIcon, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from data_hm_vpn import logfile
+from data_hm_vpn.conntimer import format_elapsed
 from data_hm_vpn.i18n import t
 from data_hm_vpn.theme import app_icon
 
 KEY = "close_to_tray"
-KEY_MINIMIZE = "minimize_to_tray"
 SIZES = (16, 22, 24, 32, 48, 64, 96)    # the sizes a tray asks for
 DOT = 0.26                              # the dot's radius as a part of the icon size
 
@@ -30,15 +36,6 @@ def wanted(settings):
 
 def set_wanted(settings, on):
     settings.setValue(KEY, bool(on))
-
-
-def minimize_wanted(settings):
-    """The option "Minimize button hides to the system tray". Off until the user turns it on."""
-    return settings.value(KEY_MINIMIZE, False, type=bool)
-
-
-def set_minimize_wanted(settings, on):
-    settings.setValue(KEY_MINIMIZE, bool(on))
 
 
 def draw_icon(size, connected):
@@ -75,27 +72,30 @@ class TrayController(QObject):
         self.icon = None               # made only when it is needed
         self.menu = None
         self.connected, self.tip = False, ""
+        self.since = None              # when the connection started (seconds since the epoch), for the time in the tooltip
+        self.ticker = QTimer(self)     # once a second: the connection time in the tooltip (runs only while it has something to show)
+        self.ticker.setInterval(1000)
+        self.ticker.timeout.connect(self.refresh_tip)
 
     def wanted(self):
         return wanted(self.settings)
-
-    def minimize_wanted(self):
-        return minimize_wanted(self.settings)
 
     def in_use(self):
         return self.icon is not None and self.icon.isVisible()
 
     def apply(self):
         """Make the tray match the option: icon shown when it is on (and the desktop has a tray), gone when off."""
-        on = (self.wanted() or self.minimize_wanted()) and available()      # either option needs the tray icon
+        on = self.wanted() and available()
         QApplication.setQuitOnLastWindowClosed(not on)   # hiding the last window must not end the program
         if on:
             if self.icon is None:
                 self._make()
             self.refresh()           # Qt refuses to show a tray icon that has no picture yet
             self.icon.show()
+            self.refresh_tip()       # starts the once-a-second time in the tooltip when connected
         elif self.icon is not None:
             self.icon.hide()
+            self.ticker.stop()
         return on
 
     def _make(self):
@@ -105,9 +105,13 @@ class TrayController(QObject):
         self.act_open.triggered.connect(self.show_window)
         self.act_quit = QAction(self.menu)
         self.act_quit.triggered.connect(self.quit)
+        self.act_toggle = QAction(self.menu)             # Start (the place connected last) or Stop
+        self.act_toggle.triggered.connect(self.window.tray_toggle)
         self.menu.addAction(self.act_open)
+        self.menu.addAction(self.act_toggle)
         self.menu.addSeparator()
         self.menu.addAction(self.act_quit)
+        self.menu.aboutToShow.connect(self.refresh_menu)
         self.icon.setContextMenu(self.menu)
         self.icon.activated.connect(self.clicked)
         self.retranslate()
@@ -116,16 +120,53 @@ class TrayController(QObject):
         if self.icon is not None:
             self.act_open.setText(t("tray.open"))
             self.act_quit.setText(t("tray.quit"))
+            self.refresh_menu()
+
+    def refresh_menu(self):
+        """Start (with the place it will connect to) or Stop, according to what the VPN does now."""
+        if self.icon is None:
+            return
+        active, busy, place = self.window.tray_menu_state()
+        if active:
+            self.act_toggle.setText(t("tray.stop"))
+        elif place:
+            self.act_toggle.setText(t("tray.start", place=place))
+        else:
+            self.act_toggle.setText(t("tray.start_none"))
+        self.act_toggle.setEnabled(not busy and (active or bool(place)))
 
     def set_state(self, connected, tip):
         """Called with every status change: the dot colour and the tooltip (the status lines)."""
         self.connected, self.tip = bool(connected), tip
         self.refresh()
 
+    def set_since(self, epoch):
+        """When the connection started (None: not known / not connected): the tooltip adds how long it has been on."""
+        self.since = epoch
+        self.refresh_tip()
+
+    def tooltip(self):
+        text = "hide.me VPN\n" + self.tip if self.tip else "hide.me VPN"
+        if self.connected and self.since is not None:
+            text += "\n" + t("status.time") + " " + format_elapsed(time.time() - self.since)
+        return text
+
+    def refresh_tip(self):
+        """The tooltip with the current connection time; the once-a-second timer runs only while there is a time to show."""
+        if self.icon is None:
+            return
+        self.icon.setToolTip(self.tooltip())
+        if self.connected and self.since is not None and self.icon.isVisible():
+            if not self.ticker.isActive():
+                self.ticker.start()
+        else:
+            self.ticker.stop()
+
     def refresh(self):
         if self.icon is not None:
             self.icon.setIcon(make_icon(self.connected))
-            self.icon.setToolTip("hide.me VPN\n" + self.tip if self.tip else "hide.me VPN")
+            self.refresh_tip()
+            self.refresh_menu()
 
     def clicked(self, reason):
         if reason == QSystemTrayIcon.ActivationReason.Trigger:
@@ -156,21 +197,6 @@ class TrayController(QObject):
             return bool(app is not None and app.isSavingSession())
         except AttributeError:
             return False
-
-    def on_state_change(self):
-        """The window was minimized: with the option on it goes to the tray instead of the taskbar. (Some Wayland desktops
-        never tell an app that its window was minimized; then nothing happens and the minimize button works as usual.)"""
-        if self.window.isMinimized() and self.minimize_wanted() and not self.really_quit:
-            self.apply()
-            if self.in_use():
-                QTimer.singleShot(0, self._hide_minimized)
-
-    def _hide_minimized(self):
-        w = self.window
-        if w.isMinimized() and self.in_use():
-            w.setWindowState(w.windowState() & ~Qt.WindowState.WindowMinimized)    # it comes back as a normal window
-            w.hide()
-            logfile.event("ui", "Window minimized to the system tray")
 
     def on_close(self, event):
         """The window's close. True = it was turned into "hide to the tray" (the event is ignored)."""

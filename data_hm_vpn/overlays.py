@@ -311,7 +311,7 @@ class SettingsOverlay(Overlay):
         body.setContentsMargins(24, 18, 24, 0)
 
         self.lang_label, self.splash_label, self.updates_label, self.layout_label = QLabel(), QLabel(), QLabel(), QLabel()
-        self.tray_label, self.min_label = QLabel(), QLabel()
+        self.tray_label = QLabel()
         self.lang_box, self.layout_box = QComboBox(), QComboBox()
         self.lang_box.setIconSize(QSize(20, 15))
         for box in (self.lang_box, self.layout_box):
@@ -326,15 +326,13 @@ class SettingsOverlay(Overlay):
         self.updates_switch.toggled.connect(actions["updates"])
         self.tray_switch = ToggleSwitch()
         self.tray_switch.toggled.connect(actions["tray"])
-        self.min_switch = ToggleSwitch()
-        self.min_switch.toggled.connect(actions["minimize"])
         self.tabs = StyledTabs()               # General | Globe | Installs
         general, gen = self.make_page()
         globe_page, glo = self.make_page()
         installs, ins = self.make_page()
         for label, control in ((self.lang_label, self.lang_box), (self.splash_label, self.splash_switch),
                                (self.updates_label, self.updates_switch), (self.layout_label, self.layout_box),
-                               (self.tray_label, self.tray_switch), (self.min_label, self.min_switch)):
+                               (self.tray_label, self.tray_switch)):
             gen.addLayout(self.row(label, control))
         gen.addStretch(1)
 
@@ -406,7 +404,7 @@ class SettingsOverlay(Overlay):
             b.setAutoDefault(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
         self.stops = [self.tabs.tabBar(), self.lang_box, self.splash_switch, self.updates_switch, self.layout_box, self.tray_switch,
-                      self.min_switch, self.btn_globe, self.engine_box, self.home_box, self.btn_cli, self.btn_password, self.btn_close]
+                      self.btn_globe, self.engine_box, self.home_box, self.btn_cli, self.btn_password, self.btn_close]
         self.retranslate()
         self.refresh()
 
@@ -448,10 +446,6 @@ class SettingsOverlay(Overlay):
         tip = t("settings.tray_tip") if self.state["tray_ok"]() else t("settings.tray_none")
         self.tray_label.setToolTip(tip)
         self.tray_switch.setToolTip(tip)
-        self.min_label.setText(t("settings.minimize"))
-        tip = t("settings.minimize_tip") if self.state["tray_ok"]() else t("settings.tray_none")
-        self.min_label.setToolTip(tip)
-        self.min_switch.setToolTip(tip)
         self.tabs.setTabText(0, t("settings.tab_general"))
         self.tabs.setTabText(1, "Globe")               # English only, like everything on that tab
         self.tabs.setTabText(2, t("settings.tab_installs"))
@@ -462,7 +456,7 @@ class SettingsOverlay(Overlay):
         self.globe_hint.setText(t("settings.globe_hint"))
         for control, label in ((self.lang_box, self.lang_label), (self.splash_switch, self.splash_label),
                                (self.updates_switch, self.updates_label), (self.layout_box, self.layout_label),
-                               (self.tray_switch, self.tray_label), (self.min_switch, self.min_label)):
+                               (self.tray_switch, self.tray_label)):
             control.setAccessibleName(label.text())
         self.btn_cli.setToolTip(t("settings.cli_install_tip"))
         self.refresh_cli()
@@ -501,10 +495,9 @@ class SettingsOverlay(Overlay):
             self.lang_box.addItem(language.flag_icon(code), name, code)
         self.lang_box.setCurrentIndex(max(0, self.lang_box.findData(i18n.current())))
         self.lang_box.blockSignals(False)
-        for switch in (self.tray_switch, self.min_switch):
-            switch.setEnabled(self.state["tray_ok"]())            # greyed out on a desktop without a system tray
+        self.tray_switch.setEnabled(self.state["tray_ok"]())      # greyed out on a desktop without a system tray
         for switch, on in ((self.splash_switch, self.state["splash"]()), (self.updates_switch, self.state["updates"]()),
-                           (self.tray_switch, self.state["tray"]()), (self.min_switch, self.state["minimize"]())):
+                           (self.tray_switch, self.state["tray"]())):
             switch.blockSignals(True)
             switch.setChecked(on)
             switch.slid = 1.0 if on else 0.0
