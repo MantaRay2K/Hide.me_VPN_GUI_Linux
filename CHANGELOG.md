@@ -4,7 +4,7 @@
 
 Notes kept while building. Each internal version has its own part here; at the release they become one **2.5** entry. The version number in the footer is raised with every internal build, but no AppImage or GitHub release is made for them. New texts are written in English only; Greek and Hungarian are translated at the release.
 
-### 2.2 (internal, in progress)
+### 2.2 (internal, finished 2026-12-29)
 
 - **Fix: the 3D globe crashed when the window went back to full** (2026-12-28): with *3D Hardware* or *Auto*, changing the window size a little, going to the compact window and back to full (or switching light/dark in between) closed the app (`Assertion '__n < this->size()' failed` or a segmentation fault). Cause: the window parked its widgets on a throw-away widget while it changed layouts, and Qt Quick 3D cannot take a 3D globe out of its window and back. Nothing is moved out of the window any more (`layouts.drop_layout`). The *2D Software* globe was never affected.
 - **Install the hide.me CLI program with one button** (2026-12-28): *Settings > Installs* says whether the program is installed and has a button (Install, or Reinstall / update when it is installed) that opens a terminal running the install command from hide.me's website (hide.me's installer asks for your password and your hide.me login, which can only be typed in a terminal). The window notices when the terminal is closed. Without a terminal program the window with the command to copy opens. Konsole, GNOME Terminal, Xfce Terminal, MATE Terminal, kitty, Alacritty, foot and xterm are known. New module `cliinstall.py`.

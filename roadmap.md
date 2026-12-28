@@ -7,7 +7,7 @@ gets ticked, crossed out and tagged with the version and the date it was finishe
 
 ## 2.0 (the big one)
 
-Released 2026-12-27 (merged into main, tag `v2.0`, GitHub release with the AppImage). Simple and stable first, extras after.
+Released 2026-12-27 (merged into main, tag `v2.0`, GitHub release with the AppImage). **Closed 2026-12-29: no open items are left here.** The ideas that were still open were moved to 2.x (or 3.x) on 2026-12-29; each moved item says so. Simple and stable first, extras after.
 Globe settings are English only (never translated, never in the locale files). Everything else new is localized at "release".
 
 - [x] ~~Branch `v2.0` and this roadmap committed~~ (v2.0, 2026-12-23)
@@ -18,14 +18,12 @@ Globe settings are English only (never translated, never in the locale files). E
   - [x] ~~Shown in the full window~~ (v2.0, 2026-12-23)
 - [x] ~~GPU 3D globe (Qt Quick 3D); options menu lets me choose between the two~~ (v2.0, 2026-12-25: `globe3d.py` + `globe3d.qml`, ported from lab v1.3; same rules as the 2D globe: city exits, the country lights up, pins, US node, zoom level; Globe Engine Type Auto / 2D Software / 3D Hardware is wired, the panel swaps the globes live; **to test on the real KDE Wayland machine**)
   - [x] ~~Automatic fallback to the software globe if no OpenGL format works or Qt Quick 3D is missing (probe in a child process, result remembered, a crash is remembered too)~~ (v2.0, 2026-12-25: `globeprobe.py`)
-  - [ ] Maybe later: tell a software OpenGL (llvmpipe) from a real graphics card, so that Auto prefers the 2D globe there (PyQt6 cannot read the GL renderer name)
 - [x] ~~Defaults in the app: dot detail Low, borders on, coastline on, marker size 1.5, show speed OFF; all globe values stored in `settings.ini`~~ (v2.0, 2026-12-24)
 - [x] ~~Advanced globe settings in the Globe settings window: the prototype tabs Look, Zoom and motion, Colors, Arc and timing, each with Reset to defaults, English only~~ (v2.0, 2026-12-24; saved in `settings.ini`)
 - [x] ~~Test mode (dummy mode) switch: on = I pick home and exit as in the prototype; off = Home, Exit, Connect/Disconnect and Auto demo greyed out, real values used~~ (v2.0, 2026-12-23; moved into the Globe settings window's Test mode tab the same day)
 - [x] ~~Globe settings window renamed Globe Advanced Settings, with a picture header (globe and cog) and neon-blue tabs; the globe is dark by default in every app look and "Light globe" is the user's saved choice~~ (v2.0, 2026-12-24)
 - [x] ~~"Globe Engine Type" (Auto / 2D Software / 3D Hardware, default 2D Software) and "Select your country for globe start point" (the countries with map data, with flags) in the Settings window~~ (v2.0, 2026-12-24; the engine choice is only saved until the 3D globe exists)
 - [x] ~~Globe Advanced Settings still to add: the idle spin default and the names of the two globes~~ (v2.0, 2026-12-24: idle spin default 3 degrees a second; names stay 2D Software / 3D Hardware)
-- [ ] Start-country list: an "Auto" item on top when the geolocation option comes; all world countries (needs map data with a centre point and name per country)
 - [x] ~~Option "Window Layout at startup" (Full, Compact or Save on exit) in the Settings window~~ (v2.0, 2026-12-24)
 - [x] ~~The custom password message button and its description moved from About to the Settings window~~ (v2.0, 2026-12-24)
 - [x] ~~Real Home = the country of the computer's locale, changeable in the options~~ (v2.0, 2026-12-23 the locale part, 2026-12-24 the choice in the Settings window; falls back to Germany for a country hide.me does not have)
@@ -36,27 +34,39 @@ Globe settings are English only (never translated, never in the locale files). E
 - [x] ~~City / state servers: the + / - box is centred and selects its country without the list jumping; open countries are no longer remembered (all closed at start, except the country of a connected city, which opens with the city selected); the globe has a spot for every city / state server and the general US node is in the middle of the mainland~~ (v2.0, 2026-12-24)
 - [x] ~~Easter egg kept (`globeegg.py`, works on both globes); don't spoil it~~ (v2.0, 2026-12-25)
 - [x] ~~AppImage keeps the Qt Quick 3D parts~~ (v2.0, 2026-12-25: 44.8 MB -> 57 MB; it also had no `globe.bin` before: now copied)
-- [ ] Maybe: big rounded window corners, only if they cost no resources
 - [x] ~~Release: `tools/` folder with `make_data.py` and `make_globe_bin.py` (relative paths; rebuilding `globe.bin` from the Natural Earth files gives the same file byte for byte), `STRUCTURE.md` and `THIRD_PARTY_LICENSES.md` updated, the AppImage script copies `globe.bin` and `check_appimage.sh` checks it, version 2.0, README (new screenshots: compact light and dark, full dark), CHANGELOG, Natural Earth courtesy line, language pass (Greek and Hungarian, four unused texts removed), tests, AppImage~~ (v2.0, 2026-12-26)
 - [x] ~~Tray icon: shows whether the VPN is on, and an option so that the window's close button hides the window to the tray~~ (v2.1, 2026-12-27; internal build, no release yet)
-- [ ] Maybe: a Plasma widget
-- [ ] Maybe: an option to start hidden in the tray (for starting at login)
 - [x] ~~Settings window in three tabs: General, Globe, Installs~~ (v2.2, 2026-12-28; internal build)
 - [x] ~~Option: the minimize button hides the window to the system tray (default off)~~ (v2.2, 2026-12-28; tried and REMOVED the same day: on Wayland the desktop never reports a minimize, XWayland works but is sluggish)
 - [x] ~~One-button install of the hide.me CLI in the Installs tab, from the instructions on hide.me's site (the command comes from the author)~~ (v2.2, 2026-12-28; internal build: opens a terminal with the command, because hide.me's installer asks for the password and the login)
 - [x] ~~Fix: the 3D globe crashed when going from compact back to full after a size change or a light/dark switch~~ (v2.2, 2026-12-28)
-- [ ] Install the hide.me CLI with a login form inside the app (user name and password fields, a nice GUI) instead of the terminal; needs the exact prompts and files of hide.me's installer / `hide.me token`
 - [x] ~~Tray menu: Start (the place connected last) / Stop, and the connection time in the tray tooltip~~ (v2.2, 2026-12-28)
-- [ ] More entries in the tray icon menu (Start / Stop and the connection time are done): for example connect to a favorite place
-- [ ] Maybe: a `pyproject.toml` (name, version, licence, PyQt6 as a dependency). Only needed for `pipx install` / `pip install` or shared tool settings, so not sure it is needed; if added, it should read the version from `config.py`
 - [x] ~~Fix: the Globe Advanced Settings window kept the old light/dark colours when the mode was switched after it had been opened once~~ (v2.1, 2026-12-27; internal build)
-- [ ] Maybe: a theme inspired by the hide.me desktop app (Windows-app style)
 - [x] ~~Update the wiki (it is only updated on special releases like 2.0)~~ (v2.0, 2026-12-26)
   - Wiki note (languages): the first time a real translation file is added, an installed custom password window shows as "outdated" in About. One click on Update, with your password, adds the translation. (The password window and the menu entry use the language of the computer, not the one chosen in the app.)
 
 ## 2.x
 
-Internal builds: 2.1 was finished on 2026-12-28; the next ones are 2.2, 2.3, 2.4 and 2.5. They are released together as **2.5** (one AppImage, one GitHub release). Every finished item is logged with its date in the *Unreleased* part of `CHANGELOG.md`.
+Internal builds: 2.1 was finished on 2026-12-28 and 2.2 on 2026-12-29; the next ones are 2.3, 2.4 and 2.5. They are released together as **2.5** (one AppImage, one GitHub release). Every finished item is logged with its date in the *Unreleased* part of `CHANGELOG.md`.
+
+Ideas moved here from 2.0 on 2026-12-29 (so that 2.0 has no open items):
+
+- [ ] Maybe later: tell a software OpenGL (llvmpipe) from a real graphics card, so that Auto prefers the 2D globe there (PyQt6 cannot read the GL renderer name) (moved from 2.0 on 2026-12-29)
+- [ ] Start-country list: an "Auto" item on top when the geolocation option comes; all world countries (needs map data with a centre point and name per country) (moved from 2.0 on 2026-12-29)
+- [ ] Maybe: big rounded window corners, only if they cost no resources (moved from 2.0 on 2026-12-29)
+- [ ] Maybe: an option to start hidden in the tray (for starting at login) (moved from 2.0 on 2026-12-29)
+- [ ] Install the hide.me CLI with a login form inside the app (user name and password fields, a nice GUI) instead of the terminal; needs the exact prompts and files of hide.me's installer / `hide.me token` (moved from 2.0 on 2026-12-29)
+- [ ] More entries in the tray icon menu (Start / Stop and the connection time are done): for example connect to a favorite place (moved from 2.0 on 2026-12-29)
+- [ ] Maybe: a `pyproject.toml` (name, version, licence, PyQt6 as a dependency). Only needed for `pipx install` / `pip install` or shared tool settings, so not sure it is needed; if added, it should read the version from `config.py` (moved from 2.0 on 2026-12-29)
+- [ ] Maybe: a theme inspired by the hide.me desktop app (Windows-app style) (moved from 2.0 on 2026-12-29)
+
+New ideas (2026-12-29):
+
+- [ ] Main window footer: fix the centre balance of the middle wording (the text is not centred); also rethink whether "Created and developed by" is the best wording or something better exists (the credit line stays English; the exact line is in the project instructions and must be updated if it changes)
+- [ ] AppImage option: start at boot (autostart) without the tray icon. Details to discuss: start hidden or with the window shown
+- [ ] AppImage: an Install button that integrates it into the application launcher (menu entry and icon from the user's own files, with an Uninstall). Details to discuss first
+- [ ] AppImage: auto update, only for an AppImage that is installed and integrated with the system. DISCUSS THE DETAILS FIRST (it depends on the Install button above)
+- [ ] For 2.5: shorten the names of the city / state servers so that they take less room in the lists and on the status line
 
 - [ ] Investigate hide.me's multi-hop: can it be used from the Linux CLI, and how? (The "only one location at a time" note left the main window on 2026-12-23 because two connections are not possible for now.)
 - [ ] Option: show the exit IPs (IPv4 and IPv6) and the exact geolocation (the hide.me endpoint will be given later)
@@ -67,6 +77,13 @@ Internal builds: 2.1 was finished on 2026-12-28; the next ones are 2.2, 2.3, 2.4
 - [ ] Maybe: slide-out animation between compact and full window
 - [ ] Maybe: shaped frameless windows (chamfered, wavy or fire edges) for About, splash or connecting window
 - [x] ~~Install the hide.me CLI with the press of a button~~ (v2.2, 2026-12-28, see above)
+
+## 3.x
+
+Ideas for later (nothing started):
+
+- [ ] A desktop widget (for the Plasma desktop) with an install / uninstall button for it that works from the user's own files, no root needed (was "Maybe: a Plasma widget" in 2.0; moved on 2026-12-29)
+- [ ] A third window layout called Mini, for just the basics
 
 ## Done
 
