@@ -63,7 +63,7 @@ Ideas moved here from 2.0 on 2026-12-29 (so that 2.0 has no open items):
 New ideas (2026-12-29):
 
 - [ ] Main window footer: fix the centre balance of the middle wording (the text is not centred); also rethink whether "Created and developed by" is the best wording or something better exists (the credit line stays English; the exact line is in the project instructions and must be updated if it changes)
-- [ ] AppImage option: start at boot (autostart) without the tray icon. Details to discuss: start hidden or with the window shown
+- [ ] AppImage option: start at boot (autostart) on the tray: at login the app starts in the system tray icon. Details to discuss first (for example start hidden or with the window shown)
 - [ ] AppImage: an Install button that integrates it into the application launcher (menu entry and icon from the user's own files, with an Uninstall). Details to discuss first
 - [ ] AppImage: auto update, only for an AppImage that is installed and integrated with the system. DISCUSS THE DETAILS FIRST (it depends on the Install button above)
 - [ ] For 2.5: shorten the names of the city / state servers so that they take less room in the lists and on the status line
@@ -84,6 +84,12 @@ Ideas for later (nothing started):
 
 - [ ] A desktop widget (for the Plasma desktop) with an install / uninstall button for it that works from the user's own files, no root needed (was "Maybe: a Plasma widget" in 2.0; moved on 2026-12-29)
 - [ ] A third window layout called Mini, for just the basics
+
+## Decided against, do not revisit
+
+Things that were tried or weighed and rejected on purpose. Do not suggest them again unless the author brings them back himself.
+
+- **Option "minimize button hides the window to the system tray"** (tried and removed 2026-12-28, v2.2 internal build). Why: on KDE Plasma under Wayland the desktop draws the title bar and never tells Qt that the window was minimized (Qt bug QTBUG-74310, closed as "won't fix"), so the app cannot know it was minimized and cannot hide its taskbar entry: the tray icon appears but the taskbar icon stays. Running the app through XWayland (`QT_QPA_PLATFORM=xcb`) made the option work, but the author found the app not very responsive there, so he chose to remove the option instead. What stays: the close button can hide the window to the tray (v2.1), and the tray menu has Start / Stop. The same reason is in `STRUCTURE.md` (design notes for 2.x).
 
 ## Done
 
