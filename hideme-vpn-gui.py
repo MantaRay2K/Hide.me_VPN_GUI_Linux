@@ -65,7 +65,7 @@ except ImportError:
 # Helpers
 # --------------------------------------------------------------------------
 from data_hm_vpn.flags import FLAG_PNG_B64, flag_emoji, flag_pixmap, make_flag_icon  # noqa: E402  (the app uses make_flag_icon; the tests the rest)
-from data_hm_vpn import clicheck, conntimer, countries, countrylist, globecfg, globedata, i18n, language, layouts, locations, logfile, overlays, settings, theme, trayicon, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
+from data_hm_vpn import clicheck, cliinstall, conntimer, countries, countrylist, globecfg, globedata, i18n, language, layouts, locations, logfile, overlays, settings, theme, trayicon, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
 from data_hm_vpn.config import APP_ID, AUTHOR, CREDIT, LICENSE_NAME, LICENSE_URL, REPO_URL  # noqa: E402
 from data_hm_vpn.countries import name_of, place, places  # noqa: E402
 from data_hm_vpn.countrylist import CountryList  # noqa: E402
@@ -238,10 +238,11 @@ class Window(QWidget):
         self.tray = trayicon.TrayController(self, self.appearance.settings)   # the icon is only made when the option is on
         self.settings_panel = SettingsOverlay(
             self, dict(language=self.apply_language, splash=self.set_splash, updates=self.set_updates_at_start,
-                       layout=self.set_layout_start, password=self.do_polkit, tray=self.set_tray, minimize=self.set_minimize_to_tray,
+                       layout=self.set_layout_start, password=self.do_polkit, cli=self.do_cli_install, tray=self.set_tray, minimize=self.set_minimize_to_tray,
                        engine=lambda code: self.set_globe_option("engine", code), home=lambda code: self.set_globe_option("home", code)),
             dict(splash=splash_wanted, updates=lambda: updatecheck.wanted(self.appearance.settings),
                  layout=lambda: layouts.start_choice(self.appearance.settings), full=lambda: self.layout_mode == layouts.FULL,
+                 cli_installed=clicheck.cli_installed,
                  tray=self.tray.wanted, minimize=self.tray.minimize_wanted, tray_ok=trayicon.available,
                  engine=lambda: self.globe_saved("engine"), home=self.globe_home, homes=self.globe_home_choices,
                  engine_note=self.globe_engine_note))
@@ -268,6 +269,10 @@ class Window(QWidget):
         self.log_settings()
         self.tray.apply()          # the tray icon, when the option is on
 
+        self.cli_term = None                   # the terminal that runs the hide.me CLI installer (Settings, Installs)
+        self.cli_timer = QTimer(self)
+        self.cli_timer.setInterval(1000)
+        self.cli_timer.timeout.connect(self.cli_term_check)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh_state)
         self.timer.start(4000)
@@ -848,6 +853,41 @@ class Window(QWidget):
         flag = "--install-polkit" if action == "install" else "--uninstall-polkit"
         self.run([*self_command(), flag], f"{action} the custom password message ({flag})",
                  job=make_job("polkit_install" if action == "install" else "polkit_remove"))
+
+    def do_cli_install(self):
+        """The Install button in Settings: a terminal runs the install command from hide.me's website (its installer asks for
+        the password and for the hide.me login, which can only be typed in a terminal)."""
+        if self.cli_term is not None:
+            return
+        args = cliinstall.command()
+        if args is None:
+            self.log("✗ No terminal program was found, so the hide.me CLI program cannot be installed from here")
+            self.settings_panel.dismiss()
+            self.clipanel.open()                   # the command, to copy into a terminal by hand
+            return
+        self.log(f"$ {clicheck.CLI_INSTALL_COMMAND}   (in {Path(args[0]).name})")
+        logfile.event("service", f"Installing the hide.me CLI program in a terminal: {Path(args[0]).name}")
+        try:
+            self.cli_term = subprocess.Popen(args, env=clean_env(), start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError as error:
+            self.log(f"✗ Could not open the terminal: {error}")
+            self.cli_term = None
+            return
+        self.settings_panel.btn_cli.setEnabled(False)
+        self.cli_timer.start()
+
+    def cli_term_check(self):
+        """Every second: is the terminal that runs the installer still open? When it is closed, look again for the program."""
+        if self.cli_term is not None and self.cli_term.poll() is None:
+            return
+        self.cli_timer.stop()
+        self.cli_term = None
+        installed = clicheck.cli_installed()
+        self.cli_line.set_result(installed)
+        self.settings_panel.btn_cli.setEnabled(True)
+        self.settings_panel.refresh_cli()
+        logfile.event("service", f"The installer terminal was closed; hide.me CLI program installed: {installed}")
+        self.log("✓ The hide.me CLI program is installed" if installed else "The terminal was closed and the hide.me CLI program is still not installed")
 
     def run(self, args, title, start_unit=None, job=None):
         if self.proc:

@@ -10,6 +10,7 @@ so the picture's bottom and the log's bottom line up.
 """
 import logging
 
+from PyQt6 import sip
 from PyQt6.QtCore import QSize
 from PyQt6.QtWidgets import QHBoxLayout, QStyle, QVBoxLayout, QWidget
 
@@ -173,14 +174,28 @@ def ensure_panel(w):
     return True
 
 
+def drop_layout(old):
+    """Deletes a layout and leaves its widgets where they are (children of the window, nothing is moved).
+
+    The old way parked the widgets on a throw-away widget for a moment. A 3D globe (a QQuickWidget) that leaves its window
+    and comes back makes Qt Quick 3D crash (Qt 6.11: "Assertion '__n < this->size()' failed" or a segmentation fault),
+    so a widget must never be moved out of the window while the layouts are changed."""
+    def empty(layout):
+        while layout.count():
+            item = layout.takeAt(0)
+            if item.layout() is not None:
+                empty(item.layout())
+    empty(old)
+    sip.delete(old)
+
+
 def apply(w, mode):
     """Arranges the window in `mode` (the widgets are moved, nothing is made again)."""
     if mode == FULL and not ensure_panel(w):
         mode = COMPACT
     old = w.layout()
-    trash = QWidget()                          # takes the old layout; it must live until the new one is in place
     if old is not None:
-        trash.setLayout(old)
+        drop_layout(old)
     placed = []
     new = ARRANGE[mode](w, placed)
     w.setLayout(new)
@@ -190,7 +205,6 @@ def apply(w, mode):
         else:
             widget.setParent(w)                # not in this layout: keep it, out of sight
             widget.hide()
-    trash.deleteLater()
     w.layout_mode = mode
     return mode
 

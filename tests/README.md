@@ -28,6 +28,7 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `test_settings_tabs.py` | the Settings window in three tabs: what is on which tab, opens on General, Tab skips hidden tabs, nothing cut off, light <-> dark (closed and open) |
 | `test_gas_theme.py` | Globe Advanced Settings: after being opened once, a light <-> dark switch still changes all of it (both directions) |
 | `test_tray.py` | the option "Close button hides to the system tray" (a tray is pretended): off by default, hide and bring back, Quit, logout, no tray, the globe stops while hidden |
+| `test_cliinstall.py` | the Install button for the hide.me CLI program: the terminal that is chosen, the script with a fake download and fake `sudo`, the Settings line and button, no terminal, a fake terminal that is closed |
 | `test_updatestart.py` | the option "Check for updates at start": off by default, saved, quiet check that opens the update panel only when there is news |
 | `test_logfile.py` | the log file hideme-vpn-gui.log: a whole run (start, close, crash), service actions, options, favorites and marks, errors, size limit, an unwritable folder |
 | `test_functional.py` | Start / Stop / Enable / Disable, one-location-at-a-time, search, outside changes, list position at start |
@@ -37,6 +38,7 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `test_globesoft.py` | the globe options (limits, saving, damaged settings) and the software globe |
 | `test_layouts.py` | compact and full window, the globe panel, the Settings panel and its globe options |
 | `test_globe3d.py` | the 3D globe's check in a second process (also through a launcher that starts the whole app, like an AppImage: it must still answer), what is remembered about it, the swap of the two globes in the panel; with OpenGL (`xvfb-run -a env QT_QPA_PLATFORM=xcb python3 tests/test_globe3d.py`) also the 3D drawing, city exits and picking. Without OpenGL it prints a note and tests the fall-back |
+| `test_layouts3d.py` | going back and forth between compact and full: no widget may change its parent (a 3D globe that leaves its window crashed Qt Quick 3D, fixed 2026-12-28); with OpenGL (`xvfb-run -a env QT_QPA_PLATFORM=xcb python3 tests/test_layouts3d.py`) also the real 3D globe through dark/light and size changes |
 | `test_cities.py` | city and state servers: the + / - list, search, marks, the globe spots |
 | `test_status_ui.py` | window title, footer, lock icons, flags in the status area, About and update windows (with a local stand-in for GitHub) |
 | `test_theme.py` | Light / Dark / System, live desktop changes, persistence (`test_theme.py Windows` pretends a native style) |

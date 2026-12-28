@@ -338,6 +338,12 @@ class SettingsOverlay(Overlay):
             gen.addLayout(self.row(label, control))
         gen.addStretch(1)
 
+        self.cli_line = QLabel()          # the hide.me CLI program: its state and one button to install it
+        self.cli_line.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        self.cli_line.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.cli_line.setWordWrap(True)
+        self.btn_cli = QPushButton()
+        self.btn_cli.clicked.connect(lambda: actions["cli"]())
         self.password_line = QLabel()     # the custom password window: its state and one button for it
         self.password_line.setForegroundRole(QPalette.ColorRole.PlaceholderText)
         self.password_line.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -362,6 +368,9 @@ class SettingsOverlay(Overlay):
         self.btn_close = QPushButton()
         self.btn_close.clicked.connect(self.dismiss)
         self.btn_close.setMinimumWidth(130)
+        ins.addWidget(self.cli_line)
+        ins.addWidget(self.btn_cli)
+        ins.addSpacing(10)
         ins.addWidget(self.password_line)
         ins.addWidget(self.btn_password)
         ins.addStretch(1)
@@ -392,12 +401,12 @@ class SettingsOverlay(Overlay):
         body.addWidget(self.tabs)
         body.addSpacing(6)
         body.addWidget(self.btn_close, 0, Qt.AlignmentFlag.AlignHCenter)
-        for b in (self.btn_password, self.btn_globe, self.btn_close):
+        for b in (self.btn_cli, self.btn_password, self.btn_globe, self.btn_close):
             b.setMinimumHeight(32)
             b.setAutoDefault(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
         self.stops = [self.tabs.tabBar(), self.lang_box, self.splash_switch, self.updates_switch, self.layout_box, self.tray_switch,
-                      self.min_switch, self.btn_globe, self.engine_box, self.home_box, self.btn_password, self.btn_close]
+                      self.min_switch, self.btn_globe, self.engine_box, self.home_box, self.btn_cli, self.btn_password, self.btn_close]
         self.retranslate()
         self.refresh()
 
@@ -455,7 +464,16 @@ class SettingsOverlay(Overlay):
                                (self.updates_switch, self.updates_label), (self.layout_box, self.layout_label),
                                (self.tray_switch, self.tray_label), (self.min_switch, self.min_label)):
             control.setAccessibleName(label.text())
+        self.btn_cli.setToolTip(t("settings.cli_install_tip"))
+        self.refresh_cli()
         self.refresh_password()
+
+    def refresh_cli(self):
+        """The line says whether the hide.me CLI program is installed. The button is always there: Install, or (when it is
+        installed) Reinstall / update, which runs the same command."""
+        installed = self.state["cli_installed"]() if "cli_installed" in self.state else True
+        self.cli_line.setText(t("settings.cli_installed" if installed else "settings.cli_missing"))
+        self.btn_cli.setText(t("settings.cli_update" if installed else "settings.cli_install"))
 
     def refresh_engine_note(self):
         text = self.state["engine_note"]() if "engine_note" in self.state else ""
@@ -492,6 +510,7 @@ class SettingsOverlay(Overlay):
             switch.slid = 1.0 if on else 0.0
             switch.blockSignals(False)
         self.layout_box.setCurrentIndex(max(0, self.layout_box.findData(self.state["layout"]())))
+        self.refresh_cli()
         self.refresh_password()
         homes = self.state["homes"]()          # without the map data there is no globe: its two options are hidden
         for widget in self.globe_rows:

@@ -45,11 +45,13 @@ run "connection timer"                     test_conntimer.py
 run "system tray option"                   test_tray.py
 run "GAS light/dark switch"                test_gas_theme.py
 run "Settings in three tabs"               test_settings_tabs.py
+run "install the hide.me CLI button"       test_cliinstall.py
 run "log file"                             test_logfile.py
 run "globe map data"                      test_globedata.py
 run "software globe and its options"      test_globesoft.py
 run "compact and full window, globe panel" test_layouts.py
 run "3D globe, its check, engine swap"     test_globe3d.py
+run "window switch with the globe"         test_layouts3d.py
 run "Easter egg on both globes"            test_globeegg.py
 run "buttons and status logic"          test_functional.py
 run "error handling"                    test_errors.py
