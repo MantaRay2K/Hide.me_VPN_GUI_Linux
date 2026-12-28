@@ -44,6 +44,7 @@ run "check for updates at start"           test_updatestart.py
 run "connection timer"                     test_conntimer.py
 run "system tray option"                   test_tray.py
 run "GAS light/dark switch"                test_gas_theme.py
+run "Settings in three tabs"               test_settings_tabs.py
 run "log file"                             test_logfile.py
 run "globe map data"                      test_globedata.py
 run "software globe and its options"      test_globesoft.py

@@ -37,6 +37,7 @@ Only `hideme-vpn-gui.py` is a program file in the root; everything else the app 
 | `locations.py` | hide.me locations: the systemd units, the cached list and the server fetch. |
 | `countrylist.py` | The country list: one row per location, painted by hand: the + / - box (a country with city servers) or the L connector (a city), the flag, the name and the marks. A click in the left strip is the mark "expand"; Right / Left open and close a country. |
 | `widgets.py` | Small painted widgets shared by the panels: banners (also the Settings banner with the big cog), pills, chips, tabs, links and the smartphone-style `ToggleSwitch`. |
+| `styledtabs.py` | `StyledTabs`: the neon-look tab widget of the Settings window and the Globe Advanced Settings. Its style sheet is put on again after a light <-> dark switch (a style sheet holds the colours of the first mode, and holds the widget's own palette back, so the widget is told through its window). |
 | `overlays.py` | The pop-up panels over the window: About, Update, Settings (the cog button: language, splash and update switches, Window Layout at startup, the custom password message button, Globe settings), Favorites-full and Connecting. |
 | `splash.py` | The start-up splash picture with its loading bar, and `SplashPicture`: the same picture without the bar, shown under the globe in the full window. |
 | `updatecheck.py` | Asks GitHub in the background whether a newer release exists. |
@@ -96,6 +97,7 @@ Run all with `QT_QPA_PLATFORM=offscreen bash tests/run_tests.sh`. Everything run
 | `test_padded.py` | Long texts are never cut off, in every language. |
 | `test_updatestart.py` | The option "Check for updates at start". |
 | `test_conntimer.py` | The connection timer: the text, asking systemd (fake `systemctl show`), when it asks again, the clock in the window. |
+| `test_settings_tabs.py` | The Settings window in three tabs (General, Globe, Installs): what is on which tab, opens on General, the Tab key skips hidden tabs, nothing cut off, light <-> dark (closed and open). |
 | `test_gas_theme.py` | Globe Advanced Settings after being opened once: switching light <-> dark still changes all of it (tab bar, tab pane), both directions. |
 | `test_tray.py` | The option "Close button hides to the system tray": off by default, hide / bring back, Quit, logout, no tray, globe stops. |
 | `test_logfile.py` | The log file. |

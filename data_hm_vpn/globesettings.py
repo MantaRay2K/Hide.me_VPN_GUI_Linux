@@ -7,26 +7,17 @@ Tabs: Test mode, then the prototype's Look, Zoom and motion, Colors and Arc and 
 """
 import logging
 
-from PyQt6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt, QTimer
+from PyQt6.QtCore import QPoint, QPointF, QRectF, Qt
 from PyQt6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QRadialGradient
-from PyQt6.QtWidgets import QTabWidget, QToolButton, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QToolButton, QVBoxLayout, QWidget
 
 from data_hm_vpn import logfile
 from data_hm_vpn.globetabs import OptionPages
+from data_hm_vpn.styledtabs import StyledTabs
 from data_hm_vpn.theme import cog_path
 from data_hm_vpn.widgets import Banner
 
 TITLE = "Globe Advanced Settings"
-NEON = "#35d8f0"          # the globe's neon blue
-
-TAB_STYLE = f"""
-QTabWidget::pane {{ border: 1px solid {NEON}; border-radius: 4px; top: -1px; }}
-QTabBar::tab {{ border: 1px solid {NEON}; border-bottom: none; border-top-left-radius: 5px; border-top-right-radius: 5px;
-               padding: 5px 11px; margin-right: 2px; margin-top: 3px; background: palette(button); }}
-QTabBar::tab:selected {{ background: palette(window); font-weight: bold; margin-top: 0px; }}
-"""
-
-
 class GlobeBanner(Banner):
     """The picture header: a globe and a cog, the title below them. Drag the window by it; the cross closes it."""
 
@@ -136,8 +127,7 @@ class GlobeSettingsWindow(QWidget):
         self.panel = panel
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.tabs = QTabWidget()
-        self.tabs.setStyleSheet(TAB_STYLE)
+        self.tabs = StyledTabs()
         self.tabs.setUsesScrollButtons(False)       # every tab title is always there: the window is made wide enough
         self.tabs.addTab(panel.test_page, "Test mode")
         self.pages = OptionPages(panel)
@@ -154,22 +144,6 @@ class GlobeSettingsWindow(QWidget):
         box.addLayout(body)
         self.setFixedWidth(max(self.WIDTH, self.tabs.tabBar().sizeHint().width() + 24 + 30))
         self.hide()
-
-    def changeEvent(self, event):
-        """Light <-> dark. A style sheet remembers the colours it worked out when the window was first shown, so after a
-        switch the parts it covers (the tabs and everything on them) kept the old mode. It is put on again, but a moment
-        later: the window hears about the new colours before its children do."""
-        super().changeEvent(event)
-        if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.ApplicationPaletteChange) and hasattr(self, "tabs") \
-                and self.palette().cacheKey() != getattr(self, "styled_for", None) and not getattr(self, "restyle_due", False):
-            self.restyle_due = True
-            QTimer.singleShot(0, self.restyle)
-
-    def restyle(self):
-        self.restyle_due = False
-        self.styled_for = self.palette().cacheKey()
-        self.tabs.setStyleSheet("")                  # forget the old colours ...
-        self.tabs.setStyleSheet(TAB_STYLE)           # ... and work them out again
 
     def paintEvent(self, event):
         p = QPainter(self)

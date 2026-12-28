@@ -238,8 +238,8 @@ about = w.settings_panel
 about.open()
 check("Settings offers the install", not about.btn_password.isHidden() and about.btn_password.text() == "Install custom password message" and about.password_action == "install", about.btn_password.text())
 check("it says the standard window is used", "standard" in about.password_line.text())
-check("the button is a keyboard stop, above the Globe settings button", about.btn_password in about.stops and about.btn_close in about.stops
-      and about.stops.index(about.btn_password) < about.stops.index(about.btn_globe))
+check("the button is a keyboard stop on the Installs tab, after the Globe tab and before Close", about.btn_password in about.stops
+      and about.stops.index(about.btn_globe) < about.stops.index(about.btn_password) < about.stops.index(about.btn_close))
 check("About no longer has it", not hasattr(w.about, "btn_password") and not hasattr(w.about, "password_line"))
 about.dismiss()
 w.resize(1, 1)

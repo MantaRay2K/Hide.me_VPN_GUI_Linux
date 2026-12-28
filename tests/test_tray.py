@@ -125,4 +125,56 @@ check("without a tray the switch is greyed out and says why", not w.settings_pan
       and "No system tray" in w.settings_panel.tray_switch.toolTip())
 check("a saved choice is kept (shown on) while the tray is missing", w.settings_panel.tray_switch.isChecked())
 
+# --- the option "Minimize button hides to the system tray" ----------------------------------------------------------
+trayicon.available = lambda: True
+t.reset_fake_state()
+w = window()
+sp = w.settings_panel
+for key in (trayicon.KEY, trayicon.KEY_MINIMIZE):
+    w.appearance.settings.remove(key)
+w.tray.apply()
+w.settings_panel.refresh()
+check("the minimize option is in Settings, with a text and a tooltip, off by default and not saved",
+      sp.min_label.text() == "Minimize button hides to the system tray" and bool(sp.min_switch.toolTip()) and not sp.min_switch.isChecked()
+      and w.appearance.settings.value(trayicon.KEY_MINIMIZE) is None)
+w.showMinimized()
+t.pump(app, 0.1)
+check("off: the minimize button works as usual (the window is minimized, not hidden to a tray)", w.isMinimized() and not w.tray.in_use())
+w.showNormal()
+t.pump(app, 0.1)
+
+sp.min_switch.setChecked(True)
+check("turning it on saves it, and makes the tray icon (the close option is still off)",
+      trayicon.minimize_wanted(w.appearance.settings) is True and trayicon.wanted(w.appearance.settings) is False and w.tray.in_use())
+check("the log says so", "Minimize button hides to the system tray: on" in lines(w))
+check("the program keeps running without a window", not QApplication.quitOnLastWindowClosed())
+w.showMinimized()
+t.pump(app, 0.2)
+check("on: minimizing hides the window to the tray (and it is no longer 'minimized')", not w.isVisible() and not w.isMinimized())
+check("the log says the window went to the tray", "Window minimized to the system tray" in lines(w))
+w.tray.clicked(TRIGGER)
+t.pump(app, 0.1)
+check("a click on the tray icon brings it back as a normal window", w.isVisible() and not w.isMinimized())
+check("the close button still closes (only the minimize option is on)", w.close() is True)
+
+w = window()
+sp = w.settings_panel
+sp.tray_switch.setChecked(True)
+sp.min_switch.setChecked(True)
+sp.tray_switch.setChecked(False)
+check("turning the close option off keeps the tray for the minimize option", w.tray.in_use())
+sp.min_switch.setChecked(False)
+check("both off: the tray icon goes", not w.tray.in_use() and QApplication.quitOnLastWindowClosed())
+
+trayicon.available = lambda: False          # no tray on this desktop
+w = window()
+w.appearance.settings.setValue(trayicon.KEY_MINIMIZE, True)
+w.tray.apply()
+w.showMinimized()
+t.pump(app, 0.2)
+check("without a tray the minimize button works as usual, the window is never lost", w.isVisible() or w.isMinimized())
+w = window()
+check("without a tray the minimize switch is greyed out and says why", not w.settings_panel.min_switch.isEnabled()
+      and "No system tray" in w.settings_panel.min_switch.toolTip())
+
 t.finish()

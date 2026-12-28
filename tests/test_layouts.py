@@ -224,6 +224,7 @@ check("the globe panel is kept (and idle with nothing to show)", w.globe_panel i
 check("the tabbed strip still works in compact", w.chips.tabs["recent"].isEnabled())
 check("compact is saved again", str(settings.value("layout")) == "compact")
 sp.open(); t.pump(app)
+sp.tabs.setCurrentIndex(1); t.pump(app)       # the Globe tab
 check("Settings in compact mode: the Globe settings button is greyed out and a hint says why",
       not sp.btn_globe.isEnabled() and sp.globe_hint.isVisible() and sp.globe_hint.text() == tr("settings.globe_hint"))
 sp.btn_globe.click(); t.pump(app)

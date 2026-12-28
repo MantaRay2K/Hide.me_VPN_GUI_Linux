@@ -2,7 +2,7 @@
 
 from PyQt6.QtCore import QEvent, QRectF, QSize, QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette, QPen
-from PyQt6.QtWidgets import QApplication, QComboBox, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QApplication, QComboBox, QGridLayout, QHBoxLayout, QLabel, QPushButton, QStackedWidget, QVBoxLayout, QWidget
 
 from data_hm_vpn import globecfg, i18n, language, logfile
 from data_hm_vpn.flags import flag_pixmap
@@ -11,6 +11,7 @@ from data_hm_vpn.countries import name_of
 from data_hm_vpn.i18n import t
 from data_hm_vpn.marks import MARKS_MAX
 from data_hm_vpn.polkit import polkit_state
+from data_hm_vpn.styledtabs import StyledTabs
 from data_hm_vpn.theme import info_icon
 from data_hm_vpn.updatecheck import ReleaseCheck, version_tuple
 from data_hm_vpn.widgets import Banner, ChipButton, ProgressBanner, SettingsBanner, StatusPill, ToggleSwitch, WarningBanner
@@ -160,7 +161,11 @@ class Overlay(QWidget):
         step = 1 if forward else -1
         current = QApplication.focusWidget()
         i = self.stops.index(current) if current in self.stops else (-1 if forward else 0)
-        self.stops[(i + step) % len(self.stops)].setFocus(Qt.FocusReason.TabFocusReason)
+        for _ in range(len(self.stops)):            # (what is hidden or switched off cannot take the keyboard: skip it)
+            i = (i + step) % len(self.stops)
+            if self.stops[i].isVisible() and self.stops[i].isEnabled():
+                self.stops[i].setFocus(Qt.FocusReason.TabFocusReason)
+                break
         return True
 
 
@@ -286,7 +291,8 @@ class UpdateOverlay(Overlay):
 
 
 class SettingsOverlay(Overlay):
-    """The cog button: language, the start-up options, the custom password message and the way to the globe settings."""
+    """The cog button, in three tabs: General (language and the options), Globe (the way to the globe settings and its two
+    options, English only) and Installs (the custom password message)."""
 
     NAME = "Settings window"   # for the log file
     WIDTH = 420
@@ -305,7 +311,7 @@ class SettingsOverlay(Overlay):
         body.setContentsMargins(24, 18, 24, 0)
 
         self.lang_label, self.splash_label, self.updates_label, self.layout_label = QLabel(), QLabel(), QLabel(), QLabel()
-        self.tray_label = QLabel()
+        self.tray_label, self.min_label = QLabel(), QLabel()
         self.lang_box, self.layout_box = QComboBox(), QComboBox()
         self.lang_box.setIconSize(QSize(20, 15))
         for box in (self.lang_box, self.layout_box):
@@ -320,11 +326,17 @@ class SettingsOverlay(Overlay):
         self.updates_switch.toggled.connect(actions["updates"])
         self.tray_switch = ToggleSwitch()
         self.tray_switch.toggled.connect(actions["tray"])
+        self.min_switch = ToggleSwitch()
+        self.min_switch.toggled.connect(actions["minimize"])
+        self.tabs = StyledTabs()               # General | Globe | Installs
+        general, gen = self.make_page()
+        globe_page, glo = self.make_page()
+        installs, ins = self.make_page()
         for label, control in ((self.lang_label, self.lang_box), (self.splash_label, self.splash_switch),
                                (self.updates_label, self.updates_switch), (self.layout_label, self.layout_box),
-                               (self.tray_label, self.tray_switch)):
-            body.addLayout(self.row(label, control))
-        body.addSpacing(6)
+                               (self.tray_label, self.tray_switch), (self.min_label, self.min_switch)):
+            gen.addLayout(self.row(label, control))
+        gen.addStretch(1)
 
         self.password_line = QLabel()     # the custom password window: its state and one button for it
         self.password_line.setForegroundRole(QPalette.ColorRole.PlaceholderText)
@@ -350,8 +362,9 @@ class SettingsOverlay(Overlay):
         self.btn_close = QPushButton()
         self.btn_close.clicked.connect(self.dismiss)
         self.btn_close.setMinimumWidth(130)
-        body.addWidget(self.password_line)
-        body.addWidget(self.btn_password)
+        ins.addWidget(self.password_line)
+        ins.addWidget(self.btn_password)
+        ins.addStretch(1)
         # the two globe options (English only, like the globe settings)
         self.engine_label, self.home_label = QLabel("Globe Engine Type"), QLabel("Select your country for globe start point")
         self.engine_box, self.home_box = QComboBox(), QComboBox()
@@ -368,20 +381,44 @@ class SettingsOverlay(Overlay):
         self.engine_box.setAccessibleName("Globe Engine Type")
         self.home_box.setAccessibleName("Select your country for globe start point")
         self.globe_rows = [self.engine_label, self.engine_box, self.home_label, self.home_box]
-        body.addWidget(self.btn_globe)
-        body.addWidget(self.globe_hint)
-        body.addLayout(self.row(self.engine_label, self.engine_box))
-        body.addWidget(self.engine_note)
-        body.addLayout(self.row(self.home_label, self.home_box))
+        glo.addWidget(self.btn_globe)
+        glo.addWidget(self.globe_hint)
+        glo.addLayout(self.row(self.engine_label, self.engine_box))
+        glo.addWidget(self.engine_note)
+        glo.addLayout(self.row(self.home_label, self.home_box))
+        glo.addStretch(1)
+        for page in (general, globe_page, installs):
+            self.tabs.addTab(page, "")          # the titles are set in retranslate
+        body.addWidget(self.tabs)
+        body.addSpacing(6)
         body.addWidget(self.btn_close, 0, Qt.AlignmentFlag.AlignHCenter)
         for b in (self.btn_password, self.btn_globe, self.btn_close):
             b.setMinimumHeight(32)
             b.setAutoDefault(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.stops = [self.lang_box, self.splash_switch, self.updates_switch, self.layout_box, self.tray_switch, self.btn_password, self.btn_globe,
-                      self.engine_box, self.home_box, self.btn_close]
+        self.stops = [self.tabs.tabBar(), self.lang_box, self.splash_switch, self.updates_switch, self.layout_box, self.tray_switch,
+                      self.min_switch, self.btn_globe, self.engine_box, self.home_box, self.btn_password, self.btn_close]
         self.retranslate()
         self.refresh()
+
+    def make_page(self):
+        """A tab's page: a column that starts at the top."""
+        page = QWidget()
+        column = QVBoxLayout(page)
+        column.setContentsMargins(12, 14, 12, 12)
+        column.setSpacing(9)
+        return page, column
+
+    def fit_tabs(self):
+        """A tab widget does not know that a text which wraps is taller when the room is narrow, so the tallest page decides
+        the height here (nothing is cut off, whatever the language)."""
+        width = self.card.width() - 48 - 2          # the card's side margins and the border of the tab pane
+        need = max(self.tabs.widget(i).layout().totalHeightForWidth(width) for i in range(self.tabs.count()))
+        self.tabs.findChild(QStackedWidget).setMinimumHeight(need)
+
+    def fit_width(self):
+        super().fit_width()
+        self.fit_tabs()
 
     def row(self, label, control):
         """A name on the left, its control on the right."""
@@ -402,6 +439,13 @@ class SettingsOverlay(Overlay):
         tip = t("settings.tray_tip") if self.state["tray_ok"]() else t("settings.tray_none")
         self.tray_label.setToolTip(tip)
         self.tray_switch.setToolTip(tip)
+        self.min_label.setText(t("settings.minimize"))
+        tip = t("settings.minimize_tip") if self.state["tray_ok"]() else t("settings.tray_none")
+        self.min_label.setToolTip(tip)
+        self.min_switch.setToolTip(tip)
+        self.tabs.setTabText(0, t("settings.tab_general"))
+        self.tabs.setTabText(1, "Globe")               # English only, like everything on that tab
+        self.tabs.setTabText(2, t("settings.tab_installs"))
         self.updates_label.setToolTip(t("main.updates_at_start_tip"))
         self.updates_switch.setToolTip(t("main.updates_at_start_tip"))
         for i, key in enumerate(("settings.layout_full", "settings.layout_compact", "settings.layout_last")):
@@ -409,7 +453,7 @@ class SettingsOverlay(Overlay):
         self.globe_hint.setText(t("settings.globe_hint"))
         for control, label in ((self.lang_box, self.lang_label), (self.splash_switch, self.splash_label),
                                (self.updates_switch, self.updates_label), (self.layout_box, self.layout_label),
-                               (self.tray_switch, self.tray_label)):
+                               (self.tray_switch, self.tray_label), (self.min_switch, self.min_label)):
             control.setAccessibleName(label.text())
         self.refresh_password()
 
@@ -417,6 +461,7 @@ class SettingsOverlay(Overlay):
         text = self.state["engine_note"]() if "engine_note" in self.state else ""
         self.engine_note.setText(text)
         self.engine_note.setVisible(bool(text) and bool(self.state["homes"]()))
+        self.fit_tabs()
 
     def refresh_password(self):
         words = {"none": ("install", t("about.password_standard"), t("about.password_install")),
@@ -438,9 +483,10 @@ class SettingsOverlay(Overlay):
             self.lang_box.addItem(language.flag_icon(code), name, code)
         self.lang_box.setCurrentIndex(max(0, self.lang_box.findData(i18n.current())))
         self.lang_box.blockSignals(False)
-        self.tray_switch.setEnabled(self.state["tray_ok"]())      # greyed out on a desktop without a system tray
+        for switch in (self.tray_switch, self.min_switch):
+            switch.setEnabled(self.state["tray_ok"]())            # greyed out on a desktop without a system tray
         for switch, on in ((self.splash_switch, self.state["splash"]()), (self.updates_switch, self.state["updates"]()),
-                           (self.tray_switch, self.state["tray"]())):
+                           (self.tray_switch, self.state["tray"]()), (self.min_switch, self.state["minimize"]())):
             switch.blockSignals(True)
             switch.setChecked(on)
             switch.slid = 1.0 if on else 0.0
@@ -463,6 +509,7 @@ class SettingsOverlay(Overlay):
 
     def open(self):
         self.refresh()
+        self.tabs.setCurrentIndex(0)      # it always opens on General
         super().open()
         self.lang_box.setFocus()
 

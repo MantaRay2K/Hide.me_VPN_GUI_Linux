@@ -4,6 +4,11 @@
 
 Notes kept while building. Each internal version has its own part here; at the release they become one **2.5** entry. The version number in the footer is raised with every internal build, but no AppImage or GitHub release is made for them. New texts are written in English only; Greek and Hungarian are translated at the release.
 
+### 2.2 (internal, in progress)
+
+- **Settings in three tabs** (2026-12-28): *General* (language, splash screen, updates, window layout and the two tray options), *Globe* (the Globe Advanced Settings button with its hint, Globe Engine Type and the start-country choice, all English only) and *Installs* (the custom password message). The window is shorter (about 140 pixels) and opens on *General* every time; Tab skips what is on a hidden tab (this also fixes Tab getting stuck on the greyed-out Globe Advanced Settings button in the compact window). The tabs use the neon look of the globe settings and follow light <-> dark in every case.
+- **Minimize to the tray** (2026-12-28): a new option in *General*, *Minimize button hides to the system tray* (off by default). With it on, minimizing hides the window to the tray icon instead of the taskbar, and a click on the icon brings it back as a normal window. Some Wayland desktops never tell a program that its window was minimized; there the button keeps working as before (the tooltip says so).
+
 ### 2.1 (internal, finished 2026-12-28)
 
 - **Connection timer** (2026-12-27): *Connection time: 01:02:05* at the right end of the *Connected:* line. The start is read from systemd (when the hide.me service went active), so closing and reopening the window never restarts it; it starts again only for a new connection (another country, a reboot, hide.me reconnecting by itself). Real time is counted, suspend included. It only runs while the window is visible. A very long place name (the city servers) leaves no room for the words, and then only the time is shown, so a name is never cut off.

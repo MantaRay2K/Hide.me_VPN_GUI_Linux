@@ -25,6 +25,7 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `test_clicheck.py` | the hide.me CLI check: real check, animated status line, warning window, Start/Enable guard |
 | `test_padded.py` | long texts (a fake language and every real one): nothing in the window or the panels may be cut off |
 | `test_conntimer.py` | the connection timer: the text, asking systemd (fake `systemctl show`), when it asks again, the clock in the window, closing and reopening the window |
+| `test_settings_tabs.py` | the Settings window in three tabs: what is on which tab, opens on General, Tab skips hidden tabs, nothing cut off, light <-> dark (closed and open) |
 | `test_gas_theme.py` | Globe Advanced Settings: after being opened once, a light <-> dark switch still changes all of it (both directions) |
 | `test_tray.py` | the option "Close button hides to the system tray" (a tray is pretended): off by default, hide and bring back, Quit, logout, no tray, the globe stops while hidden |
 | `test_updatestart.py` | the option "Check for updates at start": off by default, saved, quiet check that opens the update panel only when there is news |

@@ -41,6 +41,9 @@ Globe settings are English only (never translated, never in the locale files). E
 - [x] ~~Tray icon: shows whether the VPN is on, and an option so that the window's close button hides the window to the tray~~ (v2.1, 2026-12-27; internal build, no release yet)
 - [ ] Maybe: a Plasma widget
 - [ ] Maybe: an option to start hidden in the tray (for starting at login)
+- [x] ~~Settings window in three tabs: General, Globe, Installs~~ (v2.2, 2026-12-28; internal build)
+- [x] ~~Option: the minimize button hides the window to the system tray (default off)~~ (v2.2, 2026-12-28; internal build; may not work on Wayland desktops that never report a minimize: test on KDE)
+- [ ] One-button install of the hide.me CLI in the Installs tab, from the instructions on hide.me's site (the command comes from the author)
 - [ ] More entries in the tray icon menu: Connect / Disconnect, show the connection time, and so on
 - [ ] Maybe: a `pyproject.toml` (name, version, licence, PyQt6 as a dependency). Only needed for `pipx install` / `pip install` or shared tool settings, so not sure it is needed; if added, it should read the version from `config.py`
 - [x] ~~Fix: the Globe Advanced Settings window kept the old light/dark colours when the mode was switched after it had been opened once~~ (v2.1, 2026-12-27; internal build)

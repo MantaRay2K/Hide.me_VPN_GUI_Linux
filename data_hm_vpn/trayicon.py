@@ -4,7 +4,7 @@ With the option on, the window's X only hides the window; the program keeps runn
 window back (click) or quits the program (menu). The tray is only made when the option is on and the desktop has
 a tray, so nobody else pays anything for it. If the tray is not there when the window is closed, the X simply
 closes the program as before, so the window can never be lost."""
-from PyQt6.QtCore import QObject, QPointF, Qt
+from PyQt6.QtCore import QObject, QPointF, Qt, QTimer
 from PyQt6.QtGui import QAction, QColor, QGuiApplication, QIcon, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
@@ -13,6 +13,7 @@ from data_hm_vpn.i18n import t
 from data_hm_vpn.theme import app_icon
 
 KEY = "close_to_tray"
+KEY_MINIMIZE = "minimize_to_tray"
 SIZES = (16, 22, 24, 32, 48, 64, 96)    # the sizes a tray asks for
 DOT = 0.26                              # the dot's radius as a part of the icon size
 
@@ -29,6 +30,15 @@ def wanted(settings):
 
 def set_wanted(settings, on):
     settings.setValue(KEY, bool(on))
+
+
+def minimize_wanted(settings):
+    """The option "Minimize button hides to the system tray". Off until the user turns it on."""
+    return settings.value(KEY_MINIMIZE, False, type=bool)
+
+
+def set_minimize_wanted(settings, on):
+    settings.setValue(KEY_MINIMIZE, bool(on))
 
 
 def draw_icon(size, connected):
@@ -69,12 +79,15 @@ class TrayController(QObject):
     def wanted(self):
         return wanted(self.settings)
 
+    def minimize_wanted(self):
+        return minimize_wanted(self.settings)
+
     def in_use(self):
         return self.icon is not None and self.icon.isVisible()
 
     def apply(self):
         """Make the tray match the option: icon shown when it is on (and the desktop has a tray), gone when off."""
-        on = self.wanted() and available()
+        on = (self.wanted() or self.minimize_wanted()) and available()      # either option needs the tray icon
         QApplication.setQuitOnLastWindowClosed(not on)   # hiding the last window must not end the program
         if on:
             if self.icon is None:
@@ -143,6 +156,21 @@ class TrayController(QObject):
             return bool(app is not None and app.isSavingSession())
         except AttributeError:
             return False
+
+    def on_state_change(self):
+        """The window was minimized: with the option on it goes to the tray instead of the taskbar. (Some Wayland desktops
+        never tell an app that its window was minimized; then nothing happens and the minimize button works as usual.)"""
+        if self.window.isMinimized() and self.minimize_wanted() and not self.really_quit:
+            self.apply()
+            if self.in_use():
+                QTimer.singleShot(0, self._hide_minimized)
+
+    def _hide_minimized(self):
+        w = self.window
+        if w.isMinimized() and self.in_use():
+            w.setWindowState(w.windowState() & ~Qt.WindowState.WindowMinimized)    # it comes back as a normal window
+            w.hide()
+            logfile.event("ui", "Window minimized to the system tray")
 
     def on_close(self, event):
         """The window's close. True = it was turned into "hide to the tray" (the event is ignored)."""

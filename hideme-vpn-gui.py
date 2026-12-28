@@ -238,11 +238,11 @@ class Window(QWidget):
         self.tray = trayicon.TrayController(self, self.appearance.settings)   # the icon is only made when the option is on
         self.settings_panel = SettingsOverlay(
             self, dict(language=self.apply_language, splash=self.set_splash, updates=self.set_updates_at_start,
-                       layout=self.set_layout_start, password=self.do_polkit, tray=self.set_tray,
+                       layout=self.set_layout_start, password=self.do_polkit, tray=self.set_tray, minimize=self.set_minimize_to_tray,
                        engine=lambda code: self.set_globe_option("engine", code), home=lambda code: self.set_globe_option("home", code)),
             dict(splash=splash_wanted, updates=lambda: updatecheck.wanted(self.appearance.settings),
                  layout=lambda: layouts.start_choice(self.appearance.settings), full=lambda: self.layout_mode == layouts.FULL,
-                 tray=self.tray.wanted, tray_ok=trayicon.available,
+                 tray=self.tray.wanted, minimize=self.tray.minimize_wanted, tray_ok=trayicon.available,
                  engine=lambda: self.globe_saved("engine"), home=self.globe_home, homes=self.globe_home_choices,
                  engine_note=self.globe_engine_note))
         self.settings_panel.globeRequested.connect(self.open_globe_settings)
@@ -344,7 +344,8 @@ class Window(QWidget):
         logfile.event("option", f"Language: {i18n.current()}; appearance: {self.appearance.mode}; "
                       f"splash screen: {logfile.onoff(splash_wanted())}; "
                       f"check for updates at start: {logfile.onoff(updatecheck.wanted(s))}; "
-                      f"close button hides to the system tray: {logfile.onoff(trayicon.wanted(s))}")
+                      f"close button hides to the system tray: {logfile.onoff(trayicon.wanted(s))}; "
+                      f"minimize button hides to the system tray: {logfile.onoff(trayicon.minimize_wanted(s))}")
         tags = {tag: sorted(c for c in self.marks.tags if self.marks.has_tag(c, tag)) for tag in SERVICE_TAGS}
         logfile.event("marks", "Favorites: {}; Recent: {}; ".format(" ".join(self.marks.favorites) or "none",
                                                                    " ".join(self.recent) or "none")
@@ -362,6 +363,12 @@ class Window(QWidget):
         trayicon.set_wanted(self.appearance.settings, on)
         shown = self.tray.apply()
         logfile.event("option", f"Close button hides to the system tray: {logfile.onoff(on)}"
+                      + ("" if shown or not on else " (no system tray found on this desktop)"))
+
+    def set_minimize_to_tray(self, on):
+        trayicon.set_minimize_wanted(self.appearance.settings, on)
+        shown = self.tray.apply()
+        logfile.event("option", f"Minimize button hides to the system tray: {logfile.onoff(on)}"
                       + ("" if shown or not on else " (no system tray found on this desktop)"))
 
     def set_updates_at_start(self, on):
@@ -487,6 +494,8 @@ class Window(QWidget):
             self.update_status()        # draws the status lines again in the new language
 
     def changeEvent(self, event):
+        if event.type() == QEvent.Type.WindowStateChange and hasattr(self, "tray"):
+            self.tray.on_state_change()          # (the option "Minimize button hides to the system tray")
         if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.ApplicationPaletteChange):
             if hasattr(self, "theme_btn") and hasattr(self, "listw") and hasattr(self, "status"):
                 self.update_theme_button()
