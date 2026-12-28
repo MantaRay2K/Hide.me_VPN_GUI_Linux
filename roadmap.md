@@ -50,6 +50,8 @@ Globe settings are English only (never translated, never in the locale files). E
 
 ## 2.x
 
+Internal builds: 2.1 was finished on 2026-12-28; the next ones are 2.2, 2.3, 2.4 and 2.5. They are released together as **2.5** (one AppImage, one GitHub release). Every finished item is logged with its date in the *Unreleased* part of `CHANGELOG.md`.
+
 - [ ] Investigate hide.me's multi-hop: can it be used from the Linux CLI, and how? (The "only one location at a time" note left the main window on 2026-12-23 because two connections are not possible for now.)
 - [ ] Option: show the exit IPs (IPv4 and IPv6) and the exact geolocation (the hide.me endpoint will be given later)
 - [x] ~~A timer showing how long the VPN has been on (read from systemd, so it survives closing the window)~~ (v2.1, 2026-12-27; internal build, no release yet)

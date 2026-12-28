@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased: internal builds 2.1 to 2.5 (to be released together as 2.5)
+
+Notes kept while building. Each internal version has its own part here; at the release they become one **2.5** entry. The version number in the footer is raised with every internal build, but no AppImage or GitHub release is made for them. New texts are written in English only; Greek and Hungarian are translated at the release.
+
+### 2.1 (internal, finished 2026-12-28)
+
+- **Connection timer** (2026-12-27): *Connection time: 01:02:05* at the right end of the *Connected:* line. The start is read from systemd (when the hide.me service went active), so closing and reopening the window never restarts it; it starts again only for a new connection (another country, a reboot, hide.me reconnecting by itself). Real time is counted, suspend included. It only runs while the window is visible. A very long place name (the city servers) leaves no room for the words, and then only the time is shown, so a name is never cut off.
+- **System tray** (2026-12-27): a new option in Settings, *Close button hides to the system tray* (off by default). With it on, the X button only hides the window; a tray icon brings it back with a click, and its menu has *Open window* and *Quit*. The icon is the program's icon with a dot, green when connected and red when not (drawn at fixed real sizes, so it is visible on screens with scaling too), and its tooltip shows the status. The tray is only created when the option is on. A desktop without a system tray greys the switch out and the X closes the program as before, so the window can never get lost; logging out of the desktop is never blocked.
+- **Fix** (2026-12-27): after the Globe Advanced Settings window had been opened once, switching between light and dark left parts of it in the old mode. It now follows the mode every time.
+- **Wording** (2026-12-27): *Hide.me* is written with a capital H where it starts a sentence: *Hide.me CLI:* in the main window, its warning window, the tray tooltip and the KDE password message.
+- The Settings window is a little tighter (spacing 9 px) so the extra option does not make it taller than the window.
+- Under the hood: new modules `conntimer.py` and `trayicon.py`; the tests grew from 22 to 25 suites (connection timer, system tray, Globe Advanced Settings light/dark); the fake `systemctl` in the tests answers `show`.
+
 ## 2.0 (2026-12-26)
 
 - **Animated globe** (2026-12-23): a dotted globe of the world with an arc that flies from your home country to the exit, amber while connecting and green when connected. Drag to turn it, scroll to zoom (the zoom level shows in %), click a country to pick it. The two countries light up, and the view zooms in to fit them. The real connection shows on it too, also when the VPN was started outside the app
