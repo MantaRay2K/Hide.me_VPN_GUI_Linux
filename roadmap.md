@@ -52,7 +52,7 @@ Internal builds: 2.1 was finished on 2026-12-28 and 2.2 on 2026-12-29; the next 
 Ideas moved here from 2.0 on 2026-12-29 (so that 2.0 has no open items):
 
 - [ ] Maybe later: tell a software OpenGL (llvmpipe) from a real graphics card, so that Auto prefers the 2D globe there (PyQt6 cannot read the GL renderer name) (moved from 2.0 on 2026-12-29)
-- [ ] Start-country list: an "Auto" item on top when the geolocation option comes; all world countries (needs map data with a centre point and name per country) (moved from 2.0 on 2026-12-29)
+- [ ] Start-country list: an "Auto" item on top that takes the real country from hide.me's address API (`https://hide.me/api/ip`, `country_code`, see the done item about the IP address and place; the program already reads it in `ipinfo.py`); all world countries (needs map data with a centre point and name per country) (moved from 2.0 on 2026-12-29)
 - [ ] Maybe: big rounded window corners, only if they cost no resources (moved from 2.0 on 2026-12-29)
 - [ ] Maybe: an option to start hidden in the tray (for starting at login) (moved from 2.0 on 2026-12-29)
 - [ ] Install the hide.me CLI with a login form inside the app (user name and password fields, a nice GUI) instead of the terminal; needs the exact prompts and files of hide.me's installer / `hide.me token` (moved from 2.0 on 2026-12-29)

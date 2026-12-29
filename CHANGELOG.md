@@ -4,7 +4,7 @@
 
 Notes kept while building. Each internal version has its own part here; at the release they become one **2.5** entry. The version number in the footer is raised with every internal build, but no AppImage or GitHub release is made for them. New texts are written in English only; Greek and Hungarian are translated at the release.
 
-### 2.3 (internal, in progress)
+### 2.3 (internal, finished 2026-12-29)
 
 - **IPv4 and IPv6 address and place under the connection status, in the compact and in the full window** (2026-12-29): the exit address and place while the VPN is connected ("VPN IPv4", "VPN IPv6", "VPN location"), your real ones when it is not ("Real ..."). The addresses come from hide.me's own address service (the one its IP check page uses), the place (city, country and flag) from hide.me's address API, over https, asked in the background at the start and about two seconds after every connect or disconnect. If one address service does not answer, the address API's address fills the line when it is of the right kind. A click on an address copies it. The refresh button asks again. The eye button hides the addresses, the place and the flag behind stars (for screenshots) and is remembered. A computer without IPv6 shows "not available". Settings > General > "Show my IP address" turns the block and every request off. The log file says that the check ran, never the addresses or the place.
 - **Footer version raised to 2.3** (2026-12-29) so that a test build shows which internal build it is. The credit line wording changes to "Developed by MantaRay2K with Claude AI assist" only at the 2.5 release.
