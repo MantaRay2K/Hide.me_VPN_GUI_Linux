@@ -43,6 +43,7 @@ run "long texts (nothing cut off)"         test_padded.py
 run "check for updates at start"           test_updatestart.py
 run "connection timer"                     test_conntimer.py
 run "system tray option"                   test_tray.py
+run "IP address block"                     test_ipinfo.py
 run "GAS light/dark switch"                test_gas_theme.py
 run "Settings in three tabs"               test_settings_tabs.py
 run "install the hide.me CLI button"       test_cliinstall.py

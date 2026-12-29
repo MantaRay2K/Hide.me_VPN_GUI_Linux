@@ -65,7 +65,7 @@ except ImportError:
 # Helpers
 # --------------------------------------------------------------------------
 from data_hm_vpn.flags import FLAG_PNG_B64, flag_emoji, flag_pixmap, make_flag_icon  # noqa: E402  (the app uses make_flag_icon; the tests the rest)
-from data_hm_vpn import clicheck, cliinstall, conntimer, countries, countrylist, globecfg, globedata, i18n, language, layouts, locations, logfile, overlays, settings, theme, trayicon, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
+from data_hm_vpn import clicheck, cliinstall, conntimer, countries, countrylist, globecfg, globedata, i18n, ipinfo, language, layouts, locations, logfile, overlays, settings, theme, trayicon, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
 from data_hm_vpn.config import APP_ID, AUTHOR, CREDIT, LICENSE_NAME, LICENSE_URL, REPO_URL  # noqa: E402
 from data_hm_vpn.countries import name_of, place, places  # noqa: E402
 from data_hm_vpn.countrylist import CountryList  # noqa: E402
@@ -167,6 +167,8 @@ class Window(QWidget):
         status_box.addWidget(self.cli_line)
         self.status = StatusPanel()
         status_box.addWidget(self.status)
+        self.ip_panel = ipinfo.IpPanel(self.appearance.settings)      # IPv4 / IPv6 (exit address or real address), both windows
+        status_box.addWidget(self.ip_panel)
         self.conn = conntimer.Tracker()        # when the VPN went active (from systemd): the running time next to "Connected"
         self.status_block = layouts.block(status_box)
 
@@ -238,12 +240,12 @@ class Window(QWidget):
         self.tray = trayicon.TrayController(self, self.appearance.settings)   # the icon is only made when the option is on
         self.settings_panel = SettingsOverlay(
             self, dict(language=self.apply_language, splash=self.set_splash, updates=self.set_updates_at_start,
-                       layout=self.set_layout_start, password=self.do_polkit, cli=self.do_cli_install, tray=self.set_tray,
+                       layout=self.set_layout_start, password=self.do_polkit, cli=self.do_cli_install, tray=self.set_tray, ip=self.set_ip_option,
                        engine=lambda code: self.set_globe_option("engine", code), home=lambda code: self.set_globe_option("home", code)),
             dict(splash=splash_wanted, updates=lambda: updatecheck.wanted(self.appearance.settings),
                  layout=lambda: layouts.start_choice(self.appearance.settings), full=lambda: self.layout_mode == layouts.FULL,
                  cli_installed=clicheck.cli_installed,
-                 tray=self.tray.wanted, tray_ok=trayicon.available,
+                 tray=self.tray.wanted, tray_ok=trayicon.available, ip=lambda: ipinfo.wanted(self.appearance.settings),
                  engine=lambda: self.globe_saved("engine"), home=self.globe_home, homes=self.globe_home_choices,
                  engine_note=self.globe_engine_note))
         self.settings_panel.globeRequested.connect(self.open_globe_settings)
@@ -291,6 +293,7 @@ class Window(QWidget):
         """Put the fixed texts of the window and its panels in the current language."""
         self.search.setPlaceholderText(t("main.search"))
         self.tray.retranslate()
+        self.ip_panel.retranslate()
         self.theme_btn.setAccessibleName(t("main.appearance"))
         self.settings_btn.setAccessibleName(t("main.settings"))
         self.settings_btn.setToolTip(t("main.settings"))
@@ -362,6 +365,9 @@ class Window(QWidget):
     def set_splash(self, on):
         self.appearance.settings.setValue("splash", on)
         logfile.event("option", f"Splash screen at start: {logfile.onoff(on)}")
+
+    def set_ip_option(self, on):
+        self.ip_panel.set_option(on)
 
     def set_tray(self, on):
         trayicon.set_wanted(self.appearance.settings, on)
@@ -726,6 +732,7 @@ class Window(QWidget):
         if self.busy:
             return
         active, enabled = active_locations(), enabled_locations()
+        self.ip_panel.changed(active)       # at the start and when the VPN goes up or down: the addresses are asked again
         if self.conn.update(active, visible=self.isVisible()):
             self.status.set_since(self.conn.start())
             self.tray.set_since(self.conn.start())

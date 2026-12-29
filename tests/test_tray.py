@@ -41,7 +41,7 @@ check("the option is in the Settings panel with a text and a tooltip",
       sp.tray_label.text() == "Close button hides to the system tray" and bool(sp.tray_switch.toolTip()))
 check("it is off by default, nothing is saved, and no tray icon is made (it costs nothing)",
       not sp.tray_switch.isChecked() and w.appearance.settings.value("close_to_tray") is None and w.tray.icon is None)
-check("it is the last of the switches and has a place in the Tab order", sp.tray_switch in sp.stops)
+check("it has a place in the Tab order", sp.tray_switch in sp.stops)
 check("off: the program quits when the last window closes", QApplication.quitOnLastWindowClosed())
 check("off: the close button closes the window as always", w.close() is True and not w.isVisible())
 
