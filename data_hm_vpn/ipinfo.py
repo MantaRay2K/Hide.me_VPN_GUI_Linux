@@ -1,19 +1,23 @@
-"""The IP address block (2.3): the public IPv4 and IPv6 address, in both windows, under the connection status.
+"""The IP address block (2.3): the public IPv4 and IPv6 address and the place, in both windows, under the connection status.
 
-Connected, it is the exit address of the VPN; not connected, it is the real address. The two addresses come from the
-address service that hide.me's own "IP check" page uses (config.IP_V4_URL / IP_V6_URL): over https, the answer is only
-the address as plain text. That service answers IPv4 only on one name and IPv6 only on the other, so a computer
-without IPv6 simply gets "not available" for that line.
+Connected, it is the exit address of the VPN and its place; not connected, it is the real address and the real place.
+The two addresses come from the address service that hide.me's own "IP check" page uses (config.IP_V4_URL / IP_V6_URL):
+over https, the answer is only the address as plain text. That service answers IPv4 only on one name and IPv6 only on the
+other, so a computer without IPv6 simply gets "not available" for that line. The place (city and country, with the flag)
+comes from hide.me's address API (config.IP_PLACE_URL), a small JSON answer that also holds the address it saw; if one of the
+two address services does not answer, that address is taken from there when it has the right kind.
 
 The lookups run in background threads (the window never waits for the network) and start
   - at the start of the program and about two seconds after every connect or disconnect (the tunnel needs a moment),
   - when the refresh button is pressed.
-An answer that arrives after a newer lookup began is thrown away. The eye button hides both addresses behind stars
-(for screenshots) and is remembered. Settings > General has a switch that turns the whole block, and every request, off.
-The log file says only that the check ran, never the addresses (people attach log files to bug reports).
-No Qt Test and no Qt SVG here: the buttons are painted by hand."""
+An answer that arrives after a newer lookup began is thrown away. The eye button hides the addresses, the place and its
+flag behind stars (for screenshots) and is remembered. Settings > General has a switch that turns the whole block, and every
+request, off. The log file says only that the check ran, never the addresses or the place (people attach log files to bug
+reports). No Qt Test and no Qt SVG here: the buttons are painted by hand."""
 import ipaddress
+import json
 import math
+import re
 import threading
 import urllib.request
 
@@ -22,13 +26,17 @@ from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPalette, QPen
 from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QToolButton, QToolTip, QVBoxLayout, QWidget
 
 from data_hm_vpn import config, logfile
+from data_hm_vpn.flags import flag_pixmap
 from data_hm_vpn.i18n import t
 
 FAMILIES = ("v4", "v6")
+ROWS = ("v4", "v6", "place")
+FLAG_SIZE = (20, 15)
 DELAY_MS = 2000          # after a connect / disconnect (and at the start) until the lookup begins
 TIMEOUT = 6              # seconds for one request
 MAX_ANSWER = 200         # bytes read: an address is never longer than 39 characters
-MASK = {"v4": "***.***.***.***", "v6": "****:****:****:****:****:****:****:****"}
+MAX_PLACE_ANSWER = 4000  # bytes read of the place answer
+MASK = {"v4": "***.***.***.***", "v6": "****:****:****:****:****:****:****:****", "place": "******, ******"}
 SHOW_KEY, HIDE_KEY = "show_ip", "hide_ip"      # settings.ini: the block is shown (default on) / the addresses are hidden (default off)
 
 
@@ -62,6 +70,44 @@ def fetch_address(url, family):
         with urllib.request.urlopen(req, timeout=TIMEOUT) as answer:
             return parse_address(answer.read(MAX_ANSWER).decode("ascii", "replace"), family)
     except Exception:       # noqa: BLE001 - whatever goes wrong, the line just says \"not available\"
+        return None
+
+
+def flag_code(country_code):
+    """hide.me's address API says "GB"; the location codes of this program say "uk"."""
+    code = (country_code or "").lower()
+    return "uk" if code == "gb" else code
+
+
+def parse_place(text):
+    """The answer of the address API as a dict (place, country, lat, lon, ip, isp, connected), or None when it is no such answer."""
+    try:
+        data = json.loads(text)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    place = data.get("locality")
+    place = re.sub(r"[\x00-\x1f\x7f]", "", place).strip()[:80] if isinstance(place, str) else ""
+    country = data.get("country_code")
+    country = country.lower() if isinstance(country, str) and re.fullmatch(r"[A-Za-z]{2}", country) else ""
+    if not place and not country:
+        return None
+    num = lambda v: float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None   # noqa: E731
+    ip = data.get("ip")
+    isp = data.get("isp")
+    return dict(place=place or country.upper(), country=country, lat=num(data.get("lat")), lon=num(data.get("long")),
+                ip=ip if isinstance(ip, str) else "", isp=isp.strip()[:80] if isinstance(isp, str) else "",
+                connected=data.get("connected") is True)
+
+
+def fetch_place(url):
+    """Ask the address API for the place; None when there is no usable answer. Never raises."""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": f"hideme-vpn-gui/{config.__version__}", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as answer:
+            return parse_place(answer.read(MAX_PLACE_ANSWER).decode("utf-8", "replace"))
+    except Exception:       # noqa: BLE001
         return None
 
 
@@ -135,9 +181,9 @@ class AddressLabel(QLabel):
 # The block
 # --------------------------------------------------------------------------------------------------------------
 class IpPanel(QWidget):
-    """Two lines (IPv4, IPv6) with the refresh and the eye buttons at the right end of the first line."""
+    """Three lines (IPv4, IPv6, place) with the refresh and the eye buttons at the right end of the first line."""
 
-    found = pyqtSignal(int, str, object)       # (lookup number, family, address or None); sent from the background threads
+    found = pyqtSignal(int, str, object)       # (lookup number, "v4" / "v6" / "place", the answer or None); sent from the background threads
 
     def __init__(self, settings):
         super().__init__()
@@ -147,23 +193,32 @@ class IpPanel(QWidget):
         self.known = None                 # the connected places at the last change (None: not told yet)
         self.gen = 0                      # the number of the newest lookup: older answers are dropped
         self.pending = 0                  # answers still missing from the newest lookup
-        self.state = dict.fromkeys(FAMILIES, "idle")      # idle | checking | ok | none
+        self.state = dict.fromkeys(ROWS, "idle")      # idle | checking | ok | none
         self.address = dict.fromkeys(FAMILIES)
+        self.place = None                 # the parsed answer of the address API
+        self.answers = {}
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(3)
         self.names, self.values = {}, {}
-        for fam in FAMILIES:
+        self.flag = QLabel()
+        self.flag.setFixedSize(*FLAG_SIZE)
+        self.flag.hide()
+        for row_id in ROWS:
             row = QHBoxLayout()
             row.setContentsMargins(0, 0, 0, 0)
             row.setSpacing(8)
-            self.names[fam] = QLabel()
-            self.names[fam].setForegroundRole(QPalette.ColorRole.PlaceholderText)
-            self.values[fam] = AddressLabel()
-            self.values[fam].clicked.connect(lambda f=fam: self.copy(f))
-            row.addWidget(self.names[fam])
-            row.addWidget(self.values[fam], 1)
-            if fam == "v4":
+            self.names[row_id] = QLabel()
+            self.names[row_id].setForegroundRole(QPalette.ColorRole.PlaceholderText)
+            self.values[row_id] = AddressLabel()
+            self.values[row_id].clicked.connect(lambda r=row_id: self.copy(r))
+            row.addWidget(self.names[row_id])
+            if row_id == "place":
+                row.addWidget(self.flag)
+                row.setSpacing(6)
+                row.insertSpacing(1, 2)
+            row.addWidget(self.values[row_id], 1)
+            if row_id == "v4":
                 self.btn_refresh, self.btn_eye = GlyphButton("refresh"), GlyphButton("eye")
                 self.btn_refresh.clicked.connect(self.refresh_now)
                 self.btn_eye.clicked.connect(self.toggle_hidden)
@@ -181,24 +236,24 @@ class IpPanel(QWidget):
     # ---- texts and painting --------------------------------------------------------------------------------
     def retranslate(self):
         which = "vpn" if self.connected else "real"
+        keys = {"v4": "ip.v4_", "v6": "ip.v6_", "place": "ip.place_"}
         width = 0
-        for fam in FAMILIES:
-            self.names[fam].setText(t(f"ip.{fam}_{which}"))
-        for fam in FAMILIES:        # the name column is as wide as the longer of the two names, in any language
-            width = max(width, self.names[fam].fontMetrics().horizontalAdvance(t(f"ip.{fam}_vpn")),
-                        self.names[fam].fontMetrics().horizontalAdvance(t(f"ip.{fam}_real")))
-        for fam in FAMILIES:
-            self.names[fam].setMinimumWidth(width + 4)
+        for row_id in ROWS:
+            self.names[row_id].setText(t(keys[row_id] + which))
+            for kind in ("vpn", "real"):        # the name column is as wide as the longest name, in any language
+                width = max(width, self.names[row_id].fontMetrics().horizontalAdvance(t(keys[row_id] + kind)))
+        for row_id in ROWS:
+            self.names[row_id].setMinimumWidth(width + 4)
         self.btn_refresh.setToolTip(t("ip.refresh_tip"))
         self.btn_refresh.setAccessibleName(t("ip.refresh_tip"))
         self.render()
 
     def render(self):
-        for fam in FAMILIES:
-            state, label = self.state[fam], self.values[fam]
+        for row_id in ROWS:
+            state, label = self.state[row_id], self.values[row_id]
             shown = state == "ok"
             if shown:
-                text = MASK[fam] if self.hidden else self.address[fam]
+                text = MASK[row_id] if self.hidden else (self.place["place"] if row_id == "place" else self.address[row_id])
             else:
                 text = {"checking": t("ip.checking"), "none": t("ip.none")}.get(state, "")
             label.setText(text)
@@ -206,6 +261,12 @@ class IpPanel(QWidget):
             copyable = shown and not self.hidden
             label.setCursor(Qt.CursorShape.PointingHandCursor if copyable else Qt.CursorShape.ArrowCursor)
             label.setToolTip(t("ip.copy_tip") if copyable else "")
+        pixmap = None
+        if self.state["place"] == "ok" and not self.hidden:     # a hidden place has no flag: it would tell the country
+            pixmap = flag_pixmap(flag_code(self.place["country"]), *FLAG_SIZE) if self.place["country"] else None
+        if pixmap is not None:
+            self.flag.setPixmap(pixmap)
+        self.flag.setVisible(pixmap is not None)
         self.btn_eye.set_kind("eye_off" if self.hidden else "eye")
         tip = t("ip.show_tip") if self.hidden else t("ip.hide_tip")
         self.btn_eye.setToolTip(tip)
@@ -228,8 +289,9 @@ class IpPanel(QWidget):
         self.timer.stop()
         if not wanted(self.settings):
             return
-        for fam in FAMILIES:
-            self.state[fam], self.address[fam] = "checking", None
+        for row_id in ROWS:
+            self.state[row_id] = "checking"
+        self.address, self.place = dict.fromkeys(FAMILIES), None
         self.retranslate()
         self.timer.start()
 
@@ -250,32 +312,51 @@ class IpPanel(QWidget):
         if not wanted(self.settings):
             return
         self.gen += 1
-        self.pending = len(FAMILIES)
-        for fam in FAMILIES:
-            self.state[fam] = "checking"
+        self.pending = len(ROWS)
+        self.answers = {}
+        for row_id in ROWS:
+            self.state[row_id] = "checking"
         self.render()
-        for fam, url in (("v4", config.IP_V4_URL), ("v6", config.IP_V6_URL)):
-            threading.Thread(target=self.work, args=(self.gen, fam, url), daemon=True).start()
+        for row_id, url in (("v4", config.IP_V4_URL), ("v6", config.IP_V6_URL), ("place", config.IP_PLACE_URL)):
+            threading.Thread(target=self.work, args=(self.gen, row_id, url), daemon=True).start()
 
-    def work(self, gen, fam, url):
+    def work(self, gen, row_id, url):
         """In a background thread."""
-        answer = fetch_address(url, fam)
+        answer = fetch_place(url) if row_id == "place" else fetch_address(url, row_id)
         try:
-            self.found.emit(gen, fam, answer)
+            self.found.emit(gen, row_id, answer)
         except RuntimeError:        # the window is already gone
             pass
 
-    def got(self, gen, fam, answer):
+    def got(self, gen, row_id, answer):
         if gen != self.gen:
             return
-        self.address[fam] = answer
-        self.state[fam] = "ok" if answer else "none"
+        self.answers[row_id] = answer
         self.pending -= 1
-        self.render()
+        if row_id == "place":
+            self.place = answer
+        else:
+            self.address[row_id] = answer
+        if answer:
+            self.state[row_id] = "ok"           # a missing answer stays "checking" until the last one is in (a fall-back may fill it)
         if self.pending == 0:
-            logfile.event("ip", "IP address check ("
-                          + ("VPN connected" if self.connected else "not connected") + "): "
-                          + ", ".join(f"IP{fam} " + ("found" if self.address[fam] else "not available") for fam in FAMILIES))
+            self.finish()
+        else:
+            self.render()
+
+    def finish(self):
+        """All three answers are in. An address that its own service did not give is taken from the address API when
+        that saw an address of the same kind."""
+        seen = parse_address((self.place or {}).get("ip"), "v4") or parse_address((self.place or {}).get("ip"), "v6")
+        for fam in FAMILIES:
+            if not self.address[fam] and seen and parse_address(seen, fam):
+                self.address[fam] = seen
+            self.state[fam] = "ok" if self.address[fam] else "none"
+        self.state["place"] = "ok" if self.place else "none"
+        self.render()
+        logfile.event("ip", "IP address check (" + ("VPN connected" if self.connected else "not connected") + "): "
+                      + ", ".join(f"IP{fam} " + ("found" if self.address[fam] else "not available") for fam in FAMILIES)
+                      + ", place " + ("found" if self.place else "not available"))
 
     def refresh_now(self):
         if self.pending:
@@ -289,8 +370,8 @@ class IpPanel(QWidget):
         self.settings.setValue(HIDE_KEY, self.hidden)
         self.render()
 
-    def copy(self, fam):
-        if self.state[fam] != "ok" or self.hidden:
+    def copy(self, row_id):
+        if self.state[row_id] != "ok" or self.hidden:
             return
-        QApplication.clipboard().setText(self.address[fam])
-        QToolTip.showText(self.values[fam].mapToGlobal(self.values[fam].rect().center()), t("ip.copied"), self.values[fam])
+        QApplication.clipboard().setText(self.place["place"] if row_id == "place" else self.address[row_id])
+        QToolTip.showText(self.values[row_id].mapToGlobal(self.values[row_id].rect().center()), t("ip.copied"), self.values[row_id])

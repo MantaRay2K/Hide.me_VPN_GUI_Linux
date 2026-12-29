@@ -15,6 +15,7 @@ LATEST_URL = RELEASES_URL + "/latest"           # redirects to the newest releas
 LICENSE_URL = REPO_URL + "/blob/main/LICENSE"   # opened by the license in the footer
 IP_V4_URL = "https://v4.myipstack.com/"          # hide.me's address service (the one its IP check page uses): the plain text answer is only
 IP_V6_URL = "https://v6.myipstack.com/"          # the public address: IPv4 only on the first name, IPv6 only on the second
+IP_PLACE_URL = "https://hide.me/api/ip"            # hide.me's address API: the place (JSON) of the address that asks, with or without the VPN
 UNIT_DIR = Path("/etc/systemd/system")
 SCRIPT_DIR = Path(__file__).resolve().parent.parent  # the folder with hideme-vpn-gui.py and data_hm_vpn/
 SCRIPT_FILE = SCRIPT_DIR / "hideme-vpn-gui.py"       # resolve: --install links to us

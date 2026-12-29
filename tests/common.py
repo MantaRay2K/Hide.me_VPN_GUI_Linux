@@ -29,7 +29,7 @@ def load_gui():
     gui.config.USER_DIR = _USER_DIR  # never read or write the real settings
     gui.config.CACHE_FILE = _USER_DIR / "locations.json"
     gui.config.LATEST_URL = (_USER_DIR / "no-network").as_uri()  # tests never ask the real GitHub
-    gui.config.IP_V4_URL = gui.config.IP_V6_URL = (_USER_DIR / "no-network").as_uri()   # nor the address service (tests point them at files)
+    gui.config.IP_V4_URL = gui.config.IP_V6_URL = gui.config.IP_PLACE_URL = (_USER_DIR / "no-network").as_uri()   # nor the address service (tests point them at files)
     return gui
 
 
