@@ -62,14 +62,16 @@ Ideas moved here from 2.0 on 2026-12-29 (so that 2.0 has no open items):
 
 New ideas (2026-12-29):
 
-- [ ] Main window footer: fix the centre balance of the middle wording (the text is not centred); also rethink whether "Created and developed by" is the best wording or something better exists (the credit line stays English; the exact line is in the project instructions and must be updated if it changes)
+- [ ] Main window footer (at the 2.5 release, decided 2026-12-29): fix the centre balance of the middle wording (the text is not centred) and change the credit line to "Developed by MantaRay2K with Claude AI assist" (`config.CREDIT`: footer and About; the line stays English; update the exact line in the project instructions too). Until then the footer only shows the raised version number of each internal build
 - [ ] AppImage option: start at boot (autostart) on the tray: at login the app starts in the system tray icon. Details to discuss first (for example start hidden or with the window shown)
 - [ ] AppImage: an Install button that integrates it into the application launcher (menu entry and icon from the user's own files, with an Uninstall). Details to discuss first
 - [ ] AppImage: auto update, only for an AppImage that is installed and integrated with the system. DISCUSS THE DETAILS FIRST (it depends on the Install button above)
 - [ ] For 2.5: shorten the names of the city / state servers so that they take less room in the lists and on the status line
 
+- [ ] Leak tests (idea from 2026-12-29, later version): a button for each of hide.me's own pages, opened in the browser: IP check https://hide.me/en/check, DNS leak test https://hide.me/en/dns-leak-test, WebRTC leak test https://hide.me/en/webrtc-leak-test (WebRTC is a browser feature, so the app can only open the page). Maybe also a general security leak check inside the app (IPv4 / IPv6 address, DNS servers in use, IPv6 leak, kill switch / leak protection state), with a short green / red result
+
 - [ ] Investigate hide.me's multi-hop: can it be used from the Linux CLI, and how? (The "only one location at a time" note left the main window on 2026-12-23 because two connections are not possible for now.)
-- [ ] Option: show the exit IPs (IPv4 and IPv6) and the exact geolocation (the hide.me endpoint will be given later)
+- [ ] **2.3:** show the IPv4 and IPv6 address and the geolocation: the exit IP when the VPN is connected, the real IP when disconnected. Facts (2026-12-29, from the hide.me CLI source): the program asks `http://ipcheck.hideservers.net` (IPv4) and `http://ipcheck-v6.hideservers.net` (IPv6), which answer with the plain IP address; its control socket also has `GET /externalIps` and state fields `external_ip` / `external_ipv6`, but nothing about the place. Geolocation source still to be found (hide.me's own check page, see the leak-test item). Design to be agreed before coding
 - [x] ~~A timer showing how long the VPN has been on (read from systemd, so it survives closing the window)~~ (v2.1, 2026-12-27; internal build, no release yet)
 - [ ] Options window for the hide.me CLI settings
 - [ ] Retro demoscene demo in the About window (code graphics and music), with greetings to fellow programmers and groups
