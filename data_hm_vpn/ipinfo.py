@@ -25,7 +25,7 @@ from PyQt6.QtCore import QPointF, QRectF, QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPalette, QPen
 from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QToolTip, QVBoxLayout, QWidget
 
-from data_hm_vpn import config, logfile
+from data_hm_vpn import config, coordline, logfile, warntest
 from data_hm_vpn.flags import flag_pixmap
 from data_hm_vpn.i18n import t
 
@@ -224,6 +224,7 @@ class IpPanel(QWidget):
         self.place = None                 # the parsed answer of the address API
         self.warn = False                 # the VPN is shown as connected but hide.me's address API says "connected: false" (confirmed by a second look)
         self.retried = False              # the second look has been made (or asked for by the refresh button)
+        self.simulated = False            # the test button is showing a made-up "connected: false" (warntest.py)
         self.answers = {}
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -259,6 +260,25 @@ class IpPanel(QWidget):
                 row.addWidget(self.btn_refresh)
                 row.addWidget(self.btn_eye)
             outer.addLayout(row)
+        row = QHBoxLayout()                          # the coordinates line (2.5): a fourth line that is not one of the lookups
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(8)
+        self.coord_name = QLabel()
+        self.coord_name.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        self.coord_value = AddressLabel()
+        self.coord_value.clicked.connect(self.copy_coords)
+        row.addWidget(self.coord_name)
+        row.addWidget(self.coord_value, 1)
+        self.btn_test = None
+        if warntest.enabled():                       # the temporary test button (see warntest.py)
+            self.btn_test = QToolButton()
+            self.btn_test.setText("Test")
+            self.btn_test.setAutoRaise(True)
+            self.btn_test.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.btn_test.setToolTip("Test: show the 'not through hide.me' warning (press again, or refresh, to go back)")
+            self.btn_test.clicked.connect(self.simulate_warning)
+            row.addWidget(self.btn_test)
+        outer.addLayout(row)
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
         self.timer.setInterval(DELAY_MS)
@@ -280,8 +300,12 @@ class IpPanel(QWidget):
             self.names[row_id].setText(t(keys[row_id] + which))
             for kind in ("vpn", "real"):        # the name column is as wide as the longest name, in any language
                 width = max(width, self.names[row_id].fontMetrics().horizontalAdvance(t(keys[row_id] + kind)))
+        self.coord_name.setText(t("ip.coords_" + which))
+        for kind in ("vpn", "real"):
+            width = max(width, self.coord_name.fontMetrics().horizontalAdvance(t("ip.coords_" + kind)))
         for row_id in ROWS:
             self.names[row_id].setMinimumWidth(width + 4)
+        self.coord_name.setMinimumWidth(width + 4)
         self.btn_refresh.setToolTip(t("ip.refresh_tip"))
         self.btn_refresh.setAccessibleName(t("ip.refresh_tip"))
         self.render()
@@ -318,6 +342,12 @@ class IpPanel(QWidget):
         if pixmap is not None:
             self.flag.setPixmap(pixmap)
         self.flag.setVisible(pixmap is not None)
+        text, copyable = coordline.line_text(self.state["place"], self.place, self.hidden)
+        self.coord_value.setText(text)
+        self.coord_value.setForegroundRole(QPalette.ColorRole.Text if copyable else QPalette.ColorRole.PlaceholderText)
+        self.coord_value.setCursor(Qt.CursorShape.PointingHandCursor if copyable else Qt.CursorShape.ArrowCursor)
+        self.coord_value.setToolTip(t("ip.coords_tip") if copyable else "")
+        self.coord_name.setToolTip(self.coord_value.toolTip())
         self.btn_eye.set_kind("eye_off" if self.hidden else "eye")
         tip = t("ip.show_tip") if self.hidden else t("ip.hide_tip")
         self.btn_eye.setToolTip(tip)
@@ -348,6 +378,7 @@ class IpPanel(QWidget):
 
     def restart(self):
         self.connected = bool(self.known)
+        self.simulated = False
         self.gen += 1
         self.pending = 0
         self.timer.stop()
@@ -382,6 +413,11 @@ class IpPanel(QWidget):
     def lookup(self):
         if not wanted(self.settings):
             return
+        if self.simulated:                # a real lookup (refresh button, a connect, a disconnect) ends the test
+            self.simulated = False
+            self.connected = bool(self.known)
+            self.warn = self.retried = False
+            self.retranslate()
         self.gen += 1
         self.pending = len(ROWS)
         self.answers = {}
@@ -477,3 +513,33 @@ class IpPanel(QWidget):
             return
         QApplication.clipboard().setText(self.place["place"] if row_id == "place" else self.address[row_id])
         QToolTip.showText(self.values[row_id].mapToGlobal(self.values[row_id].rect().center()), t("ip.copied"), self.values[row_id])
+
+    def copy_coords(self):
+        """A click on the coordinates: the two numbers only (\"44.8125, 20.4612\") go to the clipboard."""
+        text = coordline.clipboard_text(self.place) if self.state["place"] == "ok" and not self.hidden else ""
+        if not text:
+            return
+        QApplication.clipboard().setText(text)
+        QToolTip.showText(self.coord_value.mapToGlobal(self.coord_value.rect().center()), t("ip.copied"), self.coord_value)
+
+    def simulate_warning(self):
+        """TEST (warntest.py): act as if the VPN were connected and hide.me's address API had said \"connected: false\", so that
+        the amber warning can be seen. A second press goes back to the real data; so does a real lookup."""
+        if self.simulated:
+            self.restart()
+            return
+        if not wanted(self.settings):
+            return
+        self.timer.stop()
+        self.retry_timer.stop()
+        self.gen += 1                     # an answer still on its way is dropped
+        self.pending = 0
+        self.simulated = True
+        self.connected = True
+        self.place = warntest.fake_answer(self.place)
+        self.state["place"] = "ok"
+        self.retried = True
+        self.warn = True
+        self.retranslate()                # (it draws too)
+        self.placeChanged.emit()
+        logfile.event("ip", "TEST: the not-through-hide.me warning is shown on purpose (test button)")

@@ -116,8 +116,7 @@ def column(w, placed):
         top.addWidget(widget, stretch)
         placed.append(widget)
     col.addLayout(top)
-    for widget, stretch in ((w.chips, 0), (w.listw, 1), (w.status_block, 0), (w.btn_block, 0), (w.btn_update, 0),
-                            (w.logw, 0)):
+    for widget, stretch in ((w.chips, 0), (w.listw, 1), (w.status_block, 0), (w.btn_block, 0), (w.logw, 0)):
         col.addWidget(widget, stretch)
         placed.append(widget)
     col.setContentsMargins(0, 0, 0, 0)
@@ -159,7 +158,7 @@ ARRANGE = {COMPACT: compact, FULL: full}
 
 
 def managed(w):
-    widgets = [w.search, w.icons_block, w.chips, w.listw, w.status_block, w.btn_block, w.btn_update, w.logw, w.foot_line,
+    widgets = [w.search, w.icons_block, w.chips, w.listw, w.status_block, w.btn_block, w.logw, w.foot_line,
                w.foot_block]
     return widgets + ([w.right_pane] if w.globe_panel else [])
 

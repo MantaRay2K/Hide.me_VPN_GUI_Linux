@@ -291,8 +291,9 @@ class UpdateOverlay(Overlay):
 
 
 class SettingsOverlay(Overlay):
-    """The cog button, in three tabs: General (language and the options), Globe+Map (the way to the globe settings and its two
-    options, English only; then the map under the globe) and Installs (the custom password message)."""
+    """The cog button, in four tabs: General (language and the options), VPN (the hide.me list update; the program's own options
+    come at v3.0), Globe+Map (the way to the globe settings and its two options, English only; then the map under the globe) and
+    Installs (the custom password message)."""
 
     NAME = "Settings window"   # for the log file
     WIDTH = 420
@@ -328,8 +329,9 @@ class SettingsOverlay(Overlay):
         self.tray_switch.toggled.connect(actions["tray"])
         self.ip_switch = ToggleSwitch()
         self.ip_switch.toggled.connect(actions["ip"])
-        self.tabs = StyledTabs()               # General | Globe+Map | Installs
+        self.tabs = StyledTabs()               # General | VPN | Globe+Map | Installs
         general, gen = self.make_page()
+        vpn_page, vpn = self.make_page()
         globe_page, glo = self.make_page()
         installs, ins = self.make_page()
         for label, control in ((self.lang_label, self.lang_box), (self.splash_label, self.splash_switch),
@@ -368,6 +370,28 @@ class SettingsOverlay(Overlay):
         self.btn_close = QPushButton()
         self.btn_close.clicked.connect(self.dismiss)
         self.btn_close.setMinimumWidth(130)
+        # the VPN tab (2.5): the update button moved here from the main window; a short line says how it went (the main window's log is under this panel)
+        self.btn_update = QPushButton()
+        self.btn_update.clicked.connect(lambda: actions["update_list"]())
+        self.list_state = None            # None, or (kind, number): the last thing that happened to the list
+        self.list_note = QLabel()
+        self.list_note.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.list_note.setWordWrap(True)
+        self.list_note.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        self.list_note.setFont(small)
+        self.vpn_soon = QLabel()
+        self.vpn_soon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.vpn_soon.setWordWrap(True)
+        self.vpn_soon.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        big = self.vpn_soon.font()
+        if big.pointSizeF() > 0:
+            big.setPointSizeF(big.pointSizeF() + 2.0)
+        self.vpn_soon.setFont(big)
+        vpn.addWidget(self.btn_update)
+        vpn.addWidget(self.list_note)
+        vpn.addStretch(1)
+        vpn.addWidget(self.vpn_soon)
+        vpn.addStretch(1)
         ins.addWidget(self.cli_line)
         ins.addWidget(self.btn_cli)
         ins.addSpacing(10)
@@ -418,17 +442,17 @@ class SettingsOverlay(Overlay):
         glo.addWidget(self.map_note)
         glo.addLayout(self.row(self.map_dark_label, self.map_dark_switch))
         glo.addStretch(1)
-        for page in (general, globe_page, installs):
+        for page in (general, vpn_page, globe_page, installs):
             self.tabs.addTab(page, "")          # the titles are set in retranslate
         body.addWidget(self.tabs)
         body.addSpacing(6)
         body.addWidget(self.btn_close, 0, Qt.AlignmentFlag.AlignHCenter)
-        for b in (self.btn_cli, self.btn_password, self.btn_globe, self.btn_close):
+        for b in (self.btn_update, self.btn_cli, self.btn_password, self.btn_globe, self.btn_close):
             b.setMinimumHeight(32)
             b.setAutoDefault(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
         self.stops = [self.tabs.tabBar(), self.lang_box, self.splash_switch, self.updates_switch, self.layout_box, self.tray_switch,
-                      self.ip_switch, self.btn_globe, self.engine_box, self.home_box, self.map_switch, self.map_box, self.map_dark_switch, self.btn_cli, self.btn_password, self.btn_close]
+                      self.ip_switch, self.btn_update, self.btn_globe, self.engine_box, self.home_box, self.map_switch, self.map_box, self.map_dark_switch, self.btn_cli, self.btn_password, self.btn_close]
         self.retranslate()
         self.refresh()
 
@@ -474,8 +498,12 @@ class SettingsOverlay(Overlay):
         self.ip_label.setToolTip(t("settings.ip_tip"))
         self.ip_switch.setToolTip(t("settings.ip_tip"))
         self.tabs.setTabText(0, t("settings.tab_general"))
-        self.tabs.setTabText(1, "Globe+Map")           # English only, like the globe settings on that tab
-        self.tabs.setTabText(2, t("settings.tab_installs"))
+        self.tabs.setTabText(1, t("settings.tab_vpn"))
+        self.tabs.setTabText(2, "Globe+Map")           # English only, like the globe settings on that tab
+        self.tabs.setTabText(3, t("settings.tab_installs"))
+        self.btn_update.setText(t("main.update_list"))
+        self.vpn_soon.setText(t("settings.vpn_soon"))
+        self.show_list_state(self.list_state)
         self.updates_label.setToolTip(t("main.updates_at_start_tip"))
         self.updates_switch.setToolTip(t("main.updates_at_start_tip"))
         for i, key in enumerate(("settings.layout_full", "settings.layout_compact", "settings.layout_last")):
@@ -607,6 +635,12 @@ class SettingsOverlay(Overlay):
     def map_type_picked(self, index):
         self.actions["map_type"](self.map_box.itemData(index))
         self.refresh_map()
+
+    def show_list_state(self, state):
+        """The line under the update button: state is None, (\"busy\", 0), (\"done\", number of locations) or (\"failed\", 0)."""
+        self.list_state = state
+        key = {"busy": "settings.list_busy", "done": "settings.list_done", "failed": "settings.list_failed"}.get(state[0]) if state else None
+        self.list_note.setText(t(key, n=state[1]) if key else "")
 
     def open(self):
         self.refresh()

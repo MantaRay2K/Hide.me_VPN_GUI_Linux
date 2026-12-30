@@ -25,20 +25,29 @@ sp = w.settings_panel
 sp.open()
 t.pump(app, 0.2)
 tabs = sp.tabs
-check("three tabs: General, Globe+Map, Installs", [tabs.tabText(i) for i in range(tabs.count())] == ["General", "Globe+Map", "Installs"],
+check("four tabs: General, VPN, Globe+Map, Installs", [tabs.tabText(i) for i in range(tabs.count())] == ["General", "VPN", "Globe+Map", "Installs"],
       [tabs.tabText(i) for i in range(tabs.count())])
 on = lambda i, *widgets: all(tabs.widget(i).isAncestorOf(x) for x in widgets)   # noqa: E731
 check("General: language, splash, updates, layout, the tray option and the IP address option",
       on(0, sp.lang_box, sp.splash_switch, sp.updates_switch, sp.layout_box, sp.tray_switch, sp.ip_switch,
          sp.lang_label, sp.splash_label, sp.updates_label, sp.layout_label, sp.tray_label, sp.ip_label))
+check("VPN: the update-list button (first, at the top), its state line and the text that says the options come at v3.0",
+      on(1, sp.btn_update, sp.list_note, sp.vpn_soon))
+tabs.setCurrentIndex(1)
+t.pump(app, 0.1)
+check("... the button is above the text, and the text is centred (horizontally and vertically in the page)",
+      sp.btn_update.geometry().bottom() < sp.vpn_soon.geometry().top() and sp.btn_update.geometry().top() < 40
+      and abs(sp.vpn_soon.geometry().center().x() - tabs.widget(1).width() / 2) <= 4, (sp.btn_update.geometry(), sp.vpn_soon.geometry(), tabs.widget(1).size()))
+tabs.setCurrentIndex(0)
+t.pump(app, 0.05)
 check("Globe: the Globe Advanced Settings button with its hint, the engine type and the start country (English only)",
-      on(1, sp.btn_globe, sp.globe_hint, sp.engine_box, sp.engine_label, sp.engine_note, sp.home_box, sp.home_label))
-check("Installs: the password message and its button", on(2, sp.password_line, sp.btn_password))
-check("Close is below the tabs, not in one", not any(tabs.widget(i).isAncestorOf(sp.btn_close) for i in range(3)) and sp.card.isAncestorOf(sp.btn_close))
+      on(2, sp.btn_globe, sp.globe_hint, sp.engine_box, sp.engine_label, sp.engine_note, sp.home_box, sp.home_label))
+check("Installs: the password message and its button", on(3, sp.password_line, sp.btn_password))
+check("Close is below the tabs, not in one", not any(tabs.widget(i).isAncestorOf(sp.btn_close) for i in range(4)) and sp.card.isAncestorOf(sp.btn_close))
 check("it opens on General", tabs.currentIndex() == 0)
 check("the Globe tab title is English only: not in the locale files", all("Globe" not in v for k, v in gui.i18n.STRINGS["en"].items() if k.startswith("settings.tab")) if hasattr(gui.i18n, "STRINGS") else True)
 
-tabs.setCurrentIndex(2)
+tabs.setCurrentIndex(3)
 sp.dismiss()
 sp.open()
 t.pump(app, 0.1)
@@ -54,6 +63,11 @@ sp.tabs.tabBar().setFocus()
 sp.focusNextPrevChild(True)
 check("Tab from the tab bar goes into the page", app.focusWidget() is sp.lang_box, app.focusWidget())
 tabs.setCurrentIndex(1)
+t.pump(app, 0.05)
+sp.tabs.tabBar().setFocus()
+sp.focusNextPrevChild(True)
+check("on the VPN tab Tab goes to the update button", app.focusWidget() is sp.btn_update, app.focusWidget())
+tabs.setCurrentIndex(2)
 t.pump(app, 0.05)
 sp.tabs.tabBar().setFocus()
 sp.focusNextPrevChild(True)

@@ -171,9 +171,9 @@ w.ip_panel.btn_eye.click()
 check("the eye open again: the map is back", m.isVisible() and not w.splash_pic.isVisible())
 sp = w.settings_panel
 sp.open()
-sp.tabs.setCurrentIndex(1)
+sp.tabs.setCurrentIndex(2)
 t.pump(app, 0.1)
-check("Settings: the tab is called Globe+Map and has the switch, the kind and the note", sp.tabs.tabText(1) == "Globe+Map" and sp.map_switch.isVisible()
+check("Settings: the tab is called Globe+Map and has the switch, the kind and the note", sp.tabs.tabText(2) == "Globe+Map" and sp.map_switch.isVisible()
       and sp.map_box.isVisible() and sp.map_note.isVisible())
 check("the switch shows the saved state and the kind offline", sp.map_switch.isChecked() and sp.map_box.currentData() == "offline" and sp.map_box.isEnabled())
 check("the note names the pros and cons of the offline map", "Offline" in sp.map_note.text() and "pros" in sp.map_note.text() and "Cons" in sp.map_note.text(), sp.map_note.text())
@@ -257,7 +257,7 @@ check("back to offline: the setting is saved", placemap.map_type(st) == "offline
 
 # --- the Settings kind box ----------------------------------------------------------------------------------------------
 sp.open()
-sp.tabs.setCurrentIndex(1)
+sp.tabs.setCurrentIndex(2)
 sp.map_box.setCurrentIndex(1)
 sp.map_box.activated.emit(1)
 check("the kind box: OpenStreetMap is saved and its note warns about the internet", placemap.map_type(st) == "osm" and m.kind == "osm"

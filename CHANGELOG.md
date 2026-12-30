@@ -4,6 +4,13 @@
 
 Notes kept while building. Each internal version has its own part here; at the release they become one **2.5** entry. The version number in the footer is raised with every internal build, but no AppImage or GitHub release is made for them. New texts are written in English only; Greek and Hungarian are translated at the release.
 
+### 2.5 (internal, in progress)
+
+- **Settings has a new tab, VPN** (2026-12-30), after General. For now it holds the **Update list from hide.me** button (moved here from the main window, with a short line under it that says how the update went) and, in the middle, the text "Complete VPN Options coming at v3.0". The hide.me CLI's own options will live in this tab at 3.0. The tabs are now General, VPN, Globe+Map, Installs.
+- **Coordinates line under the addresses, in both windows** (2026-12-30): *VPN coordinates* (or *Real coordinates*) with the latitude and longitude of the place, for example `Lat 44.8125 · Long 20.4612`. A click copies the two numbers only (`44.8125, 20.4612`), ready to paste into OpenStreetMap's search box. The eye button hides them with the rest; the line takes the room the update button had (the buttons sit right above the log now, and the country list is a little taller).
+- **Temporary Test button for the "not through hide.me" warning** (2026-12-30): a small *Test* button at the right end of the coordinates line pretends that the VPN is connected and hide.me's address API said `connected: false`, so the amber warning can be seen. Press it again, or the refresh button, to go back. Nothing is sent over the network. It is hidden after the visual test (`warntest.SHOW_BUTTON`); starting with `HIDEME_WARN_TEST=1` brings it back for a later check.
+- **Footer version raised to 2.5** (2026-12-30).
+
 ### 2.4 (internal, finished 2026-12-30)
 
 - **Map of the place under the globe, in the full window** (2026-12-30): shows where the address API puts your address: the exit place while the VPN is connected (green pin), your real place when it is not (the globe's home colour). It takes the place of the splash picture. Two kinds, chosen in Settings > Globe+Map: **Offline** (default; drawn from the data inside the program: land dots, coast and borders; nothing is downloaded) or **OpenStreetMap** (map pieces from the internet, kept on disk for a week in `tilecache`; with the "(c) OpenStreetMap contributors" credit; if no piece can be had the offline map is shown). The splash picture shows when the map is off, when the eye button hides the addresses (a map would tell the place) or when no place is known. New module `data_hm_vpn/placemap.py` (+ `maptiles.py`).

@@ -25,11 +25,12 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `test_clicheck.py` | the hide.me CLI check: real check, animated status line, warning window, Start/Enable guard |
 | `test_padded.py` | long texts (a fake language and every real one): nothing in the window or the panels may be cut off |
 | `test_conntimer.py` | the connection timer: the text, asking systemd (fake `systemctl show`), when it asks again, the clock in the window, closing and reopening the window |
-| `test_settings_tabs.py` | the Settings window in three tabs: what is on which tab, opens on General, Tab skips hidden tabs, nothing cut off, light <-> dark (closed and open) |
+| `test_settings_tabs.py` | the Settings window in four tabs (General, VPN, Globe+Map, Installs): what is on which tab, opens on General, Tab skips hidden tabs, nothing cut off, light <-> dark (closed and open) |
 | `test_gas_theme.py` | Globe Advanced Settings: after being opened once, a light <-> dark switch still changes all of it (both directions) |
 | `test_tray.py` | the option "Close button hides to the system tray" (a tray is pretended): off by default, hide and bring back, Quit, logout, no tray, the globe stops while hidden |
 | `test_ipinfo.py` | the IP address block (the two address services are pointed at files): parsing, both addresses, no IPv6, the eye, copy, connect / disconnect, refresh, the Settings switch, both windows |
 | `test_ipwarn.py` | the provider (ISP) on the location line and in its tooltip, and the "not through hide.me" warning of the IP block (2.4): True / False / None answers, the second look before warning, the refresh button, the eye, the log without place or provider |
+| `test_coords.py` | the coordinates line of the IP block (2.5: numbers, copy of the two numbers only, eye, no numbers), the buttons right above the log, Settings > VPN with the update button and its state line, and the temporary Test button for the warning |
 | `test_placemap.py` | the map of the place under the globe (2.4): tile maths and disk cache of OpenStreetMap pieces (files, never the network), the offline and the online map, when it shows instead of the splash picture (eye, Settings switch, IP option, no place), the dark map pieces and switch, the Globe+Map options, nothing but "pieces asked for" in the log |
 | `test_cliinstall.py` | the Install button for the hide.me CLI program: the terminal that is chosen, the script with a fake download and fake `sudo`, the Settings line and button, no terminal, a fake terminal that is closed |
 | `test_updatestart.py` | the option "Check for updates at start": off by default, saved, quiet check that opens the update panel only when there is news |

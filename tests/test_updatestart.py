@@ -63,7 +63,7 @@ for name, answer, text in (("up to date", (SAME, ""), "Update check at start: up
     w.check_updates_at_start()
     check(f"{name}: the panel stays closed", not w.updates.isVisible())
     check(f"{name}: the log says so", text in lines(w), lines(w))
-    check(f"{name}: the window keeps working", not w.busy and w.btn_update.isEnabled())
+    check(f"{name}: the window keeps working", not w.busy and w.settings_panel.btn_update.isEnabled())
 
 # --- another panel is open: do not push the update panel over it -----------------------------------------
 w = window((NEWER, ""))

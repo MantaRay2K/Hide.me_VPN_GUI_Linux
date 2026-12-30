@@ -43,7 +43,7 @@ def globe_rect():
 
 def shown():
     return {name: getattr(w, name).isVisible() for name in
-            ("search", "icons_block", "chips", "listw", "status_block", "btn_block", "btn_update", "logw", "foot_line", "foot_block")}
+            ("search", "icons_block", "chips", "listw", "status_block", "btn_block", "logw", "foot_line", "foot_block")}
 
 
 s = shown()
@@ -212,7 +212,7 @@ for _ in range(6):
 check("six switches later: full again, everything where it should be", w.layout_mode == layouts.FULL and shown()["chips"] and w.globe_panel.isVisible())
 check("the Globe settings window closed when the window went compact", not gs.isVisible())
 names = ("search", "listw", "logw", "btn_start", "btn_stop", "btn_enable", "btn_disable", "cli_line", "status",
-         "btn_update", "about", "updates", "settings_panel", "connecting", "favfull", "clipanel")
+         "about", "updates", "settings_panel", "connecting", "favfull", "clipanel")
 check("every widget still belongs to the window", all(getattr(w, n).window() is w for n in names), [n for n in names if getattr(w, n).window() is not w])
 check("the search text survived the switches", w.search.text() == "ger")
 w.search.setText("")
@@ -224,7 +224,7 @@ check("the globe panel is kept (and idle with nothing to show)", w.globe_panel i
 check("the tabbed strip still works in compact", w.chips.tabs["recent"].isEnabled())
 check("compact is saved again", str(settings.value("layout")) == "compact")
 sp.open(); t.pump(app)
-sp.tabs.setCurrentIndex(1); t.pump(app)       # the Globe tab
+sp.tabs.setCurrentIndex(2); t.pump(app)       # the Globe tab
 check("Settings in compact mode: the Globe settings button is greyed out and a hint says why",
       not sp.btn_globe.isEnabled() and sp.globe_hint.isVisible() and sp.globe_hint.text() == tr("settings.globe_hint"))
 sp.btn_globe.click(); t.pump(app)

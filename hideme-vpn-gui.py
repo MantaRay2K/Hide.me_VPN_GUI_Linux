@@ -191,9 +191,6 @@ class Window(QWidget):
         self.btn_enable.clicked.connect(self.do_enable)
         self.btn_disable.clicked.connect(self.do_disable)
 
-        self.btn_update = QPushButton()
-        self.btn_update.clicked.connect(self.do_update_list)
-
         self.logw = QPlainTextEdit()
         self.logw.setReadOnly(True)
         self.logw.setFixedHeight(LOG_HEIGHT)   # the space the two options and the note used to take went to the log
@@ -242,7 +239,7 @@ class Window(QWidget):
         self.tray = trayicon.TrayController(self, self.appearance.settings)   # the icon is only made when the option is on
         self.settings_panel = SettingsOverlay(
             self, dict(language=self.apply_language, splash=self.set_splash, updates=self.set_updates_at_start,
-                       layout=self.set_layout_start, password=self.do_polkit, cli=self.do_cli_install, tray=self.set_tray, ip=self.set_ip_option,
+                       layout=self.set_layout_start, password=self.do_polkit, cli=self.do_cli_install, update_list=self.do_update_list, tray=self.set_tray, ip=self.set_ip_option,
                        engine=lambda code: self.set_globe_option("engine", code), home=lambda code: self.set_globe_option("home", code),
                        map_show=self.set_map_show, map_type=self.set_map_type, map_dark=self.set_map_dark),
             dict(splash=splash_wanted, updates=lambda: updatecheck.wanted(self.appearance.settings),
@@ -308,7 +305,6 @@ class Window(QWidget):
         self.btn_stop.setText(t("main.stop"))
         self.btn_enable.setText(t("main.enable"))
         self.btn_disable.setText(t("main.disable"))
-        self.btn_update.setText(t("main.update_list"))
         self.version_link.setToolTip(t("main.check_updates"))
         for lab in self.credit_labels:
             lab.setToolTip(t("main.footer_tip", title=APP_TITLE, version=__version__))
@@ -809,7 +805,7 @@ class Window(QWidget):
 
     def set_busy(self, busy):
         self.busy = busy
-        self.btn_update.setEnabled(not busy)
+        self.settings_panel.btn_update.setEnabled(not busy)       # (the button lives in Settings > VPN since 2.5)
         self.update_buttons()
         if busy:
             self.status.show_text(t("main.working"))
@@ -1032,13 +1028,15 @@ class Window(QWidget):
 
     # ---- online list -----------------------------------------------------
     def do_update_list(self):
-        self.btn_update.setEnabled(False)
+        self.settings_panel.btn_update.setEnabled(False)
+        self.settings_panel.show_list_state(("busy", 0))
         self.log("Fetching location list from hide.me…")
         self.fetcher.start()
 
     def on_list_fetched(self, codes, error):
-        self.btn_update.setEnabled(not self.busy)
+        self.settings_panel.btn_update.setEnabled(not self.busy)
         if error or len(codes) < 15:
+            self.settings_panel.show_list_state(("failed", 0))
             self.log(f"✗ Could not update the list ({error or 'too few locations returned'}). "
                      "Keeping the current list.")
             return
@@ -1050,6 +1048,7 @@ class Window(QWidget):
         self.codes = codes
         self.fill_list()
         self.refresh_chips()
+        self.settings_panel.show_list_state(("done", len(codes)))
         self.log(f"✓ List updated: {len(codes)} locations (cache: {config.CACHE_FILE})")
 
 
