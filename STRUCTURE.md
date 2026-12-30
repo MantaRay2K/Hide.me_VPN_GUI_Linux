@@ -46,6 +46,8 @@ Only `hideme-vpn-gui.py` is a program file in the root; everything else the app 
 | `cliinstall.py` | The Install button for the hide.me CLI program (2.2, Settings > Installs): finds a terminal program (konsole, gnome-terminal, ...) and builds the command that runs hide.me's own install command (`clicheck.CLI_INSTALL_COMMAND`) in a temporary folder. Its installer asks for the password and the hide.me login, so it cannot run without a terminal. The main window starts it and looks every second whether the terminal is closed. |
 | `trayicon.py` | The system tray (2.1): the icon (the program's icon with a green or red dot), its menu (Open window, Start = the place connected last / Stop, Quit), the tooltip with the status and the connection time (a 1 s timer that runs only while connected), and the option "Close button hides to the system tray". Made only when the option is on and the desktop has a tray. The window provides `tray_menu_state()` and `tray_toggle()`. A minimize-to-tray option was removed in 2.2: Wayland never reports a minimize. |
 | `ipinfo.py` | The IP address block (2.3): `IpPanel` shows the public IPv4 and IPv6 address and the place (city, country, flag) under the connection status in both windows (the exit address while the VPN is connected, the real one when it is not), with a refresh button and an eye button that hides the addresses behind stars. The addresses come from hide.me's address service (`config.IP_V4_URL` / `IP_V6_URL`, plain text over https), the place from hide.me's address API (`config.IP_PLACE_URL`, JSON; it also fills an address that its own service did not give), asked in background threads at the start and about 2 s after every connect or disconnect; an answer from an older lookup is dropped. The log file says only that the check ran, never the addresses or the place. Settings > General can turn it off (no request at all). Painted buttons, no Qt Test, no Qt SVG. |
+| `placemap.py` | The map of the place under the globe (2.4), full window only: `PlaceMap` takes the splash picture's place (`RightPane.show_map`) when it is on in Settings > Globe+Map, the addresses are not hidden (the eye) and a place is known. The place comes from `IpPanel.map_state()` / `placeChanged` (the address API's lat / long, or the country's main city when it has none); green pin while the VPN is on, the globe's home colour when not. Two kinds (`settings.ini` [map] `show` default on, `type` `offline` default / `osm`): offline is drawn from `globe.bin` (land dots, coast, borders, the country's dots in the pin colour; always dark, scale `K` pixels per degree), the online one paints OpenStreetMap pieces and the credit link, and falls back to the offline map when no piece can be had. Static (no timer); nothing is built or asked for while it is not on screen. The log says only that pieces were asked for, never the place. No Qt Test, no Qt SVG. |
+| `maptiles.py` | OpenStreetMap map pieces for the online map: tile maths (`position`, `layout`, zoom `ZOOM` = 7), `TileFetcher` (background threads, two at a time, own User-Agent, 8 s time-out, PNG check, disk cache `data_hm_vpn/tilecache/` kept a week, at most 300 files; an old piece is used when the server does not answer). `config.OSM_TILE_URL` is a template, so tests point it at files. |
 | `logfile.py` | The log file `hideme-vpn-gui.log`: always on, date and time on every line, rolls over at 1 MB. |
 | `globedata.py` | Reads the globe map data from `globe.bin` (dots, borders, coastline, country outlines). No Qt. |
 | `globecfg.py` | The globe's look and behaviour options: defaults, limits, saving in `settings.ini` (group `globe`). English only, never translated. No Qt. |
@@ -105,6 +107,7 @@ Run all with `QT_QPA_PLATFORM=offscreen bash tests/run_tests.sh`. Everything run
 | `test_gas_theme.py` | Globe Advanced Settings after being opened once: switching light <-> dark still changes all of it (tab bar, tab pane), both directions. |
 | `test_tray.py` | The option "Close button hides to the system tray": off by default, hide / bring back, Quit, logout, no tray, globe stops. |
 | `test_ipinfo.py` | The IP address block: parsing the service's answer, both addresses, no IPv6, the eye (hidden stays hidden, remembered), copy by click, connect / disconnect (old answers dropped, names VPN / Real), the refresh button, the Settings switch (off: no request), compact and full window, the painted buttons. The addresses are files, never the network. |
+| `test_placemap.py` | The map under the globe: tile maths, disk cache, offline and online map, when it shows instead of the splash picture, the Globe+Map options, the log without the place. Pieces are files, never the network. |
 | `test_logfile.py` | The log file. |
 | `test_functional.py` | Button logic: start, switch, enable, disable, stop, search. |
 | `test_errors.py` | Failure paths. |
@@ -132,7 +135,7 @@ Checked 2026-12-26: with the Natural Earth files from github.com/nvkelso/natural
 
 ## Made by the app while it runs (never uploaded)
 
-In `data_hm_vpn/` next to the app: `settings.ini` (your choices), `locations.json` (cached server list), `marks.json` (favorites and marks) and `hideme-vpn-gui.log`.
+In `data_hm_vpn/` next to the app: `settings.ini` (your choices), `locations.json` (cached server list), `marks.json` (favorites and marks), `hideme-vpn-gui.log` and, with the online map, `tilecache/` (OpenStreetMap map pieces, at most 300 small files).
 
 ## Outside the repo (developer's computer only)
 
@@ -189,3 +192,10 @@ Written 2026-12-23 so that nothing is forgotten between chats. The master plan i
 ## Design notes for 2.x (decided against, do not revisit)
 
 **No "minimize to tray" option** (tried 2026-12-28 in the internal build 2.2, removed the same day). On KDE Plasma under Wayland the desktop draws the title bar itself and never tells Qt that the window was minimized (Qt bug QTBUG-74310, closed as "won't fix"). The app therefore never sees a minimize, and the taskbar entry cannot be hidden: the tray icon appeared, but the taskbar icon stayed. Running through XWayland (`QT_QPA_PLATFORM=xcb`) made it work, but the author found the app not very responsive there, so the option was dropped instead of forcing XWayland. What exists instead: the close button hides the window to the tray (option, 2.1) and the tray menu has Start (the place connected last) / Stop with the connection time in the tooltip (2.2). The list is also in `roadmap.md`, part "Decided against, do not revisit".
+
+## Design notes for 2.4 (the map under the globe)
+
+- Layout balance: the log is 118 px (`LOG_HEIGHT`), so the list of countries gets about 218 px (7 rows) in the full window; the map is 482 x 164 px (the right pane under the 482 px globe, minus an 8 px gap) and fits at the 700 px window height, so the height stays 700 (720 was kept in mind, not needed).
+- The map is hidden, and the splash picture shown, when the eye hides the addresses (a map would tell the place; the flag only tells the country), when the IP block is off, and when no place is known. While a new lookup runs the last place stays under a veil.
+- Online map = a third party sees the address that asks and the area shown: the Settings note says so; offline is the default.
+- Map texts are in `en.txt` (translated at the release); the tab name "Globe+Map" is English only like the globe settings.

@@ -4,7 +4,7 @@ from PyQt6.QtCore import QEvent, QRectF, QSize, QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette, QPen
 from PyQt6.QtWidgets import QApplication, QComboBox, QGridLayout, QHBoxLayout, QLabel, QPushButton, QStackedWidget, QVBoxLayout, QWidget
 
-from data_hm_vpn import globecfg, i18n, language, logfile
+from data_hm_vpn import globecfg, i18n, language, logfile, placemap
 from data_hm_vpn.flags import flag_pixmap
 from data_hm_vpn.config import CREDIT, LICENSE_NAME, LICENSE_URL, RELEASES_URL, REPO_URL, __version__
 from data_hm_vpn.countries import name_of
@@ -291,8 +291,8 @@ class UpdateOverlay(Overlay):
 
 
 class SettingsOverlay(Overlay):
-    """The cog button, in three tabs: General (language and the options), Globe (the way to the globe settings and its two
-    options, English only) and Installs (the custom password message)."""
+    """The cog button, in three tabs: General (language and the options), Globe+Map (the way to the globe settings and its two
+    options, English only; then the map under the globe) and Installs (the custom password message)."""
 
     NAME = "Settings window"   # for the log file
     WIDTH = 420
@@ -328,7 +328,7 @@ class SettingsOverlay(Overlay):
         self.tray_switch.toggled.connect(actions["tray"])
         self.ip_switch = ToggleSwitch()
         self.ip_switch.toggled.connect(actions["ip"])
-        self.tabs = StyledTabs()               # General | Globe | Installs
+        self.tabs = StyledTabs()               # General | Globe+Map | Installs
         general, gen = self.make_page()
         globe_page, glo = self.make_page()
         installs, ins = self.make_page()
@@ -390,11 +390,30 @@ class SettingsOverlay(Overlay):
         self.engine_box.setAccessibleName("Globe Engine Type")
         self.home_box.setAccessibleName("Select your country for globe start point")
         self.globe_rows = [self.engine_label, self.engine_box, self.home_label, self.home_box]
+        # the map under the globe: a switch, the kind, and a note with the pros and cons of the kind chosen
+        self.map_label, self.map_type_label = QLabel(), QLabel()
+        self.map_switch, self.map_box = ToggleSwitch(), QComboBox()
+        for kind in placemap.TYPES:
+            self.map_box.addItem("", kind)
+        self.map_box.setMinimumWidth(150)
+        self.map_box.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.map_switch.toggled.connect(self.map_switched)
+        self.map_box.activated.connect(self.map_type_picked)
+        self.ip_switch.toggled.connect(lambda _on: self.refresh_map())     # (the window has already acted: the state is new)
+        self.map_note = QLabel()
+        self.map_note.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.map_note.setWordWrap(True)
+        self.map_note.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        self.map_note.setFont(small)
+        self.map_rows = [self.map_label, self.map_switch, self.map_type_label, self.map_box, self.map_note]
         glo.addWidget(self.btn_globe)
         glo.addWidget(self.globe_hint)
         glo.addLayout(self.row(self.engine_label, self.engine_box))
         glo.addWidget(self.engine_note)
         glo.addLayout(self.row(self.home_label, self.home_box))
+        glo.addLayout(self.row(self.map_label, self.map_switch))
+        glo.addLayout(self.row(self.map_type_label, self.map_box))
+        glo.addWidget(self.map_note)
         glo.addStretch(1)
         for page in (general, globe_page, installs):
             self.tabs.addTab(page, "")          # the titles are set in retranslate
@@ -406,7 +425,7 @@ class SettingsOverlay(Overlay):
             b.setAutoDefault(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
         self.stops = [self.tabs.tabBar(), self.lang_box, self.splash_switch, self.updates_switch, self.layout_box, self.tray_switch,
-                      self.ip_switch, self.btn_globe, self.engine_box, self.home_box, self.btn_cli, self.btn_password, self.btn_close]
+                      self.ip_switch, self.btn_globe, self.engine_box, self.home_box, self.map_switch, self.map_box, self.btn_cli, self.btn_password, self.btn_close]
         self.retranslate()
         self.refresh()
 
@@ -452,13 +471,22 @@ class SettingsOverlay(Overlay):
         self.ip_label.setToolTip(t("settings.ip_tip"))
         self.ip_switch.setToolTip(t("settings.ip_tip"))
         self.tabs.setTabText(0, t("settings.tab_general"))
-        self.tabs.setTabText(1, "Globe")               # English only, like everything on that tab
+        self.tabs.setTabText(1, "Globe+Map")           # English only, like the globe settings on that tab
         self.tabs.setTabText(2, t("settings.tab_installs"))
         self.updates_label.setToolTip(t("main.updates_at_start_tip"))
         self.updates_switch.setToolTip(t("main.updates_at_start_tip"))
         for i, key in enumerate(("settings.layout_full", "settings.layout_compact", "settings.layout_last")):
             self.layout_box.setItemText(i, t(key))
         self.globe_hint.setText(t("settings.globe_hint"))
+        self.map_label.setText(t("settings.map_show"))
+        self.map_label.setToolTip(t("settings.map_show_tip"))
+        self.map_switch.setToolTip(t("settings.map_show_tip"))
+        self.map_type_label.setText(t("settings.map_type"))
+        for i, key in enumerate(("settings.map_offline", "settings.map_osm")):
+            self.map_box.setItemText(i, t(key))
+        self.map_switch.setAccessibleName(self.map_label.text())
+        self.map_box.setAccessibleName(self.map_type_label.text())
+        self.refresh_map_note()
         for control, label in ((self.lang_box, self.lang_label), (self.splash_switch, self.splash_label),
                                (self.updates_switch, self.updates_label), (self.layout_box, self.layout_label),
                                (self.tray_switch, self.tray_label), (self.ip_switch, self.ip_label)):
@@ -523,6 +551,43 @@ class SettingsOverlay(Overlay):
         full = self.state["full"]()
         self.btn_globe.setEnabled(full)
         self.globe_hint.setVisible(not full)
+        for widget in self.map_rows:                    # the map is part of the full window, which needs the map data
+            widget.setVisible(bool(homes))
+        self.refresh_map()
+
+    def refresh_map(self):
+        """The switch and the kind show what is saved; the kind is greyed out while the map is off."""
+        if "map_show" not in self.state:
+            return
+        on = self.state["map_show"]()
+        self.map_switch.blockSignals(True)
+        self.map_switch.setChecked(on)
+        self.map_switch.slid = 1.0 if on else 0.0
+        self.map_switch.blockSignals(False)
+        self.map_box.setCurrentIndex(max(0, self.map_box.findData(self.state["map_type"]())))
+        self.map_box.setEnabled(on)
+        self.map_type_label.setEnabled(on)
+        self.refresh_map_note()
+
+    def refresh_map_note(self):
+        """Under the map options: what the chosen kind is good and bad at (and, if so, that the map needs the IP block)."""
+        if "map_type" not in self.state:
+            return
+        kind = self.state["map_type"]()
+        text = t("settings.map_note_osm" if kind == "osm" else "settings.map_note_offline")
+        if not self.state["ip"]():
+            text += "\n" + t("settings.map_needs_ip", name=t("settings.ip"))
+        self.map_note.setText(text)
+        self.map_note.setEnabled(self.state["map_show"]())
+        self.fit_tabs()
+
+    def map_switched(self, on):
+        self.actions["map_show"](on)
+        self.refresh_map()
+
+    def map_type_picked(self, index):
+        self.actions["map_type"](self.map_box.itemData(index))
+        self.refresh_map()
 
     def open(self):
         self.refresh()

@@ -184,6 +184,7 @@ class IpPanel(QWidget):
     """Three lines (IPv4, IPv6, place) with the refresh and the eye buttons at the right end of the first line."""
 
     found = pyqtSignal(int, str, object)       # (lookup number, "v4" / "v6" / "place", the answer or None); sent from the background threads
+    placeChanged = pyqtSignal()                # the place, or whether it may be shown, changed: the map under the globe listens
 
     def __init__(self, settings):
         super().__init__()
@@ -288,12 +289,14 @@ class IpPanel(QWidget):
         self.pending = 0
         self.timer.stop()
         if not wanted(self.settings):
+            self.placeChanged.emit()
             return
         for row_id in ROWS:
             self.state[row_id] = "checking"
         self.address, self.place = dict.fromkeys(FAMILIES), None
         self.retranslate()
         self.timer.start()
+        self.placeChanged.emit()
 
     def set_option(self, on):
         """The switch in Settings: the block and every request come or go."""
@@ -306,6 +309,7 @@ class IpPanel(QWidget):
             self.gen += 1                 # an answer still on its way is dropped
             self.pending = 0
             self.timer.stop()
+            self.placeChanged.emit()
 
     # ---- the lookup --------------------------------------------------------------------------------------------
     def lookup(self):
@@ -317,6 +321,7 @@ class IpPanel(QWidget):
         for row_id in ROWS:
             self.state[row_id] = "checking"
         self.render()
+        self.placeChanged.emit()
         for row_id, url in (("v4", config.IP_V4_URL), ("v6", config.IP_V6_URL), ("place", config.IP_PLACE_URL)):
             threading.Thread(target=self.work, args=(self.gen, row_id, url), daemon=True).start()
 
@@ -354,6 +359,7 @@ class IpPanel(QWidget):
             self.state[fam] = "ok" if self.address[fam] else "none"
         self.state["place"] = "ok" if self.place else "none"
         self.render()
+        self.placeChanged.emit()
         logfile.event("ip", "IP address check (" + ("VPN connected" if self.connected else "not connected") + "): "
                       + ", ".join(f"IP{fam} " + ("found" if self.address[fam] else "not available") for fam in FAMILIES)
                       + ", place " + ("found" if self.place else "not available"))
@@ -364,11 +370,22 @@ class IpPanel(QWidget):
         self.timer.stop()
         self.lookup()
 
+    def map_state(self):
+        """What the map under the globe may show: (status, place). status is "off" (the block is switched off in Settings),
+        "hidden" (the eye button: a map would tell the place), "checking", "none" (no answer) or "ok" (place is the answer)."""
+        if not wanted(self.settings):
+            return "off", None
+        if self.hidden:
+            return "hidden", None
+        state = self.state["place"]
+        return (state if state in ("checking", "none", "ok") else "checking"), (self.place if state == "ok" else None)
+
     # ---- the buttons and the click on an address ---------------------------------------------------------------
     def toggle_hidden(self):
         self.hidden = not self.hidden
         self.settings.setValue(HIDE_KEY, self.hidden)
         self.render()
+        self.placeChanged.emit()
 
     def copy(self, row_id):
         if self.state[row_id] != "ok" or self.hidden:

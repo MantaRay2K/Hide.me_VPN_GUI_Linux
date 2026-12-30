@@ -11,6 +11,9 @@ data_hm_vpn/locations.json
 data_hm_vpn/marks.json
 data_hm_vpn/marks.json.*
 
+# downloaded map pieces of the online map (made by the app)
+data_hm_vpn/tilecache/
+
 # the log file (made by the app, personal)
 data_hm_vpn/hideme-vpn-gui.log
 data_hm_vpn/hideme-vpn-gui.log.*

@@ -1,6 +1,6 @@
 """The country list: one row per location with flag, name and marks."""
 
-from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QFontMetrics, QIcon, QPainter, QPalette, QPen
 from PyQt6.QtWidgets import QApplication, QListWidget, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QToolTip
 
@@ -142,9 +142,42 @@ class CountryList(QListWidget):
         super().__init__()
         self.hover = None                    # (code, tag) under the mouse
         self.expanded = set()                # the countries whose city servers are shown
+        self.follow = False                  # at the start the current country stays in view while the window settles (see start_following)
         self.delegate = CountryDelegate(self, marks)
         self.setItemDelegate(self.delegate)
         self.viewport().setMouseTracking(True)
+
+    FOLLOW_MS = 2000                         # how long after the start a resize may still move the list
+
+    def center_current(self):
+        """The current (connected) country in the middle of the list, and at least fully in view: near the end of the list
+        or in a short list the middle is not possible and a row would be half cut."""
+        item = self.currentItem()
+        if item is None:
+            return
+        self.scrollToItem(item, QListWidget.ScrollHint.PositionAtCenter)
+        row, view = self.visualItemRect(item), self.viewport().rect()
+        if row.top() < view.top() or row.bottom() > view.bottom():
+            self.scrollToItem(item, QListWidget.ScrollHint.EnsureVisible)
+
+    def start_following(self):
+        """At the start: centre the current country now, and again when the list changes height while the window settles
+        (the log and the list share the height); the user's first click, key or wheel turn ends it, and so does the time."""
+        self.follow = True
+        self.center_current()
+        QTimer.singleShot(self.FOLLOW_MS, self.stop_following)
+
+    def stop_following(self):
+        self.follow = False
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.follow:
+            self.center_current()
+
+    def wheelEvent(self, event):
+        self.follow = False
+        super().wheelEvent(event)
 
     def mark_under(self, pos):
         idx = self.indexAt(pos)
@@ -156,6 +189,7 @@ class CountryList(QListWidget):
         return code, self.delegate.mark_at(row, pos)
 
     def mousePressEvent(self, event):
+        self.follow = False
         if event.button() == Qt.MouseButton.RightButton:
             event.accept()  # the menu is about the row clicked; the selection stays where it is
             return
@@ -205,6 +239,7 @@ class CountryList(QListWidget):
 
     def keyPressEvent(self, event):
         """Right opens the city servers of a country, Left closes them (from a city row: back to its country)."""
+        self.follow = False
         idx = self.currentIndex()
         code = idx.data(Qt.ItemDataRole.UserRole) if idx.isValid() else None
         if code and event.key() == Qt.Key.Key_Right and cities_of(code) and code not in self.expanded:

@@ -24,7 +24,7 @@ grep -rqs '^GenericName\[el\]=' "$inside" --include='*.desktop' && grep -rqs '^C
   && ok "the app-menu entry has translated lines" || fail "the .desktop file has no GenericName[xx]/Comment[xx] lines"
 miss=""; for f in globe.bin globe3d.qml globe3d.py globeprobe.py; do [ -f "$inside/data_hm_vpn/$f" ] || miss="$miss $f"; done
 [ -z "$miss" ] && ok "the globe files are inside (map data, 3D scene)" || fail "globe files missing:$miss"
-own="$(find "$inside/data_hm_vpn" -maxdepth 1 \( -name 'settings.ini' -o -name 'locations.json' -o -name 'marks.json*' -o -name 'hideme-vpn-gui.log*' \))"
+own="$(find "$inside/data_hm_vpn" -maxdepth 1 \( -name 'settings.ini' -o -name 'locations.json' -o -name 'marks.json*' -o -name 'hideme-vpn-gui.log*' -o -name 'tilecache' \))"
 [ -z "$own" ] && ok "none of your own files are inside" || fail "personal files inside: $own"
 
 launch() {   # launch <label> [env assignments...]: still running after 5 s means it started fine

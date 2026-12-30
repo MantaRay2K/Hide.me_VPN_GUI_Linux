@@ -53,7 +53,7 @@ check("compact: the four small buttons are About, Settings, Appearance and Windo
       and x_of(w.info_btn) < x_of(w.settings_btn) < x_of(w.theme_btn) < x_of(w.mode_btn))
 check("compact: the 'Show splash', 'Check for updates' and 'only one location' options are not on the window any more",
       not any(hasattr(w, n) for n in ("splash_box", "updates_box", "single_note")))
-check("compact: the log got the freed space", w.logw.height() == gui.LOG_HEIGHT and w.logw.height() > 120, w.logw.height())
+check("compact: the log got the freed space", w.logw.height() == gui.LOG_HEIGHT and 100 < w.logw.height() < 150, w.logw.height())
 check("the window-switch button is there and offers the full window", w.mode_btn.isVisible() and w.mode_btn.toolTip() == tr("main.window_to_full"))
 tabs_before = w.chips.tab
 compact_list_width, compact_list_height = w.listw.width(), w.listw.height()

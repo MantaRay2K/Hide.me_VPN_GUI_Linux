@@ -52,17 +52,26 @@ def start_mode(settings):
 
 class RightPane(QWidget):
     """The right half of the full window: the globe, a square as wide as the pane, at the top; under it the splash picture
-    in the space that is left. (Done by hand: a layout cannot make a widget square.)"""
+    in the space that is left: the splash picture, or (2.4) the map of the place instead of it. (Done by hand: a layout
+    cannot make a widget square.)"""
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.globe = self.picture = None
+        self.globe = self.picture = self.map = None
 
-    def adopt(self, globe, picture):
-        self.globe, self.picture = globe, picture
-        for part in (globe, picture):
+    def adopt(self, globe, picture, map_widget):
+        self.globe, self.picture, self.map = globe, picture, map_widget
+        for part in (globe, picture, map_widget):
             part.setParent(self)
+        map_widget.hide()
         self.arrange()
+
+    def show_map(self, on):
+        """The map takes the place of the splash picture (and gives it back)."""
+        if self.map is None:
+            return
+        self.map.setVisible(bool(on))
+        self.picture.setVisible(not on)
 
     def side(self):
         return max(1, min(self.width(), self.height()))
@@ -72,7 +81,9 @@ class RightPane(QWidget):
             return
         side = self.side()
         self.globe.setGeometry(0, 0, side, side)
-        self.picture.setGeometry(0, side, self.width(), max(0, self.height() - side))
+        below = (0, side, self.width(), max(0, self.height() - side))
+        self.picture.setGeometry(*below)
+        self.map.setGeometry(*below)
 
     def resizeEvent(self, event):
         self.arrange()
@@ -138,7 +149,7 @@ def full(w, placed):
     body.setSpacing(2 * m)             # two halves of 500 pixels, each with its own margin: the left one is the compact window
     body.addLayout(column(w, placed), 1)
     body.addWidget(w.right_pane, 1)
-    placed.extend((w.right_pane, w.globe_panel, w.splash_pic))      # the globe and the picture live inside the right pane
+    placed.extend((w.right_pane, w.globe_panel, w.splash_pic, w.place_map))      # the globe and the picture live inside the right pane
     root.addLayout(body, 1)
     footer(w, root, placed)
     return root
@@ -160,6 +171,7 @@ def ensure_panel(w):
     if not globedata.available():
         return False
     from data_hm_vpn.globepanel import GlobePanel
+    from data_hm_vpn.placemap import PlaceMap
     from data_hm_vpn.splash import SplashPicture
     panel = GlobePanel(w.appearance.settings)
     panel.countryClicked.connect(w.pick_from_chip)
@@ -170,7 +182,9 @@ def ensure_panel(w):
     w.globe_panel = panel
     w.splash_pic = SplashPicture()
     w.right_pane = RightPane()
-    w.right_pane.adopt(panel, w.splash_pic)
+    w.place_map = PlaceMap(w.appearance.settings)
+    w.right_pane.adopt(panel, w.splash_pic, w.place_map)
+    w.update_map()
     return True
 
 

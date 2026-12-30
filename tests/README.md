@@ -29,6 +29,7 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `test_gas_theme.py` | Globe Advanced Settings: after being opened once, a light <-> dark switch still changes all of it (both directions) |
 | `test_tray.py` | the option "Close button hides to the system tray" (a tray is pretended): off by default, hide and bring back, Quit, logout, no tray, the globe stops while hidden |
 | `test_ipinfo.py` | the IP address block (the two address services are pointed at files): parsing, both addresses, no IPv6, the eye, copy, connect / disconnect, refresh, the Settings switch, both windows |
+| `test_placemap.py` | the map of the place under the globe (2.4): tile maths and disk cache of OpenStreetMap pieces (files, never the network), the offline and the online map, when it shows instead of the splash picture (eye, Settings switch, IP option, no place), the Globe+Map options, nothing but "pieces asked for" in the log |
 | `test_cliinstall.py` | the Install button for the hide.me CLI program: the terminal that is chosen, the script with a fake download and fake `sudo`, the Settings line and button, no terminal, a fake terminal that is closed |
 | `test_updatestart.py` | the option "Check for updates at start": off by default, saved, quiet check that opens the update panel only when there is news |
 | `test_logfile.py` | the log file hideme-vpn-gui.log: a whole run (start, close, crash), service actions, options, favorites and marks, errors, size limit, an unwritable folder |

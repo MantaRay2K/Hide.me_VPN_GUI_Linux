@@ -2,7 +2,7 @@
 import os
 from pathlib import Path
 
-__version__ = "2.3"   # the one place to raise at a release
+__version__ = "2.4"   # the one place to raise at a release
 GLOBE_PROBE_ENV = "HIDEME_GLOBE_PROBE"   # set to 1 for the 3D check's second process (see globeprobe.py): the program then only does the check
 APP_ID = "hideme-vpn-gui"
 APP_TITLE = "hide.me VPN GUI"
@@ -15,6 +15,8 @@ LATEST_URL = RELEASES_URL + "/latest"           # redirects to the newest releas
 LICENSE_URL = REPO_URL + "/blob/main/LICENSE"   # opened by the license in the footer
 IP_V4_URL = "https://v4.myipstack.com/"          # hide.me's address service (the one its IP check page uses): the plain text answer is only
 IP_V6_URL = "https://v6.myipstack.com/"          # the public address: IPv4 only on the first name, IPv6 only on the second
+OSM_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"   # the online map under the globe (2.4): OpenStreetMap map pieces
+OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 IP_PLACE_URL = "https://hide.me/api/ip"            # hide.me's address API: the place (JSON) of the address that asks, with or without the VPN
 UNIT_DIR = Path("/etc/systemd/system")
 SCRIPT_DIR = Path(__file__).resolve().parent.parent  # the folder with hideme-vpn-gui.py and data_hm_vpn/

@@ -67,4 +67,16 @@ for code in ("al", "pl", "us"):
     check(f"{code}: connected country is fully visible at start",
           row.top() >= view.top() and row.bottom() <= view.bottom(), (row, view))
     w2.close()
+
+# ... and that holds for any height of the list (the log and the list share the window height; 2.4 made the list taller)
+bad = []
+for height in (580, 640, 700):
+    for code in ("pl", "us", "vn"):
+        t.reset_fake_state(); t.set_active(code)
+        w2 = gui.Window(); w2.resize(500, height); w2.show(); t.pump(app)
+        row, view = w2.listw.visualItemRect(w2.listw.currentItem()), w2.listw.viewport().rect()
+        if not (row.top() >= view.top() and row.bottom() <= view.bottom()):
+            bad.append((height, code, row, view))
+        w2.close()
+check("the connected country is fully visible at start in windows of other heights too", not bad, bad[:3])
 t.finish()

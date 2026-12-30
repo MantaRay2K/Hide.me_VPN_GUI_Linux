@@ -1,4 +1,4 @@
-"""The Settings window in three tabs: General | Globe | Installs. What is on which tab, the keyboard, the height, light <-> dark."""
+"""The Settings window in three tabs: General | Globe+Map | Installs. What is on which tab, the keyboard, the height, light <-> dark."""
 import common as t
 from common import check
 
@@ -25,7 +25,7 @@ sp = w.settings_panel
 sp.open()
 t.pump(app, 0.2)
 tabs = sp.tabs
-check("three tabs: General, Globe, Installs", [tabs.tabText(i) for i in range(tabs.count())] == ["General", "Globe", "Installs"],
+check("three tabs: General, Globe+Map, Installs", [tabs.tabText(i) for i in range(tabs.count())] == ["General", "Globe+Map", "Installs"],
       [tabs.tabText(i) for i in range(tabs.count())])
 on = lambda i, *widgets: all(tabs.widget(i).isAncestorOf(x) for x in widgets)   # noqa: E731
 check("General: language, splash, updates, layout, the tray option and the IP address option",
