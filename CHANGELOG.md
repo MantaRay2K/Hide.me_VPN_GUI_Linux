@@ -4,7 +4,7 @@
 
 Notes kept while building. Each internal version has its own part here; at the release they become one **2.5** entry. The version number in the footer is raised with every internal build, but no AppImage or GitHub release is made for them. New texts are written in English only; Greek and Hungarian are translated at the release.
 
-### 2.4 (internal, in progress)
+### 2.4 (internal, finished 2026-12-30)
 
 - **Map of the place under the globe, in the full window** (2026-12-30): shows where the address API puts your address: the exit place while the VPN is connected (green pin), your real place when it is not (the globe's home colour). It takes the place of the splash picture. Two kinds, chosen in Settings > Globe+Map: **Offline** (default; drawn from the data inside the program: land dots, coast and borders; nothing is downloaded) or **OpenStreetMap** (map pieces from the internet, kept on disk for a week in `tilecache`; with the "(c) OpenStreetMap contributors" credit; if no piece can be had the offline map is shown). The splash picture shows when the map is off, when the eye button hides the addresses (a map would tell the place) or when no place is known. New module `data_hm_vpn/placemap.py` (+ `maptiles.py`).
 - **Settings tab "Globe" is now "Globe+Map"** (2026-12-30), with the switch "Show a map under the globe", the map type and a short note with the pros and cons of the chosen type.

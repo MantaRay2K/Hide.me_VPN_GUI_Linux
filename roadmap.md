@@ -47,7 +47,7 @@ Globe settings are English only (never translated, never in the locale files). E
 
 ## 2.x
 
-Internal builds: 2.1 was finished on 2026-12-28 and 2.2 on 2026-12-29; the next ones are 2.3, 2.4 and 2.5. They are released together as **2.5** (one AppImage, one GitHub release). Every finished item is logged with its date in the *Unreleased* part of `CHANGELOG.md`.
+Internal builds: 2.1 was finished on 2026-12-28, 2.2 and 2.3 on 2026-12-29 and 2.4 on 2026-12-30; the next one is 2.5 (the last one, with the release). They are released together as **2.5** (one AppImage, one GitHub release). Every finished item is logged with its date in the *Unreleased* part of `CHANGELOG.md`.
 
 Ideas moved here from 2.0 on 2026-12-29 (so that 2.0 has no open items):
 
