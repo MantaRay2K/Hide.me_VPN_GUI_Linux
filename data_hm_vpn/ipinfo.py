@@ -80,7 +80,7 @@ def flag_code(country_code):
 
 
 def parse_place(text):
-    """The answer of the address API as a dict (place, country, lat, lon, ip, isp, connected), or None when it is no such answer."""
+    """The answer of the address API as a dict (place, country, lat, lon, ip, isp, connected: True / False / None), or None when it is no such answer."""
     try:
         data = json.loads(text)
     except (TypeError, ValueError):
@@ -96,9 +96,10 @@ def parse_place(text):
     num = lambda v: float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None   # noqa: E731
     ip = data.get("ip")
     isp = data.get("isp")
+    answer = data.get("connected")
     return dict(place=place or country.upper(), country=country, lat=num(data.get("lat")), lon=num(data.get("long")),
-                ip=ip if isinstance(ip, str) else "", isp=isp.strip()[:80] if isinstance(isp, str) else "",
-                connected=data.get("connected") is True)
+                ip=ip if isinstance(ip, str) else "", isp=re.sub(r"[\x00-\x1f\x7f]", "", isp).strip()[:80] if isinstance(isp, str) else "",
+                connected=answer if isinstance(answer, bool) else None)      # True / False: hide.me says so; None: the answer does not say
 
 
 def fetch_place(url):
@@ -167,6 +168,10 @@ class GlyphButton(QToolButton):
         paint_glyph(p, self.kind, QRectF(self.rect()).adjusted(4, 3, -4, -3), text)
 
 
+WARN_COLOR = QColor("#d27a00")      # amber, readable on light and on dark
+RETRY_MS = 4000                      # a connection is hardly up 2 s after Start: a "not through hide.me" answer is asked for once more first
+
+
 class AddressLabel(QLabel):
     """The address; a click asks the panel to copy it."""
     clicked = pyqtSignal()
@@ -197,6 +202,8 @@ class IpPanel(QWidget):
         self.state = dict.fromkeys(ROWS, "idle")      # idle | checking | ok | none
         self.address = dict.fromkeys(FAMILIES)
         self.place = None                 # the parsed answer of the address API
+        self.warn = False                 # the VPN is shown as connected but hide.me's address API says "connected: false" (confirmed by a second look)
+        self.retried = False              # the second look has been made (or asked for by the refresh button)
         self.answers = {}
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -230,6 +237,10 @@ class IpPanel(QWidget):
         self.timer.setSingleShot(True)
         self.timer.setInterval(DELAY_MS)
         self.timer.timeout.connect(self.lookup)
+        self.retry_timer = QTimer(self)
+        self.retry_timer.setSingleShot(True)
+        self.retry_timer.setInterval(RETRY_MS)
+        self.retry_timer.timeout.connect(self.lookup)
         self.found.connect(self.got)
         self.setVisible(wanted(settings))
         self.retranslate()
@@ -253,15 +264,25 @@ class IpPanel(QWidget):
         for row_id in ROWS:
             state, label = self.state[row_id], self.values[row_id]
             shown = state == "ok"
+            warn = shown and row_id == "place" and self.warn
             if shown:
                 text = MASK[row_id] if self.hidden else (self.place["place"] if row_id == "place" else self.address[row_id])
+                if warn:
+                    text += f"  ({t('ip.warn_short')})"
             else:
                 text = {"checking": t("ip.checking"), "none": t("ip.none")}.get(state, "")
             label.setText(text)
             label.setForegroundRole(QPalette.ColorRole.Text if shown else QPalette.ColorRole.PlaceholderText)
+            amber = QPalette()                      # only the text colour is ours; the rest follows the theme
+            amber.setColor(QPalette.ColorRole.Text, WARN_COLOR)
+            label.setPalette(amber if warn else QPalette())
             copyable = shown and not self.hidden
             label.setCursor(Qt.CursorShape.PointingHandCursor if copyable else Qt.CursorShape.ArrowCursor)
-            label.setToolTip(t("ip.copy_tip") if copyable else "")
+            tip = self.tip_for(row_id)
+            label.setToolTip(tip)
+            if row_id == "place":
+                self.names[row_id].setToolTip(tip)
+                self.flag.setToolTip(tip)
         pixmap = None
         if self.state["place"] == "ok" and not self.hidden:     # a hidden place has no flag: it would tell the country
             pixmap = flag_pixmap(flag_code(self.place["country"]), *FLAG_SIZE) if self.place["country"] else None
@@ -272,6 +293,19 @@ class IpPanel(QWidget):
         tip = t("ip.show_tip") if self.hidden else t("ip.hide_tip")
         self.btn_eye.setToolTip(tip)
         self.btn_eye.setAccessibleName(tip)
+
+    def tip_for(self, row_id):
+        """The tooltip of a line: for the place the warning (if any), the provider (ISP), and how to copy it. The provider is
+        hidden with the addresses (the eye); the warning is no secret."""
+        shown = self.state[row_id] == "ok"
+        lines = []
+        if shown and row_id == "place" and self.warn:
+            lines.append(t("ip.warn_tip"))
+        if shown and not self.hidden:
+            if row_id == "place" and self.place["isp"]:
+                lines.append(t("ip.isp", isp=self.place["isp"]))
+            lines.append(t("ip.copy_tip"))
+        return "\n".join(lines)
 
     # ---- what the window tells the block ---------------------------------------------------------------------
     def changed(self, active):
@@ -288,6 +322,8 @@ class IpPanel(QWidget):
         self.gen += 1
         self.pending = 0
         self.timer.stop()
+        self.retry_timer.stop()
+        self.warn = self.retried = False
         if not wanted(self.settings):
             self.placeChanged.emit()
             return
@@ -309,6 +345,8 @@ class IpPanel(QWidget):
             self.gen += 1                 # an answer still on its way is dropped
             self.pending = 0
             self.timer.stop()
+            self.retry_timer.stop()
+            self.warn = self.retried = False
             self.placeChanged.emit()
 
     # ---- the lookup --------------------------------------------------------------------------------------------
@@ -358,16 +396,34 @@ class IpPanel(QWidget):
                 self.address[fam] = seen
             self.state[fam] = "ok" if self.address[fam] else "none"
         self.state["place"] = "ok" if self.place else "none"
+        self.update_warning()
         self.render()
         self.placeChanged.emit()
         logfile.event("ip", "IP address check (" + ("VPN connected" if self.connected else "not connected") + "): "
                       + ", ".join(f"IP{fam} " + ("found" if self.address[fam] else "not available") for fam in FAMILIES)
                       + ", place " + ("found" if self.place else "not available"))
 
+    def update_warning(self):
+        """The VPN is shown as connected but the address API says "connected: false": hide.me does not see this connection.
+        Two seconds after Start that is normal (the routes are not up yet), so the first such answer only starts a second look;
+        the warning shows when the second one says the same (or when the refresh button asked for the look)."""
+        bad = bool(self.connected and self.place and self.place.get("connected") is False)
+        if bad and not self.retried:
+            self.retried, self.warn = True, False
+            self.retry_timer.start()
+            return
+        if not bad:
+            self.retried = False
+        was, self.warn = self.warn, bad
+        if bad and not was:
+            logfile.warn("ip", "hide.me's address check does not see the connection as hide.me, although the VPN is shown as connected")
+
     def refresh_now(self):
         if self.pending:
             return
         self.timer.stop()
+        self.retry_timer.stop()
+        self.retried = True               # the person asked: no more waiting before a warning
         self.lookup()
 
     def map_state(self):

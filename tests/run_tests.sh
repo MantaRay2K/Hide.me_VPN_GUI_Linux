@@ -44,6 +44,7 @@ run "check for updates at start"           test_updatestart.py
 run "connection timer"                     test_conntimer.py
 run "system tray option"                   test_tray.py
 run "IP address block"                     test_ipinfo.py
+run "IP provider tooltip and warning"      test_ipwarn.py
 run "map of the place under the globe"     test_placemap.py
 run "GAS light/dark switch"                test_gas_theme.py
 run "Settings in three tabs"               test_settings_tabs.py
