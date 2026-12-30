@@ -6,12 +6,12 @@ exactly that: the block takes the VPN as connected and the API's answer as `conn
 button, a connect or a disconnect brings the real data back. Nothing is sent over the network and the log file only says that
 the test was used.
 
-After the visual test the button is hidden: change `SHOW_BUTTON` to False. It can be called back without editing any file by
+The visual test is done, so the button is hidden (`SHOW_BUTTON = False`). It can be called back without editing any file by
 starting the program with the environment variable HIDEME_WARN_TEST=1 (and HIDEME_WARN_TEST=0 forces it off).
 """
 import os
 
-SHOW_BUTTON = True          # the test phase: set to False once the warning has been seen
+SHOW_BUTTON = False         # the visual test is done (2026-12-30): hidden. True shows it again for good
 
 
 def enabled():

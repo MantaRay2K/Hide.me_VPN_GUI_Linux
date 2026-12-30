@@ -23,9 +23,10 @@ import urllib.request
 
 from PyQt6.QtCore import QPointF, QRectF, QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPalette, QPen
-from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QToolTip, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
 from data_hm_vpn import config, coordline, logfile, warntest
+from data_hm_vpn.copyflash import CopyLabel
 from data_hm_vpn.flags import flag_pixmap
 from data_hm_vpn.i18n import t
 
@@ -192,16 +193,6 @@ class ElideLabel(QLabel):
         self.fit()
 
 
-class AddressLabel(QLabel):
-    """The address; a click asks the panel to copy it."""
-    clicked = pyqtSignal()
-
-    def mousePressEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton:
-            self.clicked.emit()
-        super().mousePressEvent(event)
-
-
 # --------------------------------------------------------------------------------------------------------------
 # The block
 # --------------------------------------------------------------------------------------------------------------
@@ -241,7 +232,7 @@ class IpPanel(QWidget):
             row.setSpacing(8)
             self.names[row_id] = QLabel()
             self.names[row_id].setForegroundRole(QPalette.ColorRole.PlaceholderText)
-            self.values[row_id] = AddressLabel()
+            self.values[row_id] = CopyLabel()
             self.values[row_id].clicked.connect(lambda r=row_id: self.copy(r))
             row.addWidget(self.names[row_id])
             if row_id == "place":
@@ -265,7 +256,7 @@ class IpPanel(QWidget):
         row.setSpacing(8)
         self.coord_name = QLabel()
         self.coord_name.setForegroundRole(QPalette.ColorRole.PlaceholderText)
-        self.coord_value = AddressLabel()
+        self.coord_value = CopyLabel()
         self.coord_value.clicked.connect(self.copy_coords)
         row.addWidget(self.coord_name)
         row.addWidget(self.coord_value, 1)
@@ -512,7 +503,7 @@ class IpPanel(QWidget):
         if self.state[row_id] != "ok" or self.hidden:
             return
         QApplication.clipboard().setText(self.place["place"] if row_id == "place" else self.address[row_id])
-        QToolTip.showText(self.values[row_id].mapToGlobal(self.values[row_id].rect().center()), t("ip.copied"), self.values[row_id])
+        self.values[row_id].confirm(t("ip.copied"))
 
     def copy_coords(self):
         """A click on the coordinates: the two numbers only (\"44.8125, 20.4612\") go to the clipboard."""
@@ -520,7 +511,7 @@ class IpPanel(QWidget):
         if not text:
             return
         QApplication.clipboard().setText(text)
-        QToolTip.showText(self.coord_value.mapToGlobal(self.coord_value.rect().center()), t("ip.copied"), self.coord_value)
+        self.coord_value.confirm(t("ip.copied"))
 
     def simulate_warning(self):
         """TEST (warntest.py): act as if the VPN were connected and hide.me's address API had said \"connected: false\", so that

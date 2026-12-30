@@ -12,6 +12,7 @@ from PyQt6.QtCore import Qt  # noqa: E402
 from PyQt6.QtGui import QPalette  # noqa: E402
 from PyQt6.QtWidgets import QApplication  # noqa: E402
 
+os.environ["HIDEME_WARN_TEST"] = "1"            # the Test button is hidden by default since the visual test: ask for it
 app = QApplication([])
 tr = gui.i18n.t
 V4, V6, PLACE = t.ROOT / "c_v4.txt", t.ROOT / "c_v6.txt", t.ROOT / "c_place.json"
@@ -126,8 +127,7 @@ w.set_busy(False)
 check("... and back when it is done", sp.btn_update.isEnabled())
 
 # --- the Test button -------------------------------------------------------------------------------------------------------
-os.environ.pop("HIDEME_WARN_TEST", None)
-check("the test button is there in the test phase (warntest.SHOW_BUTTON)", warntest.SHOW_BUTTON is True and warntest.enabled() and p.btn_test is not None)
+check("the test button is there when asked for (HIDEME_WARN_TEST=1)", warntest.enabled() and p.btn_test is not None)
 
 
 def amber():
@@ -167,15 +167,19 @@ p.simulate_warning()
 t.pump(app, 0.3)
 
 # --- hiding it -------------------------------------------------------------------------------------------------------------------
+os.environ.pop("HIDEME_WARN_TEST")
+check("after the visual test the button is hidden by default (warntest.SHOW_BUTTON is False)", warntest.SHOW_BUTTON is False and not warntest.enabled())
+w3 = gui.Window()
+check("... so a new window has no test button", w3.ip_panel.btn_test is None)
+warntest.SHOW_BUTTON = True
+w4 = gui.Window()
+check("with SHOW_BUTTON = True it is back", warntest.enabled() and w4.ip_panel.btn_test is not None)
 os.environ["HIDEME_WARN_TEST"] = "0"
 w2 = gui.Window()
-check("HIDEME_WARN_TEST=0 hides the button", w2.ip_panel.btn_test is None)
-os.environ.pop("HIDEME_WARN_TEST")
+check("HIDEME_WARN_TEST=0 hides it even then", not warntest.enabled() and w2.ip_panel.btn_test is None)
 warntest.SHOW_BUTTON = False
-w3 = gui.Window()
-check("with SHOW_BUTTON = False there is no button", not warntest.enabled() and w3.ip_panel.btn_test is None)
 os.environ["HIDEME_WARN_TEST"] = "1"
-w4 = gui.Window()
-check("HIDEME_WARN_TEST=1 brings it back without editing a file", warntest.enabled() and w4.ip_panel.btn_test is not None)
+w5 = gui.Window()
+check("HIDEME_WARN_TEST=1 brings it back without editing a file", warntest.enabled() and w5.ip_panel.btn_test is not None)
 
 t.finish()
