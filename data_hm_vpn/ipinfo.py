@@ -23,7 +23,7 @@ import urllib.request
 
 from PyQt6.QtCore import QPointF, QRectF, QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPalette, QPen
-from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QToolButton, QToolTip, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QToolTip, QVBoxLayout, QWidget
 
 from data_hm_vpn import config, logfile
 from data_hm_vpn.flags import flag_pixmap
@@ -172,6 +172,26 @@ WARN_COLOR = QColor("#d27a00")      # amber, readable on light and on dark
 RETRY_MS = 4000                      # a connection is hardly up 2 s after Start: a "not through hide.me" answer is asked for once more first
 
 
+class ElideLabel(QLabel):
+    """A line that is cut with "..." at its right end when there is no room (it never makes the window wider)."""
+
+    def __init__(self):
+        super().__init__()
+        self.full = ""
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+
+    def set_full(self, text):
+        self.full = text
+        self.fit()
+
+    def fit(self):
+        super().setText(self.fontMetrics().elidedText(self.full, Qt.TextElideMode.ElideRight, max(0, self.width())))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.fit()
+
+
 class AddressLabel(QLabel):
     """The address; a click asks the panel to copy it."""
     clicked = pyqtSignal()
@@ -212,6 +232,8 @@ class IpPanel(QWidget):
         self.flag = QLabel()
         self.flag.setFixedSize(*FLAG_SIZE)
         self.flag.hide()
+        self.isp_label = ElideLabel()               # the provider (ISP) after the place, in grey; the eye hides it
+        self.isp_label.setForegroundRole(QPalette.ColorRole.PlaceholderText)      # (always there, empty when there is no provider: it takes the spare room of the line)
         for row_id in ROWS:
             row = QHBoxLayout()
             row.setContentsMargins(0, 0, 0, 0)
@@ -225,7 +247,11 @@ class IpPanel(QWidget):
                 row.addWidget(self.flag)
                 row.setSpacing(6)
                 row.insertSpacing(1, 2)
-            row.addWidget(self.values[row_id], 1)
+            if row_id == "place":
+                row.addWidget(self.values[row_id])
+                row.addWidget(self.isp_label, 1)
+            else:
+                row.addWidget(self.values[row_id], 1)
             if row_id == "v4":
                 self.btn_refresh, self.btn_eye = GlyphButton("refresh"), GlyphButton("eye")
                 self.btn_refresh.clicked.connect(self.refresh_now)
@@ -283,6 +309,9 @@ class IpPanel(QWidget):
             if row_id == "place":
                 self.names[row_id].setToolTip(tip)
                 self.flag.setToolTip(tip)
+                self.isp_label.setToolTip(tip)
+        isp = self.place["isp"] if self.state["place"] == "ok" and not self.hidden and self.place else ""
+        self.isp_label.set_full(f"\u00b7  {isp}" if isp else "")
         pixmap = None
         if self.state["place"] == "ok" and not self.hidden:     # a hidden place has no flag: it would tell the country
             pixmap = flag_pixmap(flag_code(self.place["country"]), *FLAG_SIZE) if self.place["country"] else None

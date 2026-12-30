@@ -400,12 +400,14 @@ class SettingsOverlay(Overlay):
         self.map_switch.toggled.connect(self.map_switched)
         self.map_box.activated.connect(self.map_type_picked)
         self.ip_switch.toggled.connect(lambda _on: self.refresh_map())     # (the window has already acted: the state is new)
+        self.map_dark_label, self.map_dark_switch = QLabel(), ToggleSwitch()      # the last option: the OpenStreetMap pieces made dark
+        self.map_dark_switch.toggled.connect(self.map_dark_switched)
         self.map_note = QLabel()
         self.map_note.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.map_note.setWordWrap(True)
         self.map_note.setForegroundRole(QPalette.ColorRole.PlaceholderText)
         self.map_note.setFont(small)
-        self.map_rows = [self.map_label, self.map_switch, self.map_type_label, self.map_box, self.map_note]
+        self.map_rows = [self.map_label, self.map_switch, self.map_type_label, self.map_box, self.map_note, self.map_dark_label, self.map_dark_switch]
         glo.addWidget(self.btn_globe)
         glo.addWidget(self.globe_hint)
         glo.addLayout(self.row(self.engine_label, self.engine_box))
@@ -414,6 +416,7 @@ class SettingsOverlay(Overlay):
         glo.addLayout(self.row(self.map_label, self.map_switch))
         glo.addLayout(self.row(self.map_type_label, self.map_box))
         glo.addWidget(self.map_note)
+        glo.addLayout(self.row(self.map_dark_label, self.map_dark_switch))
         glo.addStretch(1)
         for page in (general, globe_page, installs):
             self.tabs.addTab(page, "")          # the titles are set in retranslate
@@ -425,7 +428,7 @@ class SettingsOverlay(Overlay):
             b.setAutoDefault(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
         self.stops = [self.tabs.tabBar(), self.lang_box, self.splash_switch, self.updates_switch, self.layout_box, self.tray_switch,
-                      self.ip_switch, self.btn_globe, self.engine_box, self.home_box, self.map_switch, self.map_box, self.btn_cli, self.btn_password, self.btn_close]
+                      self.ip_switch, self.btn_globe, self.engine_box, self.home_box, self.map_switch, self.map_box, self.map_dark_switch, self.btn_cli, self.btn_password, self.btn_close]
         self.retranslate()
         self.refresh()
 
@@ -482,6 +485,10 @@ class SettingsOverlay(Overlay):
         self.map_label.setToolTip(t("settings.map_show_tip"))
         self.map_switch.setToolTip(t("settings.map_show_tip"))
         self.map_type_label.setText(t("settings.map_type"))
+        self.map_dark_label.setText(t("settings.map_dark"))
+        self.map_dark_label.setToolTip(t("settings.map_dark_tip"))
+        self.map_dark_switch.setToolTip(t("settings.map_dark_tip"))
+        self.map_dark_switch.setAccessibleName(self.map_dark_label.text())
         for i, key in enumerate(("settings.map_offline", "settings.map_osm")):
             self.map_box.setItemText(i, t(key))
         self.map_switch.setAccessibleName(self.map_label.text())
@@ -567,6 +574,14 @@ class SettingsOverlay(Overlay):
         self.map_box.setCurrentIndex(max(0, self.map_box.findData(self.state["map_type"]())))
         self.map_box.setEnabled(on)
         self.map_type_label.setEnabled(on)
+        dark = self.state["map_dark"]()
+        self.map_dark_switch.blockSignals(True)
+        self.map_dark_switch.setChecked(dark)
+        self.map_dark_switch.slid = 1.0 if dark else 0.0
+        self.map_dark_switch.blockSignals(False)
+        usable = on and self.state["map_type"]() == "osm"           # the offline map is always dark
+        self.map_dark_switch.setEnabled(usable)
+        self.map_dark_label.setEnabled(usable)
         self.refresh_map_note()
 
     def refresh_map_note(self):
@@ -583,6 +598,10 @@ class SettingsOverlay(Overlay):
 
     def map_switched(self, on):
         self.actions["map_show"](on)
+        self.refresh_map()
+
+    def map_dark_switched(self, on):
+        self.actions["map_dark"](on)
         self.refresh_map()
 
     def map_type_picked(self, index):

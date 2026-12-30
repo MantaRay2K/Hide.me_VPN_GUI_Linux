@@ -55,6 +55,33 @@ check("a PNG is a piece; a web page, an empty answer and a huge file are not",
 check("the program names itself to OpenStreetMap, with its address", maptiles.user_agent().startswith("hideme-vpn-gui/" + config.__version__)
       and config.REPO_URL in maptiles.user_agent())
 
+# --- the dark map pieces ----------------------------------------------------------------------------------------------
+from PyQt6.QtGui import QPainter  # noqa: E402
+
+
+def luminance(argb):
+    return 0.3 * ((argb >> 16) & 255) + 0.59 * ((argb >> 8) & 255) + 0.11 * (argb & 255)
+
+
+osm = {"land": 0xFFF2EFE9, "water": 0xFFAAD3DF, "park": 0xFFCDEBB0, "text": 0xFF000000, "road": 0xFFFFFFFF}
+palette_image = QImage(8, 8, QImage.Format.Format_Indexed8)
+palette_image.setColorTable(list(osm.values()) + [0x00FFFFFF])           # the last colour is see-through
+palette_image.fill(0)
+night = maptiles.darken(palette_image)
+table = night.colorTable()
+check("a dark piece is a palette image with the same number of colours", night.format() == QImage.Format.Format_Indexed8 and len(table) == 6, len(table))
+check("the piece itself is not changed", palette_image.colorTable()[0] == osm["land"])
+check("land and water become dark, text becomes light", luminance(table[0]) < 60 and luminance(table[1]) < 90 and luminance(table[3]) > 150,
+      [hex(c) for c in table])
+check("the hues stay: water is blue, a park is green", (table[1] & 255) > ((table[1] >> 16) & 255) and ((table[2] >> 8) & 255) > ((table[2] >> 16) & 255)
+      and ((table[2] >> 8) & 255) > (table[2] & 255), [hex(c) for c in table])
+check("water is lighter than land (as on a map), a white road is darker than the land", luminance(table[1]) > luminance(table[0]) > luminance(table[4]))
+check("see-through stays see-through", (table[5] >> 24) == 0)
+full = QImage(4, 4, QImage.Format.Format_RGB32)
+full.fill(QColor("#aad3df"))
+check("a full-colour piece is darkened too", maptiles.darken(full).format() == QImage.Format.Format_Indexed8
+      and luminance(maptiles.darken(full).pixel(0, 0)) < 90)
+
 # --- the disk cache -----------------------------------------------------------------------------------------------
 TILES = t.ROOT / "tiles"
 IMG = QImage(256, 256, QImage.Format.Format_RGB32)
@@ -192,7 +219,15 @@ check("OpenStreetMap chosen: pieces were asked for once and all arrived", m.gen 
 check("the pieces are kept on disk", len(list(cache.glob("*.png"))) == len(m.tiles))
 mx, my, left, top = [p for p in maptiles.layout(52.23, 21.01, maptiles.ZOOM, int(m.map_rect().width()), int(m.map_rect().height())) if p[2] <= 5 < p[2] + 256 and p[3] <= 5 < p[3] + 256][0]
 img = m.grab().toImage()
-check("the map is painted from the pieces", QColor(img.pixel(5, placemap.GAP + 5)).rgb() == tile_color(mx, my).rgb(), QColor(img.pixel(5, placemap.GAP + 5)).name())
+px = QColor(img.pixel(5, placemap.GAP + 5)).rgb()
+check("the dark map is the default and is painted from the darkened pieces", placemap.dark(st) and m.dark
+      and px == QColor(maptiles.dark_color(tile_color(mx, my).rgb())).rgb() and px != tile_color(mx, my).rgb(), QColor(px).name())
+gen = m.gen
+m.set_dark(False)
+img = m.grab().toImage()
+check("switched to light: the pieces as they came, and nothing is asked for again", QColor(img.pixel(5, placemap.GAP + 5)).rgb() == tile_color(mx, my).rgb() and m.gen == gen)
+m.set_dark(True)
+check("and dark again", QColor(m.grab().toImage().pixel(5, placemap.GAP + 5)).rgb() == px and m.gen == gen)
 check("the credit is on the map, and clicking it is possible", not m.credit_rect.isEmpty() and m.credit_rect.right() <= m.width())
 check("the log says that pieces were asked for, without the place", any(s.startswith("OpenStreetMap map pieces asked for") for s in seen)
       and not any("Warsaw" in s or "52.2" in s or "21.0" in s or "Belgrade" in s or "44.8" in s for s in seen))
@@ -227,9 +262,20 @@ sp.map_box.setCurrentIndex(1)
 sp.map_box.activated.emit(1)
 check("the kind box: OpenStreetMap is saved and its note warns about the internet", placemap.map_type(st) == "osm" and m.kind == "osm"
       and "OpenStreetMap" in sp.map_note.text() and "internet" in sp.map_note.text(), sp.map_note.text())
+check("the dark switch is the last option of the tab and is on by default", sp.map_dark_switch.isVisible() and sp.map_dark_switch.isChecked()
+      and sp.map_dark_label.y() > max(sp.map_note.y(), sp.map_box.y(), sp.map_switch.y()), (sp.map_dark_label.y(), sp.map_note.y()))
+check("it is usable with the OpenStreetMap map", sp.map_dark_switch.isEnabled() and sp.map_dark_label.isEnabled())
+sp.map_dark_switch.click()
+check("switched off: saved and the map follows", not placemap.dark(st) and not m.dark and not sp.map_dark_switch.isChecked())
+sp.map_dark_switch.click()
+check("switched on again", placemap.dark(st) and m.dark)
+sp.map_switch.click()
+check("the map off: the dark switch is greyed out", not sp.map_dark_switch.isEnabled())
+sp.map_switch.click()
 sp.map_box.setCurrentIndex(0)
 sp.map_box.activated.emit(0)
 check("and back: offline", placemap.map_type(st) == "offline" and m.kind == "offline")
+check("with the offline map (always dark) the dark switch is greyed out, but keeps its state", not sp.map_dark_switch.isEnabled() and sp.map_dark_switch.isChecked())
 
 # --- back to the compact window and a new start ----------------------------------------------------------------------------
 layouts.switch(w, layouts.COMPACT)

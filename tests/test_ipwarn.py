@@ -76,6 +76,43 @@ p.btn_eye.click()
 check("hidden (the eye): no provider, no copy tip", p.values["place"].toolTip() == "" and "Provider" not in p.names["place"].toolTip())
 p.btn_eye.click()
 
+# --- the provider on the line ---------------------------------------------------------------------------------------------
+check("the provider shows in grey after the place, not only as a tooltip", p.isp_label.isVisible() and "Example Telecom Ltd" in p.isp_label.text()
+      and p.isp_label.text().startswith("\u00b7"), p.isp_label.text())
+check("it is on the same line as the place", abs(p.isp_label.geometry().center().y() - p.values["place"].geometry().center().y()) < 4
+      and p.isp_label.geometry().left() >= p.values["place"].geometry().right() - 1)
+p.isp_label.setFixedWidth(60)
+t.pump(app, 0.05)
+check("with little room it is cut with ... (the whole name stays in the tooltip)", p.isp_label.text().endswith("\u2026") and "Example Telecom Ltd" in p.isp_label.toolTip(), p.isp_label.text())
+p.isp_label.setMinimumWidth(0)
+p.isp_label.setMaximumWidth(16777215)
+answer(True, isp="A very long provider name " * 3)
+look(set())
+check("a very long provider does not make the block wider", p.minimumSizeHint().width() < 300, p.minimumSizeHint().width())
+answer(True)
+look(set())
+p.btn_eye.click()
+check("hidden (the eye): the provider is not on the line", p.isp_label.text() == "")
+p.btn_eye.click()
+answer(True, isp="")
+look(set())
+
+
+def gaps():
+    """How far right of the name column the flag and the place start: small, whatever the provider is (the name label must not
+    take the spare room of the line: its text is at its left, so the flag would look far away from it)."""
+    return (p.flag.geometry().left() - p.names["place"].minimumWidth(), p.values["place"].geometry().left() - p.flag.geometry().right())
+
+
+check("no provider in the answer: nothing on the line", p.isp_label.text() == "")
+check("and the flag and the place stay next to the name (the line is not spread out)", max(gaps()) <= 12 and p.flag.isVisible(), gaps())
+answer(True)
+look(set())
+check("with a provider the same", max(gaps()) <= 12, gaps())
+p.btn_eye.click()
+check("hidden: the name, the stars and the line stay together too", max(gaps()) <= 12 and p.isp_label.text() == "", gaps())
+p.btn_eye.click()
+
 # --- the warning ---------------------------------------------------------------------------------------------------------
 answer(False)
 look(set())
@@ -100,6 +137,7 @@ check("the warning is in the log, without the place, the provider or an address"
       and not any("Warsaw" in s or "Example Telecom" in s or "149.102" in s for s in seen))
 check("the warning label fits (nothing cut off) in the compact window", p.values["place"].sizeHint().width() <= p.values["place"].width(),
       (p.values["place"].sizeHint().width(), p.values["place"].width()))
+check("the warning keeps its room; the provider gives way", p.isp_label.geometry().left() >= p.values["place"].geometry().right() - 1)
 QApplication.clipboard().setText("before")
 p.values["place"].clicked.emit()
 check("a click copies the place only, without the warning words", QApplication.clipboard().text() == "Warsaw, Poland", QApplication.clipboard().text())

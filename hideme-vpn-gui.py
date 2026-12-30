@@ -244,14 +244,14 @@ class Window(QWidget):
             self, dict(language=self.apply_language, splash=self.set_splash, updates=self.set_updates_at_start,
                        layout=self.set_layout_start, password=self.do_polkit, cli=self.do_cli_install, tray=self.set_tray, ip=self.set_ip_option,
                        engine=lambda code: self.set_globe_option("engine", code), home=lambda code: self.set_globe_option("home", code),
-                       map_show=self.set_map_show, map_type=self.set_map_type),
+                       map_show=self.set_map_show, map_type=self.set_map_type, map_dark=self.set_map_dark),
             dict(splash=splash_wanted, updates=lambda: updatecheck.wanted(self.appearance.settings),
                  layout=lambda: layouts.start_choice(self.appearance.settings), full=lambda: self.layout_mode == layouts.FULL,
                  cli_installed=clicheck.cli_installed,
                  tray=self.tray.wanted, tray_ok=trayicon.available, ip=lambda: ipinfo.wanted(self.appearance.settings),
                  engine=lambda: self.globe_saved("engine"), home=self.globe_home, homes=self.globe_home_choices,
                  engine_note=self.globe_engine_note, map_show=lambda: placemap.wanted(self.appearance.settings),
-                 map_type=lambda: placemap.map_type(self.appearance.settings)))
+                 map_type=lambda: placemap.map_type(self.appearance.settings), map_dark=lambda: placemap.dark(self.appearance.settings)))
         self.settings_panel.globeRequested.connect(self.open_globe_settings)
         if self.globe_panel is not None:
             self.globe_panel.engineNote.connect(self.settings_panel.refresh_engine_note)
@@ -389,6 +389,12 @@ class Window(QWidget):
         placemap.set_wanted(self.appearance.settings, on)
         logfile.event("option", f"Map under the globe: {logfile.onoff(on)}")
         self.update_map()
+
+    def set_map_dark(self, on):
+        placemap.set_dark(self.appearance.settings, on)
+        logfile.event("option", f"Dark map (OpenStreetMap): {logfile.onoff(on)}")
+        if self.place_map is not None:
+            self.place_map.set_dark(on)
 
     def set_map_type(self, kind):
         placemap.set_map_type(self.appearance.settings, kind)

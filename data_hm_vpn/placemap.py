@@ -12,7 +12,7 @@ No Qt Test and no Qt SVG here."""
 import math
 
 from PyQt6.QtCore import QPointF, QRectF, Qt, QUrl
-from PyQt6.QtGui import QColor, QDesktopServices, QFont, QFontMetrics, QLinearGradient, QPainter, QPen, QPixmap, QPolygonF, QRadialGradient
+from PyQt6.QtGui import QColor, QDesktopServices, QFont, QFontMetrics, QImage, QLinearGradient, QPainter, QPen, QPixmap, QPolygonF, QRadialGradient
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 from data_hm_vpn import config, globedata, logfile, maptiles
@@ -20,7 +20,7 @@ from data_hm_vpn.flags import flag_pixmap
 from data_hm_vpn.globelook import AMBER, DARK, GREEN, rgb
 from data_hm_vpn.i18n import t
 
-SHOW_KEY, TYPE_KEY = "map/show", "map/type"       # settings.ini [map]: shown (default on) / "offline" (default) or "osm"
+SHOW_KEY, TYPE_KEY, DARK_KEY = "map/show", "map/type", "map/dark"   # settings.ini [map]: shown (default on) / "offline" (default) or "osm" / dark (default on)
 TYPES = ("offline", "osm")
 GAP = 8                  # pixels between the globe and the map
 K = 26.0                 # offline map: pixels per degree of latitude (a map about 700 km high; the dots are 10 pixels apart)
@@ -43,6 +43,15 @@ def map_type(settings):
 
 def set_map_type(settings, kind):
     settings.setValue(TYPE_KEY, kind if kind in TYPES else "offline")
+
+
+def dark(settings):
+    """The online map is made dark (the offline map always is)."""
+    return settings.value(DARK_KEY, True, type=bool)
+
+
+def set_dark(settings, on):
+    settings.setValue(DARK_KEY, bool(on))
 
 
 def spot(place):
@@ -102,6 +111,8 @@ class PlaceMap(QWidget):
         self.scene, self.scene_key = None, None
         self.fetcher = None
         self.gen = 0                 # the number of the newest set of pieces asked for
+        self.dark = dark(settings)   # the online map is made dark
+        self.raw = {}                # (x, y) -> QImage of the pieces as they came (the dark ones are made from these)
         self.tiles = {}              # (x, y) -> QPixmap of the set that is on screen
         self.waiting = 0             # pieces of that set still on their way
         self.failed = False          # no piece could be had: the offline map is drawn instead
@@ -126,6 +137,16 @@ class PlaceMap(QWidget):
         self.sync()
         self.update()
 
+    def set_dark(self, on):
+        """The pieces on screen are made dark or light again at once; nothing is downloaded."""
+        if bool(on) != self.dark:
+            self.dark = bool(on)
+            self.tiles = {key: self.pixmap(image) for key, image in self.raw.items()}
+            self.update()
+
+    def pixmap(self, image):
+        return QPixmap.fromImage(maptiles.darken(image) if self.dark else image)
+
     def set_type(self, kind):
         kind = kind if kind in TYPES else "offline"
         if kind != self.kind:
@@ -149,7 +170,7 @@ class PlaceMap(QWidget):
             return
         self.tile_key, self.failed = key, False
         self.gen += 1
-        self.tiles = {}
+        self.raw, self.tiles = {}, {}
         pieces = maptiles.layout(lat, lon, maptiles.ZOOM, int(rect.width()), int(rect.height()))
         self.waiting = len(pieces)
         if self.fetcher is None:
@@ -163,9 +184,10 @@ class PlaceMap(QWidget):
         if gen != self.gen:
             return
         self.waiting -= 1
-        pixmap = QPixmap()
-        if data and pixmap.loadFromData(data):
-            self.tiles[(x, y)] = pixmap
+        image = QImage()
+        if data and image.loadFromData(data):
+            self.raw[(x, y)] = image
+            self.tiles[(x, y)] = self.pixmap(image)
         if self.waiting == 0 and not self.tiles:
             self.failed = True
             logfile.event("map", "No OpenStreetMap map piece could be had: the offline map is shown")
@@ -238,7 +260,7 @@ class PlaceMap(QWidget):
         p.drawPoints(s["own"])
 
     def paint_tiles(self, p, lat, lon, w, h):
-        p.fillRect(QRectF(0, 0, w, h), QColor("#cfd8dc"))
+        p.fillRect(QRectF(0, 0, w, h), QColor("#0c1e34" if self.dark else "#cfd8dc"))      # (what a piece that has not come yet shows)
         for tx, ty, left, top in maptiles.layout(lat, lon, maptiles.ZOOM, int(w), int(h)):
             pixmap = self.tiles.get((tx, ty))
             if pixmap is not None:
@@ -306,10 +328,10 @@ class PlaceMap(QWidget):
         rect = QRectF(w - fm.horizontalAdvance(CREDIT) - 12, h - 17, fm.horizontalAdvance(CREDIT) + 10, 16)
         self.credit_rect = rect.translated(0, GAP)         # in widget pixels, for the click
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(255, 255, 255, 205))
+        p.setBrush(rgb("#000c1b", 200) if self.dark else QColor(255, 255, 255, 205))
         p.drawRoundedRect(rect, 3, 3)
         p.setFont(font)
-        p.setPen(QColor("#0b4a73"))
+        p.setPen(QColor("#8fc8ee" if self.dark else "#0b4a73"))
         p.drawText(rect, int(Qt.AlignmentFlag.AlignCenter), CREDIT)
 
     # ---- the link in the corner of the online map ----------------------------------------------------------------

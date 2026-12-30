@@ -15,6 +15,7 @@ import urllib.request
 from pathlib import Path
 
 from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtGui import QImage, qRgba
 
 from data_hm_vpn import config
 
@@ -62,6 +63,33 @@ def layout(lat, lon, zoom, width, height):
             continue
         for tx in range(math.floor(left / TILE), math.floor((left + width - 1) / TILE) + 1):
             out.append((tx % n, ty, tx * TILE - left, ty * TILE - top))
+    return out
+
+
+# The dark map: "invert, then turn the hues back by 180 degrees" (the trick that web pages use), then the navy of the globe
+# is screened in, so the land is dark navy, the water teal, parks green and the text light. OpenStreetMap's pieces are 8-bit
+# palette images, so only the (up to) 256 palette colours are changed, not the pixels: that costs nothing.
+HUE_BACK = ((-0.574, 1.430, 0.144), (0.426, 0.430, 0.144), (0.426, 1.430, -0.856))      # hue-rotate(180deg)
+DIM = 0.95
+NAVY = (12, 30, 52)
+
+
+def dark_color(argb):
+    """One palette colour, dark."""
+    inverted = (255 - ((argb >> 16) & 255), 255 - ((argb >> 8) & 255), 255 - (argb & 255))
+    out = []
+    for row, navy in zip(HUE_BACK, NAVY):
+        c = max(0.0, min(255.0, sum(k * v for k, v in zip(row, inverted)))) * DIM
+        out.append(int(max(0.0, min(255.0, 255 - (255 - c) * (255 - navy) / 255))))
+    return qRgba(out[0], out[1], out[2], (argb >> 24) & 255)
+
+
+def darken(image):
+    """A dark copy of a piece (the piece itself is not changed). A piece that is not a palette image is made one first."""
+    out = QImage(image)
+    if out.format() != QImage.Format.Format_Indexed8:
+        out = out.convertToFormat(QImage.Format.Format_Indexed8)
+    out.setColorTable([dark_color(c) for c in out.colorTable()])
     return out
 
 
