@@ -11,6 +11,7 @@ install stays: kept settings win); uninstall can keep or delete them.
 import os
 import shlex
 import shutil
+import zipfile
 from pathlib import Path
 
 from data_hm_vpn.config import APP_ID, DATA_DIR
@@ -55,19 +56,44 @@ def state():
     return "installed" if is_installed() else "missing"
 
 
-def copy_settings(source, target):
-    """Copy settings.ini, locations.json and marks.json from folder `source` to folder `target`; what `target` already has stays.
-    Returns the names copied."""
+def has_settings(folder):
+    return any((Path(folder) / name).is_file() for name in SETTINGS_FILES)
+
+
+def settings_differ(source, target):
+    """The settings files that both folders have and that are not the same: the two sets disagree (the install asks which to use)."""
+    source, target = Path(source), Path(target)
+    if source.resolve() == target.resolve():
+        return []
+    return [name for name in SETTINGS_FILES if (source / name).is_file() and (target / name).is_file()
+            and (source / name).read_bytes() != (target / name).read_bytes()]
+
+
+def copy_settings(source, target, overwrite=False):
+    """Copy settings.ini, locations.json and marks.json from folder `source` to folder `target`. What `target` already has stays,
+    unless `overwrite` (the user chose the settings of the copy that installs). Returns the names copied."""
     source, target = Path(source), Path(target)
     if source.resolve() == target.resolve():
         return []
     copied = []
     for name in SETTINGS_FILES:
-        if (source / name).is_file() and not (target / name).exists():
+        if (source / name).is_file() and (overwrite or not (target / name).exists()):
             target.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source / name, target / name)
             copied.append(name)
     return copied
+
+
+def export_settings(folder, destination):
+    """Pack the settings in `folder` into the zip file `destination`. Returns the names packed; no settings is an OSError."""
+    folder = Path(folder)
+    names = [name for name in SETTINGS_FILES if (folder / name).is_file()]
+    if not names:
+        raise OSError("there are no settings to export")
+    with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED) as pack:
+        for name in names:
+            pack.write(folder / name, name)
+    return names
 
 
 def delete_settings(folder):

@@ -16,6 +16,7 @@ downloaded.parent.mkdir(parents=True, exist_ok=True)
 downloaded.write_text("#!/bin/sh\n# a fake AppImage\n")
 os.environ.pop("APPIMAGE", None)
 gui = t.load_gui()
+import zipfile  # noqa: E402
 from data_hm_vpn import appinstall, config, installpanel, launcher, layouts  # noqa: E402
 from PyQt6.QtWidgets import QApplication  # noqa: E402
 
@@ -132,6 +133,86 @@ t.pump(app, 0.05)
 up.btn_delete.click()
 check("Delete settings: it uninstalls and the data folder is gone", wait_for(lambda: not appinstall.is_installed() and sp.btn_app.isEnabled()) and not data.exists(), sp.app_line.text())
 
+# two different sets of settings: the user chooses
+sp.btn_app.click()
+wait_for(lambda: appinstall.is_installed() and sp.btn_app.isEnabled())
+sp.btn_app.click()
+t.pump(app, 0.05)
+w.uninstall_panel.btn_keep.click()
+wait_for(lambda: not appinstall.is_installed() and sp.btn_app.isEnabled())
+(data / "settings.ini").write_text("the old installed settings")
+w.appearance.settings.setValue("splash", False)
+w.appearance.settings.sync()
+mine = (config.USER_DIR / "settings.ini").read_bytes()
+check("the settings of the copy and the kept ones differ", appinstall.settings_differ(config.USER_DIR, data) == ["settings.ini"], appinstall.settings_differ(config.USER_DIR, data))
+cp = w.choose_panel
+sp.btn_app.click()
+t.pump(app, 0.1)
+check("install asks which settings to use: installed, this copy's, or Close", cp.isVisible() and cp.btn_installed.text() == "Use installed settings"
+      and cp.btn_portable.text() == "Use this copy's settings" and cp.btn_close.isVisible() and not appinstall.is_installed())
+cp.btn_close.click()
+t.pump(app, 0.1)
+check("Close: nothing is installed", not appinstall.is_installed() and not cp.isVisible())
+sp.btn_app.click()
+t.pump(app, 0.05)
+cp.btn_installed.click()
+check("Use installed settings: it installs and the old ones stay", wait_for(lambda: appinstall.is_installed() and sp.btn_app.isEnabled())
+      and (data / "settings.ini").read_text() == "the old installed settings")
+sp.btn_app.click()
+t.pump(app, 0.05)
+w.uninstall_panel.btn_keep.click()
+wait_for(lambda: not appinstall.is_installed() and sp.btn_app.isEnabled())
+sp.btn_app.click()
+t.pump(app, 0.05)
+cp.btn_portable.click()
+check("Use this copy's settings: it installs and its settings replace the old ones", wait_for(lambda: appinstall.is_installed() and sp.btn_app.isEnabled())
+      and (data / "settings.ini").read_bytes() == mine)
+check("the same settings on both sides: no question", appinstall.settings_differ(config.USER_DIR, data) == [])
+a, b = Path(tempfile.mkdtemp(prefix="hm-a-")), Path(tempfile.mkdtemp(prefix="hm-b-"))
+(a / "settings.ini").write_text("A")
+(b / "settings.ini").write_text("B")
+appinstall.copy_settings(a, b)
+kept = (b / "settings.ini").read_text()
+appinstall.copy_settings(a, b, overwrite=True)
+check("copy_settings: without overwrite the target's file stays, with it the source's file replaces it", kept == "B" and (b / "settings.ini").read_text() == "A", kept)
+
+# export at uninstall
+(data / "marks.json").write_text('{"favorites": ["pl"]}')
+real_dialog = installpanel.QFileDialog.getSaveFileName
+target = home / "Export" / "mine"
+target.parent.mkdir(exist_ok=True)
+installpanel.QFileDialog.getSaveFileName = staticmethod(lambda *a, **k: (str(target), "Zip (*.zip)"))
+sp.btn_app.click()
+t.pump(app, 0.1)
+up = w.uninstall_panel
+check("uninstall offers Export settings, enabled when there are settings", up.btn_export.text() == "Export settings ..." and up.btn_export.isEnabled())
+up.btn_export.click()
+t.pump(app, 0.1)
+pack = target.with_name("mine.zip")
+check("export: a zip with the settings, .zip added to the name", pack.is_file() and sorted(zipfile.ZipFile(pack).namelist()) == ["marks.json", "settings.ini"]
+      and zipfile.ZipFile(pack).read("marks.json") == b'{"favorites": ["pl"]}', pack.exists())
+check("... the window says where, and stays open to choose Keep or Delete", up.isVisible() and f"Exported to {pack}" in up.export_note.text(), up.export_note.text())
+installpanel.QFileDialog.getSaveFileName = staticmethod(lambda *a, **k: ("", ""))
+up.export_state = None
+up.btn_export.click()
+check("a cancelled file window changes nothing", up.export_state is None and up.isVisible())
+installpanel.QFileDialog.getSaveFileName = staticmethod(lambda *a, **k: ("/nonexistent-folder/x.zip", ""))
+up.btn_export.click()
+check("a place that cannot be written: the note says it failed", up.export_state and up.export_state[0] == "failed" and "Could not export" in up.export_note.text(), up.export_note.text())
+check("while a file window is open the panel does not close itself", up.keep_open is False)
+installpanel.QFileDialog.getSaveFileName = real_dialog
+up.btn_keep.click()
+wait_for(lambda: not appinstall.is_installed() and sp.btn_app.isEnabled())
+shutil.rmtree(data, ignore_errors=True)
+sp.btn_app.click()
+wait_for(lambda: appinstall.is_installed() and sp.btn_app.isEnabled())
+shutil.rmtree(data, ignore_errors=True)
+sp.btn_app.click()
+t.pump(app, 0.1)
+check("nothing to export: the button is greyed out", not up.btn_export.isEnabled())
+up.btn_delete.click()
+wait_for(lambda: not appinstall.is_installed() and sp.btn_app.isEnabled())
+
 # the installed copy removes itself
 sp.btn_app.click()
 wait_for(lambda: appinstall.is_installed() and sp.btn_app.isEnabled())
@@ -139,7 +220,7 @@ os.environ["APPIMAGE"] = str(copy_file)
 quits, spawned = [], []
 w.quit_after_uninstall = lambda: quits.append(1)
 real_popen = installpanel.subprocess.Popen
-installpanel.subprocess.Popen = lambda args, **kw: spawned.append(args)
+installpanel.subprocess.Popen = lambda args, **kw: spawned.append(args) if args[0] == "/bin/sh" else real_popen(args, **kw)   # (other programs, like the theme check, run as usual)
 sp.btn_app.click()
 t.pump(app, 0.05)
 check("the installed copy warns that it closes", up.isVisible() and up.closing.isVisible())
@@ -156,7 +237,7 @@ os.environ["APPIMAGE"] = str(downloaded)
 real_install = launcher.install_launcher
 
 
-def broken(quiet=False):
+def broken(quiet=False, **kw):
     raise OSError("No space left on device")
 
 

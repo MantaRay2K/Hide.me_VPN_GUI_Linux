@@ -71,7 +71,7 @@ from data_hm_vpn.countries import name_of, place, places  # noqa: E402
 from data_hm_vpn.countrylist import CountryList  # noqa: E402
 from data_hm_vpn.launcher import clean_env, desktop_file_installed  # noqa: E402
 from data_hm_vpn.i18n import t  # noqa: E402
-from data_hm_vpn.installpanel import InstallJob, UninstallOverlay  # noqa: E402
+from data_hm_vpn.installpanel import ChooseSettingsOverlay, InstallJob, UninstallOverlay  # noqa: E402
 from data_hm_vpn.locations import (  # noqa: E402
     ENABLE_SINGLE, Fetcher, START_SINGLE, active_locations, code_of_unit, enabled_locations, load_codes, unit_of,
 )
@@ -240,13 +240,13 @@ class Window(QWidget):
         self.tray = trayicon.TrayController(self, self.appearance.settings)   # the icon is only made when the option is on
         self.settings_panel = SettingsOverlay(
             self, dict(language=self.apply_language, splash=self.set_splash, updates=self.set_updates_at_start,
-                       layout=self.set_layout_start, password=self.do_polkit, cli=self.do_cli_install, update_list=self.do_update_list, app=self.do_app_toggle, tray=self.set_tray, ip=self.set_ip_option, autostart=self.set_autostart,
+                       layout=self.set_layout_start, password=self.do_polkit, cli=self.do_cli_install, update_list=self.do_update_list, app=self.do_app_toggle, tray=self.set_tray, ip=self.set_ip_option, autostart=self.set_autostart, autostart_hidden=self.set_autostart_hidden,
                        engine=lambda code: self.set_globe_option("engine", code), home=lambda code: self.set_globe_option("home", code),
                        map_show=self.set_map_show, map_type=self.set_map_type, map_dark=self.set_map_dark),
             dict(splash=splash_wanted, updates=lambda: updatecheck.wanted(self.appearance.settings),
                  layout=lambda: layouts.start_choice(self.appearance.settings), full=lambda: self.layout_mode == layouts.FULL,
                  cli_installed=clicheck.cli_installed,
-                 tray=self.tray.wanted, tray_ok=trayicon.available, ip=lambda: ipinfo.wanted(self.appearance.settings), autostart=autostart.is_on,
+                 tray=self.tray.wanted, tray_ok=trayicon.available, ip=lambda: ipinfo.wanted(self.appearance.settings), autostart=autostart.is_on, autostart_hidden=lambda: autostart.hidden_wanted(self.appearance.settings),
                  engine=lambda: self.globe_saved("engine"), home=self.globe_home, homes=self.globe_home_choices,
                  engine_note=self.globe_engine_note, map_show=lambda: placemap.wanted(self.appearance.settings),
                  map_type=lambda: placemap.map_type(self.appearance.settings), map_dark=lambda: placemap.dark(self.appearance.settings)))
@@ -258,6 +258,8 @@ class Window(QWidget):
         self.updates.report.connect(self.log)
         self.uninstall_panel = UninstallOverlay(self)        # "keep or delete your settings?" before an uninstall (Settings > Installs)
         self.uninstall_panel.chosen.connect(self.do_app_uninstall)
+        self.choose_panel = ChooseSettingsOverlay(self)      # "which settings?" when an install finds two different sets
+        self.choose_panel.chosen.connect(self.start_install)
         self.install_job = InstallJob(self)
         self.install_job.done.connect(self.on_app_job_done)
         self.app_closes = False
@@ -275,8 +277,8 @@ class Window(QWidget):
         self.refresh_state(force=True, select=True)
         self.update_buttons()
         self.update_theme_button()
-        if autostart.refresh():
-            self.log("Auto start at boot: the entry now starts " + autostart.command())
+        if autostart.refresh(self.autostart_hidden()):
+            self.log("Auto start at boot: the entry now starts " + autostart.command(self.autostart_hidden()))
         self.log_settings()
         self.tray.apply()          # the tray icon, when the option is on
 
@@ -381,14 +383,38 @@ class Window(QWidget):
     def set_autostart(self, on):
         """The switch "Auto start at boot": the entry in the desktop's autostart folder (data_hm_vpn/autostart.py)."""
         try:
-            autostart.enable() if on else autostart.disable()
+            autostart.enable(self.autostart_hidden()) if on else autostart.disable()
         except OSError as error:
             self.log(f"✗ Could not change the auto start entry: {error}")
             logfile.error("option", f"Auto start at boot could not be changed: {error}")
             self.settings_panel.refresh()                 # the switch goes back to what is really there
             return
         logfile.event("option", f"Auto start at boot: {logfile.onoff(on)}")
-        self.log("Auto start at boot: " + ("on (" + autostart.command() + ")" if on else "off"))
+        self.log("Auto start at boot: " + ("on (" + autostart.command(self.autostart_hidden()) + ")" if on else "off"))
+
+    def autostart_hidden(self):
+        return autostart.hidden_wanted(self.appearance.settings)
+
+    def set_autostart_hidden(self, on):
+        """The switch "Auto start hidden in the system tray": the entry's command line gets (or loses) --hidden."""
+        autostart.set_hidden_wanted(self.appearance.settings, on)
+        logfile.event("option", f"Auto start hidden in the system tray: {logfile.onoff(on)}")
+        self.log("Auto start hidden in the system tray: " + ("on" if on else "off"))
+        try:
+            autostart.refresh(on)
+        except OSError as error:
+            self.log(f"✗ Could not change the auto start entry: {error}")
+
+    def start_hidden(self):
+        """Started with --hidden (by the auto start entry): stay in the tray, no window, when the tray icon is there.
+        Without a tray icon the window opens as usual: a program nobody can reach is worse than a window at login."""
+        if self.tray.in_use():
+            self.log("Started hidden in the system tray (click the tray icon to open the window)")
+            logfile.event("start", "Started hidden in the system tray")
+            return True
+        self.log("--hidden ignored: there is no tray icon (switch on the tray option), the window opens")
+        logfile.event("start", "--hidden ignored: no tray icon")
+        return False
 
     # ---- the map of the place under the globe (full window only; data_hm_vpn/placemap.py) ----------------------------------
     def update_map(self):
@@ -956,14 +982,21 @@ class Window(QWidget):
     def do_app_toggle(self):
         """The Install / Uninstall button: install at once; for an uninstall first ask whether to keep the settings."""
         state = appinstall.state()
+        self.appearance.settings.sync()                # the settings on disk are up to date (they are copied, or exported)
         if state == "installed":
             self.uninstall_panel.open_for(appinstall.running_installed_copy())
         elif state == "missing":
-            self.appearance.settings.sync()            # the copy of the settings that goes along is up to date
+            if appinstall.settings_differ(config.USER_DIR, appinstall.installed_data_dir()):
+                self.choose_panel.open()               # two different sets of settings: the user chooses (-> start_install)
+            else:
+                self.start_install(False)
+
+    def start_install(self, use_this_copys_settings):
+        if appinstall.state() == "missing":
             self.settings_panel.set_app_busy(t("settings.app_installing"))
             self.log("Installing Hide.me VPN GUI to the system (application launcher) …")
             logfile.event("service", "Installing Hide.me VPN GUI into the application launcher")
-            self.install_job.start("install")
+            self.install_job.start("install", overwrite_settings=use_this_copys_settings)
 
     def do_app_uninstall(self, delete_settings):
         self.app_closes = appinstall.running_installed_copy()
@@ -981,7 +1014,7 @@ class Window(QWidget):
         self.log("✓ Hide.me VPN GUI is installed: look for it in the Internet section of your application launcher" if action == "install"
                  else "✓ Hide.me VPN GUI is removed from the application launcher")
         logfile.event("service", f"Application launcher: {action} done")
-        autostart.refresh()                 # (an entry that is on starts the installed copy from now on)
+        autostart.refresh(self.autostart_hidden())      # (an entry that is on starts the installed copy from now on)
         if action == "uninstall" and self.app_closes:
             self.log("This copy was the installed one: closing now")
             QTimer.singleShot(1500, self.quit_after_uninstall)
@@ -1118,6 +1151,7 @@ def main():
         # properly; until then, keep that one message out of the terminal.
         rules = os.environ.get("QT_LOGGING_RULES", "")
         os.environ["QT_LOGGING_RULES"] = (rules + ";" if rules else "") + "qt.qpa.services=false"
+    hidden_start = "--hidden" in sys.argv[1:]       # (the auto start entry, with "start hidden in the tray")
     app = QApplication(sys.argv)
     logfile.install_excepthook()
     logfile.started(__version__, config.USER_DIR)
@@ -1126,7 +1160,7 @@ def main():
     if installed:
         app.setDesktopFileName(APP_ID)
     app.setWindowIcon(app_icon())
-    splash = make_splash()
+    splash = None if hidden_start else make_splash()      # (no splash when it starts hidden)
     if splash:
         splash.show()
         app.processEvents()  # paint it before building the main window
@@ -1134,7 +1168,8 @@ def main():
     app.aboutToQuit.connect(lambda: (win.note_closing(), logfile.stopped()))
 
     def open_window():
-        win.show()
+        if not (hidden_start and win.start_hidden()):
+            win.show()
         win.check_updates_at_start()
         if splash:
             splash.close()

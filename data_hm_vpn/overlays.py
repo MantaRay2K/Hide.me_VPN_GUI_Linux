@@ -52,6 +52,7 @@ class Overlay(QWidget):
     """
 
     WIDTH = 330   # the card's width; a panel with wider rows says its own
+    keep_open = False   # True while a file window of this panel is open (that window takes the focus, and the panel must not close)
 
     def __init__(self, parent):
         super().__init__(parent)
@@ -135,7 +136,8 @@ class Overlay(QWidget):
     def eventFilter(self, obj, event):
         if event.type() == QEvent.Type.Resize:
             self.setGeometry(obj.rect())
-        elif event.type() == QEvent.Type.WindowDeactivate and self.isVisible() and QApplication.activePopupWidget() is None:
+        elif (event.type() == QEvent.Type.WindowDeactivate and self.isVisible() and QApplication.activePopupWidget() is None
+              and not self.keep_open):
             self.dismiss()      # (an open drop-down list is part of the panel, not another app)
         return False
 
@@ -312,7 +314,7 @@ class SettingsOverlay(Overlay):
         body.setContentsMargins(24, 18, 24, 0)
 
         self.lang_label, self.splash_label, self.updates_label, self.layout_label = QLabel(), QLabel(), QLabel(), QLabel()
-        self.tray_label, self.ip_label, self.auto_label = QLabel(), QLabel(), QLabel()
+        self.tray_label, self.ip_label, self.auto_label, self.hidden_label = QLabel(), QLabel(), QLabel(), QLabel()
         self.lang_box, self.layout_box = QComboBox(), QComboBox()
         self.lang_box.setIconSize(QSize(20, 15))
         for box in (self.lang_box, self.layout_box):
@@ -331,6 +333,10 @@ class SettingsOverlay(Overlay):
         self.ip_switch.toggled.connect(actions["ip"])
         self.auto_switch = ToggleSwitch()             # auto start at boot (2.5)
         self.auto_switch.toggled.connect(actions["autostart"])
+        self.hidden_switch = ToggleSwitch()           # ... and then without a window, only the tray icon
+        self.hidden_switch.toggled.connect(actions["autostart_hidden"])
+        self.auto_switch.toggled.connect(lambda _on: self.refresh_hidden_switch())
+        self.tray_switch.toggled.connect(lambda _on: self.refresh_hidden_switch())
         self.tabs = StyledTabs()               # General | VPN | Globe+Map | Installs
         general, gen = self.make_page()
         vpn_page, vpn = self.make_page()
@@ -338,7 +344,8 @@ class SettingsOverlay(Overlay):
         installs, ins = self.make_page()
         for label, control in ((self.lang_label, self.lang_box), (self.splash_label, self.splash_switch),
                                (self.updates_label, self.updates_switch), (self.layout_label, self.layout_box),
-                               (self.tray_label, self.tray_switch), (self.ip_label, self.ip_switch), (self.auto_label, self.auto_switch)):
+                               (self.tray_label, self.tray_switch), (self.ip_label, self.ip_switch), (self.auto_label, self.auto_switch),
+                               (self.hidden_label, self.hidden_switch)):
             gen.addLayout(self.row(label, control))
         gen.addStretch(1)
 
@@ -471,7 +478,7 @@ class SettingsOverlay(Overlay):
             b.setAutoDefault(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
         self.stops = [self.tabs.tabBar(), self.lang_box, self.splash_switch, self.updates_switch, self.layout_box, self.tray_switch,
-                      self.ip_switch, self.auto_switch, self.btn_update, self.btn_globe, self.engine_box, self.home_box, self.map_switch, self.map_box, self.map_dark_switch, self.btn_cli, self.btn_app, self.btn_password, self.btn_close]
+                      self.ip_switch, self.auto_switch, self.hidden_switch, self.btn_update, self.btn_globe, self.engine_box, self.home_box, self.map_switch, self.map_box, self.map_dark_switch, self.btn_cli, self.btn_app, self.btn_password, self.btn_close]
         self.retranslate()
         self.refresh()
 
@@ -519,6 +526,9 @@ class SettingsOverlay(Overlay):
         self.auto_label.setText(t("settings.autostart"))
         self.auto_label.setToolTip(t("settings.autostart_tip"))
         self.auto_switch.setToolTip(t("settings.autostart_tip"))
+        self.hidden_label.setText(t("settings.autostart_hidden"))
+        self.hidden_label.setToolTip(t("settings.autostart_hidden_tip"))
+        self.hidden_switch.setToolTip(t("settings.autostart_hidden_tip"))
         self.tabs.setTabText(0, t("settings.tab_general"))
         self.tabs.setTabText(1, t("settings.tab_vpn"))
         self.tabs.setTabText(2, "Globe+Map")           # English only, like the globe settings on that tab
@@ -546,12 +556,17 @@ class SettingsOverlay(Overlay):
         self.refresh_map_note()
         for control, label in ((self.lang_box, self.lang_label), (self.splash_switch, self.splash_label),
                                (self.updates_switch, self.updates_label), (self.layout_box, self.layout_label),
-                               (self.tray_switch, self.tray_label), (self.ip_switch, self.ip_label), (self.auto_switch, self.auto_label)):
+                               (self.tray_switch, self.tray_label), (self.ip_switch, self.ip_label), (self.auto_switch, self.auto_label),
+                               (self.hidden_switch, self.hidden_label)):
             control.setAccessibleName(label.text())
         self.btn_cli.setToolTip(t("settings.cli_install_tip"))
         self.refresh_cli()
         self.refresh_app()
         self.refresh_password()
+
+    def refresh_hidden_switch(self):
+        """"Auto start hidden in the system tray" only makes sense with auto start on and a tray icon to open the window from."""
+        self.hidden_switch.setEnabled(self.auto_switch.isChecked() and self.tray_switch.isChecked() and self.state["tray_ok"]())
 
     def refresh_app(self):
         """Installs tab: is hide.me VPN in the application launcher? One button installs or uninstalls it. Only an AppImage can do it."""
@@ -609,11 +624,13 @@ class SettingsOverlay(Overlay):
         self.lang_box.blockSignals(False)
         self.tray_switch.setEnabled(self.state["tray_ok"]())      # greyed out on a desktop without a system tray
         for switch, on in ((self.splash_switch, self.state["splash"]()), (self.updates_switch, self.state["updates"]()),
-                           (self.tray_switch, self.state["tray"]()), (self.ip_switch, self.state["ip"]()), (self.auto_switch, self.state["autostart"]())):
+                           (self.tray_switch, self.state["tray"]()), (self.ip_switch, self.state["ip"]()), (self.auto_switch, self.state["autostart"]()),
+                           (self.hidden_switch, self.state["autostart_hidden"]())):
             switch.blockSignals(True)
             switch.setChecked(on)
             switch.slid = 1.0 if on else 0.0
             switch.blockSignals(False)
+        self.refresh_hidden_switch()
         self.layout_box.setCurrentIndex(max(0, self.layout_box.findData(self.state["layout"]())))
         self.refresh_cli()
         self.refresh_app()

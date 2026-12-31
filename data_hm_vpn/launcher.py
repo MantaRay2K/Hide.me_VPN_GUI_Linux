@@ -57,7 +57,7 @@ def desktop_file_installed():
 # --------------------------------------------------------------------------
 # Install / uninstall launcher (runs before Qt is imported)
 # --------------------------------------------------------------------------
-def install_launcher(quiet=False):
+def install_launcher(quiet=False, overwrite_settings=False):
     """Install the menu entry and the program. Returns the program's path. quiet: print nothing (the Settings button uses it)."""
     home = Path.home()
     bin_dir = home / ".local" / "bin"
@@ -76,7 +76,7 @@ def install_launcher(quiet=False):
             half.chmod(0o755)
             os.replace(half, target)
         target.chmod(0o755)
-        appinstall.copy_settings(config.USER_DIR, target.parent / DATA_DIR.name)      # the settings come along (kept ones stay)
+        appinstall.copy_settings(config.USER_DIR, target.parent / DATA_DIR.name, overwrite=overwrite_settings)      # the settings come along (kept ones stay)
     else:  # copy script + data_hm_vpn/, and put a link to it in ~/.local/bin
         source, script = SCRIPT_FILE, lib_dir / f"{APP_ID}.py"
         if source != script.resolve():
