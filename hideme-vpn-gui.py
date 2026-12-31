@@ -65,7 +65,7 @@ except ImportError:
 # Helpers
 # --------------------------------------------------------------------------
 from data_hm_vpn.flags import FLAG_PNG_B64, flag_emoji, flag_pixmap, make_flag_icon  # noqa: E402  (the app uses make_flag_icon; the tests the rest)
-from data_hm_vpn import appinstall, clicheck, cliinstall, conntimer, countries, countrylist, globecfg, globedata, i18n, ipinfo, language, layouts, locations, logfile, overlays, placemap, settings, theme, trayicon, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
+from data_hm_vpn import appinstall, autostart, clicheck, cliinstall, conntimer, countries, countrylist, globecfg, globedata, i18n, ipinfo, language, layouts, locations, logfile, overlays, placemap, settings, theme, trayicon, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
 from data_hm_vpn.config import APP_ID, AUTHOR, CREDIT, LICENSE_NAME, LICENSE_URL, REPO_URL  # noqa: E402
 from data_hm_vpn.countries import name_of, place, places  # noqa: E402
 from data_hm_vpn.countrylist import CountryList  # noqa: E402
@@ -240,13 +240,13 @@ class Window(QWidget):
         self.tray = trayicon.TrayController(self, self.appearance.settings)   # the icon is only made when the option is on
         self.settings_panel = SettingsOverlay(
             self, dict(language=self.apply_language, splash=self.set_splash, updates=self.set_updates_at_start,
-                       layout=self.set_layout_start, password=self.do_polkit, cli=self.do_cli_install, update_list=self.do_update_list, app=self.do_app_toggle, tray=self.set_tray, ip=self.set_ip_option,
+                       layout=self.set_layout_start, password=self.do_polkit, cli=self.do_cli_install, update_list=self.do_update_list, app=self.do_app_toggle, tray=self.set_tray, ip=self.set_ip_option, autostart=self.set_autostart,
                        engine=lambda code: self.set_globe_option("engine", code), home=lambda code: self.set_globe_option("home", code),
                        map_show=self.set_map_show, map_type=self.set_map_type, map_dark=self.set_map_dark),
             dict(splash=splash_wanted, updates=lambda: updatecheck.wanted(self.appearance.settings),
                  layout=lambda: layouts.start_choice(self.appearance.settings), full=lambda: self.layout_mode == layouts.FULL,
                  cli_installed=clicheck.cli_installed,
-                 tray=self.tray.wanted, tray_ok=trayicon.available, ip=lambda: ipinfo.wanted(self.appearance.settings),
+                 tray=self.tray.wanted, tray_ok=trayicon.available, ip=lambda: ipinfo.wanted(self.appearance.settings), autostart=autostart.is_on,
                  engine=lambda: self.globe_saved("engine"), home=self.globe_home, homes=self.globe_home_choices,
                  engine_note=self.globe_engine_note, map_show=lambda: placemap.wanted(self.appearance.settings),
                  map_type=lambda: placemap.map_type(self.appearance.settings), map_dark=lambda: placemap.dark(self.appearance.settings)))
@@ -275,6 +275,8 @@ class Window(QWidget):
         self.refresh_state(force=True, select=True)
         self.update_buttons()
         self.update_theme_button()
+        if autostart.refresh():
+            self.log("Auto start at boot: the entry now starts " + autostart.command())
         self.log_settings()
         self.tray.apply()          # the tray icon, when the option is on
 
@@ -358,7 +360,8 @@ class Window(QWidget):
         logfile.event("option", f"Language: {i18n.current()}; appearance: {self.appearance.mode}; "
                       f"splash screen: {logfile.onoff(splash_wanted())}; "
                       f"check for updates at start: {logfile.onoff(updatecheck.wanted(s))}; "
-                      f"close button hides to the system tray: {logfile.onoff(trayicon.wanted(s))}")
+                      f"close button hides to the system tray: {logfile.onoff(trayicon.wanted(s))}; "
+                      f"auto start at boot: {logfile.onoff(autostart.is_on())}")
         tags = {tag: sorted(c for c in self.marks.tags if self.marks.has_tag(c, tag)) for tag in SERVICE_TAGS}
         logfile.event("marks", "Favorites: {}; Recent: {}; ".format(" ".join(self.marks.favorites) or "none",
                                                                    " ".join(self.recent) or "none")
@@ -374,6 +377,18 @@ class Window(QWidget):
 
     def set_ip_option(self, on):
         self.ip_panel.set_option(on)
+
+    def set_autostart(self, on):
+        """The switch "Auto start at boot": the entry in the desktop's autostart folder (data_hm_vpn/autostart.py)."""
+        try:
+            autostart.enable() if on else autostart.disable()
+        except OSError as error:
+            self.log(f"✗ Could not change the auto start entry: {error}")
+            logfile.error("option", f"Auto start at boot could not be changed: {error}")
+            self.settings_panel.refresh()                 # the switch goes back to what is really there
+            return
+        logfile.event("option", f"Auto start at boot: {logfile.onoff(on)}")
+        self.log("Auto start at boot: " + ("on (" + autostart.command() + ")" if on else "off"))
 
     # ---- the map of the place under the globe (full window only; data_hm_vpn/placemap.py) ----------------------------------
     def update_map(self):
@@ -946,26 +961,27 @@ class Window(QWidget):
         elif state == "missing":
             self.appearance.settings.sync()            # the copy of the settings that goes along is up to date
             self.settings_panel.set_app_busy(t("settings.app_installing"))
-            self.log("Installing hide.me VPN to the system (application launcher) …")
-            logfile.event("service", "Installing hide.me VPN into the application launcher")
+            self.log("Installing Hide.me VPN GUI to the system (application launcher) …")
+            logfile.event("service", "Installing Hide.me VPN GUI into the application launcher")
             self.install_job.start("install")
 
     def do_app_uninstall(self, delete_settings):
         self.app_closes = appinstall.running_installed_copy()
         self.settings_panel.set_app_busy(t("settings.app_removing"))
-        self.log("Removing hide.me VPN from the system" + (" and deleting its settings" if delete_settings else " (settings are kept)") + " …")
-        logfile.event("service", f"Uninstalling hide.me VPN from the application launcher; settings: {'deleted' if delete_settings else 'kept'}")
+        self.log("Removing Hide.me VPN GUI from the system" + (" and deleting its settings" if delete_settings else " (settings are kept)") + " …")
+        logfile.event("service", f"Uninstalling Hide.me VPN GUI from the application launcher; settings: {'deleted' if delete_settings else 'kept'}")
         self.install_job.start("uninstall", delete_settings, self.app_closes)
 
     def on_app_job_done(self, action, error):
         self.settings_panel.set_app_busy("", error)
         if error:
-            self.log(f"✗ Could not {action} hide.me VPN: {error}")
+            self.log(f"✗ Could not {action} Hide.me VPN GUI: {error}")
             logfile.error("service", f"The {action} into the application launcher failed: {error}")
             return
-        self.log("✓ hide.me VPN is installed: look for it in the Internet section of your application launcher" if action == "install"
-                 else "✓ hide.me VPN is removed from the application launcher")
+        self.log("✓ Hide.me VPN GUI is installed: look for it in the Internet section of your application launcher" if action == "install"
+                 else "✓ Hide.me VPN GUI is removed from the application launcher")
         logfile.event("service", f"Application launcher: {action} done")
+        autostart.refresh()                 # (an entry that is on starts the installed copy from now on)
         if action == "uninstall" and self.app_closes:
             self.log("This copy was the installed one: closing now")
             QTimer.singleShot(1500, self.quit_after_uninstall)

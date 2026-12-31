@@ -12,10 +12,10 @@ Type=Application
 Name=hide.me VPN
 {generic}
 {comment}
-Exec="{exec}"
+Exec={exec}
 Icon={icon}
 Terminal=false
-Categories=Network;Security;
+{extra}Categories=Network;Security;
 StartupWMClass={app_id}
 """
 
@@ -29,9 +29,10 @@ def desktop_lines(field, key, default):
     return "\n".join(line.replace("\\", "\\\\") for line in lines)    # a backslash is an escape in .desktop files
 
 
-def desktop_text(target, icon):
+def desktop_text(target, icon, command=None, extra=""):
+    """The menu entry. `command`: the whole Exec line when it is not just one program in quotes; `extra`: more lines (autostart)."""
     return DESKTOP_ENTRY.format(
-        exec=target, app_id=APP_ID, icon=icon,
+        exec=command or f'"{target}"', extra=extra, app_id=APP_ID, icon=icon,
         generic=desktop_lines("GenericName", "desktop.generic_name", "VPN Control"),
         comment=desktop_lines("Comment", "desktop.comment", "Start, stop and enable hide.me VPN locations"))
 
@@ -105,6 +106,9 @@ def install_launcher(quiet=False):
 def uninstall_launcher(quiet=False):
     """Remove the menu entry, the icon and the program. The settings next to an AppImage copy stay (appinstall.delete_settings)."""
     home = Path.home()
+    from data_hm_vpn import autostart       # (here: autostart.py needs this file)
+    if autostart.points_to_installed_copy():
+        autostart.disable()                 # it would start something that is gone
     for p in (
         home / ".local" / "bin" / APP_ID,
         home / ".local" / "bin" / f"{APP_ID}.AppImage",

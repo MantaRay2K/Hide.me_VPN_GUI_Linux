@@ -97,17 +97,17 @@ def wait_for(cond, seconds=6.0):
     return cond()
 
 
-check("not installed: the line says so and the button says Install", sp.btn_app.isVisible() and sp.btn_app.text() == "Install hide.me VPN to the system"
+check("not installed: the line says so and the button says Install", sp.btn_app.isVisible() and sp.btn_app.text() == "Install Hide.me VPN GUI to the system"
       and "not installed" in sp.app_line.text() and sp.app_note.isVisible() and "Internet section" in sp.app_note.text(), (sp.btn_app.text(), sp.app_line.text()))
 check("the Settings panel still fits in the window with the longer Installs tab", sp.card.height() <= w.height() - 8, (sp.card.height(), w.height()))
 w.appearance.settings.setValue("splash", True)
 sp.btn_app.click()
 check("a click installs: while it works the button is greyed out and the line says so", not sp.btn_app.isEnabled() and sp.app_line.text() == "Installing ...", sp.app_line.text())
 check("... and it ends installed", wait_for(lambda: appinstall.is_installed() and sp.btn_app.isEnabled()), sp.app_line.text())
-check("the button now says Uninstall, the line says it is installed", sp.btn_app.text() == "Uninstall hide.me VPN from the system" and sp.app_line.text() == tr("settings.app_installed"), (sp.btn_app.text(), sp.app_line.text()))
-check("the note changed to what an uninstall does", "Removes hide.me VPN" in sp.app_note.text())
+check("the button now says Uninstall, the line says it is installed", sp.btn_app.text() == "Uninstall Hide.me VPN GUI from the system" and sp.app_line.text() == tr("settings.app_installed"), (sp.btn_app.text(), sp.app_line.text()))
+check("the note changed to what an uninstall does", "Removes Hide.me VPN GUI" in sp.app_note.text())
 check("the settings came along into the installed copy's own folder", (data / "settings.ini").is_file(), sorted(p.name for p in data.iterdir()) if data.exists() else "no folder")
-check("the log says it", "hide.me VPN is installed" in w.logw.toPlainText())
+check("the log says it", "Hide.me VPN GUI is installed" in w.logw.toPlainText())
 
 up = w.uninstall_panel
 sp.btn_app.click()
@@ -122,7 +122,7 @@ t.pump(app, 0.05)
 up.btn_keep.click()
 check("Keep settings: it uninstalls", wait_for(lambda: not appinstall.is_installed() and sp.btn_app.isEnabled()), sp.app_line.text())
 check("... the copy and the entry are gone, the settings stay, the button says Install again",
-      not copy_file.exists() and not entry.exists() and (data / "settings.ini").is_file() and sp.btn_app.text() == "Install hide.me VPN to the system")
+      not copy_file.exists() and not entry.exists() and (data / "settings.ini").is_file() and sp.btn_app.text() == "Install Hide.me VPN GUI to the system")
 (data / "settings.ini").write_text("kept for later")
 sp.btn_app.click()
 wait_for(lambda: appinstall.is_installed() and sp.btn_app.isEnabled())

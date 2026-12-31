@@ -48,6 +48,7 @@ run "IP provider tooltip and warning"      test_ipwarn.py
 run "coordinates, VPN tab, test button"    test_coords.py
 run "copy flash and Copied message"        test_copyflash.py
 run "install to the system (AppImage)"     test_appinstall.py
+run "auto start at boot"                   test_autostart.py
 run "map of the place under the globe"     test_placemap.py
 run "GAS light/dark switch"                test_gas_theme.py
 run "Settings in four tabs"                test_settings_tabs.py

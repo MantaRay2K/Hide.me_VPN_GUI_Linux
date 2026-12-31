@@ -28,9 +28,9 @@ tabs = sp.tabs
 check("four tabs: General, VPN, Globe+Map, Installs", [tabs.tabText(i) for i in range(tabs.count())] == ["General", "VPN", "Globe+Map", "Installs"],
       [tabs.tabText(i) for i in range(tabs.count())])
 on = lambda i, *widgets: all(tabs.widget(i).isAncestorOf(x) for x in widgets)   # noqa: E731
-check("General: language, splash, updates, layout, the tray option and the IP address option",
-      on(0, sp.lang_box, sp.splash_switch, sp.updates_switch, sp.layout_box, sp.tray_switch, sp.ip_switch,
-         sp.lang_label, sp.splash_label, sp.updates_label, sp.layout_label, sp.tray_label, sp.ip_label))
+check("General: language, splash, updates, layout, the tray option, the IP address option and auto start at boot",
+      on(0, sp.lang_box, sp.splash_switch, sp.updates_switch, sp.layout_box, sp.tray_switch, sp.ip_switch, sp.auto_switch,
+         sp.lang_label, sp.splash_label, sp.updates_label, sp.layout_label, sp.tray_label, sp.ip_label, sp.auto_label))
 check("VPN: the update-list button (first, at the top), its state line and the text that says the options come at v3.0",
       on(1, sp.btn_update, sp.list_note, sp.vpn_soon))
 tabs.setCurrentIndex(1)
@@ -54,11 +54,11 @@ t.pump(app, 0.1)
 check("it opens on General again, even when it was left on another tab", tabs.currentIndex() == 0)
 
 # the keyboard
-sp.ip_switch.setFocus()
+sp.auto_switch.setFocus()
 sp.focusNextPrevChild(True)
 check("Tab from the last General control goes to Close (what is on a hidden tab is skipped)", app.focusWidget() is sp.btn_close, app.focusWidget())
 sp.focusNextPrevChild(False)
-check("Shift+Tab goes back", app.focusWidget() is sp.ip_switch, app.focusWidget())
+check("Shift+Tab goes back", app.focusWidget() is sp.auto_switch, app.focusWidget())
 sp.tabs.tabBar().setFocus()
 sp.focusNextPrevChild(True)
 check("Tab from the tab bar goes into the page", app.focusWidget() is sp.lang_box, app.focusWidget())

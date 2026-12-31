@@ -312,7 +312,7 @@ class SettingsOverlay(Overlay):
         body.setContentsMargins(24, 18, 24, 0)
 
         self.lang_label, self.splash_label, self.updates_label, self.layout_label = QLabel(), QLabel(), QLabel(), QLabel()
-        self.tray_label, self.ip_label = QLabel(), QLabel()
+        self.tray_label, self.ip_label, self.auto_label = QLabel(), QLabel(), QLabel()
         self.lang_box, self.layout_box = QComboBox(), QComboBox()
         self.lang_box.setIconSize(QSize(20, 15))
         for box in (self.lang_box, self.layout_box):
@@ -329,6 +329,8 @@ class SettingsOverlay(Overlay):
         self.tray_switch.toggled.connect(actions["tray"])
         self.ip_switch = ToggleSwitch()
         self.ip_switch.toggled.connect(actions["ip"])
+        self.auto_switch = ToggleSwitch()             # auto start at boot (2.5)
+        self.auto_switch.toggled.connect(actions["autostart"])
         self.tabs = StyledTabs()               # General | VPN | Globe+Map | Installs
         general, gen = self.make_page()
         vpn_page, vpn = self.make_page()
@@ -336,7 +338,7 @@ class SettingsOverlay(Overlay):
         installs, ins = self.make_page()
         for label, control in ((self.lang_label, self.lang_box), (self.splash_label, self.splash_switch),
                                (self.updates_label, self.updates_switch), (self.layout_label, self.layout_box),
-                               (self.tray_label, self.tray_switch), (self.ip_label, self.ip_switch)):
+                               (self.tray_label, self.tray_switch), (self.ip_label, self.ip_switch), (self.auto_label, self.auto_switch)):
             gen.addLayout(self.row(label, control))
         gen.addStretch(1)
 
@@ -469,7 +471,7 @@ class SettingsOverlay(Overlay):
             b.setAutoDefault(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
         self.stops = [self.tabs.tabBar(), self.lang_box, self.splash_switch, self.updates_switch, self.layout_box, self.tray_switch,
-                      self.ip_switch, self.btn_update, self.btn_globe, self.engine_box, self.home_box, self.map_switch, self.map_box, self.map_dark_switch, self.btn_cli, self.btn_app, self.btn_password, self.btn_close]
+                      self.ip_switch, self.auto_switch, self.btn_update, self.btn_globe, self.engine_box, self.home_box, self.map_switch, self.map_box, self.map_dark_switch, self.btn_cli, self.btn_app, self.btn_password, self.btn_close]
         self.retranslate()
         self.refresh()
 
@@ -514,6 +516,9 @@ class SettingsOverlay(Overlay):
         self.ip_label.setText(t("settings.ip"))
         self.ip_label.setToolTip(t("settings.ip_tip"))
         self.ip_switch.setToolTip(t("settings.ip_tip"))
+        self.auto_label.setText(t("settings.autostart"))
+        self.auto_label.setToolTip(t("settings.autostart_tip"))
+        self.auto_switch.setToolTip(t("settings.autostart_tip"))
         self.tabs.setTabText(0, t("settings.tab_general"))
         self.tabs.setTabText(1, t("settings.tab_vpn"))
         self.tabs.setTabText(2, "Globe+Map")           # English only, like the globe settings on that tab
@@ -541,7 +546,7 @@ class SettingsOverlay(Overlay):
         self.refresh_map_note()
         for control, label in ((self.lang_box, self.lang_label), (self.splash_switch, self.splash_label),
                                (self.updates_switch, self.updates_label), (self.layout_box, self.layout_label),
-                               (self.tray_switch, self.tray_label), (self.ip_switch, self.ip_label)):
+                               (self.tray_switch, self.tray_label), (self.ip_switch, self.ip_label), (self.auto_switch, self.auto_label)):
             control.setAccessibleName(label.text())
         self.btn_cli.setToolTip(t("settings.cli_install_tip"))
         self.refresh_cli()
@@ -604,7 +609,7 @@ class SettingsOverlay(Overlay):
         self.lang_box.blockSignals(False)
         self.tray_switch.setEnabled(self.state["tray_ok"]())      # greyed out on a desktop without a system tray
         for switch, on in ((self.splash_switch, self.state["splash"]()), (self.updates_switch, self.state["updates"]()),
-                           (self.tray_switch, self.state["tray"]()), (self.ip_switch, self.state["ip"]())):
+                           (self.tray_switch, self.state["tray"]()), (self.ip_switch, self.state["ip"]()), (self.auto_switch, self.state["autostart"]())):
             switch.blockSignals(True)
             switch.setChecked(on)
             switch.slid = 1.0 if on else 0.0
