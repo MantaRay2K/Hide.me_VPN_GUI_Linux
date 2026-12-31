@@ -4,7 +4,7 @@ from PyQt6.QtCore import QEvent, QRectF, QSize, QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette, QPen
 from PyQt6.QtWidgets import QApplication, QComboBox, QGridLayout, QHBoxLayout, QLabel, QPushButton, QStackedWidget, QVBoxLayout, QWidget
 
-from data_hm_vpn import globecfg, i18n, language, logfile, placemap
+from data_hm_vpn import appinstall, globecfg, i18n, language, logfile, placemap
 from data_hm_vpn.flags import flag_pixmap
 from data_hm_vpn.config import CREDIT, LICENSE_NAME, LICENSE_URL, RELEASES_URL, REPO_URL, __version__
 from data_hm_vpn.countries import name_of
@@ -352,6 +352,14 @@ class SettingsOverlay(Overlay):
         self.password_line.setWordWrap(True)
         self.btn_password = QPushButton()
         self.btn_password.clicked.connect(lambda: actions["password"](self.password_action))
+        self.app_line = QLabel()          # hide.me VPN itself in the application launcher (2.5): its state, one button, what it does
+        self.app_line.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        self.app_line.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.app_line.setWordWrap(True)
+        self.btn_app = QPushButton()
+        self.btn_app.clicked.connect(lambda: actions["app"]())
+        self.app_busy = ""                # the words while the install or the uninstall is running
+        self.app_failed = ""              # the error of the last try, shown in the state line
         self.btn_globe = QPushButton(self.GLOBE_BUTTON)
         self.btn_globe.clicked.connect(self.open_globe)
         self.globe_hint = QLabel()
@@ -387,6 +395,11 @@ class SettingsOverlay(Overlay):
         if big.pointSizeF() > 0:
             big.setPointSizeF(big.pointSizeF() + 2.0)
         self.vpn_soon.setFont(big)
+        self.app_note = QLabel()           # what the install / uninstall button does (Installs tab)
+        self.app_note.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.app_note.setWordWrap(True)
+        self.app_note.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        self.app_note.setFont(small)
         vpn.addWidget(self.btn_update)
         vpn.addWidget(self.list_note)
         vpn.addStretch(1)
@@ -394,6 +407,10 @@ class SettingsOverlay(Overlay):
         vpn.addStretch(1)
         ins.addWidget(self.cli_line)
         ins.addWidget(self.btn_cli)
+        ins.addSpacing(10)
+        ins.addWidget(self.app_line)
+        ins.addWidget(self.btn_app)
+        ins.addWidget(self.app_note)
         ins.addSpacing(10)
         ins.addWidget(self.password_line)
         ins.addWidget(self.btn_password)
@@ -447,12 +464,12 @@ class SettingsOverlay(Overlay):
         body.addWidget(self.tabs)
         body.addSpacing(6)
         body.addWidget(self.btn_close, 0, Qt.AlignmentFlag.AlignHCenter)
-        for b in (self.btn_update, self.btn_cli, self.btn_password, self.btn_globe, self.btn_close):
+        for b in (self.btn_update, self.btn_cli, self.btn_app, self.btn_password, self.btn_globe, self.btn_close):
             b.setMinimumHeight(32)
             b.setAutoDefault(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
         self.stops = [self.tabs.tabBar(), self.lang_box, self.splash_switch, self.updates_switch, self.layout_box, self.tray_switch,
-                      self.ip_switch, self.btn_update, self.btn_globe, self.engine_box, self.home_box, self.map_switch, self.map_box, self.map_dark_switch, self.btn_cli, self.btn_password, self.btn_close]
+                      self.ip_switch, self.btn_update, self.btn_globe, self.engine_box, self.home_box, self.map_switch, self.map_box, self.map_dark_switch, self.btn_cli, self.btn_app, self.btn_password, self.btn_close]
         self.retranslate()
         self.refresh()
 
@@ -528,7 +545,29 @@ class SettingsOverlay(Overlay):
             control.setAccessibleName(label.text())
         self.btn_cli.setToolTip(t("settings.cli_install_tip"))
         self.refresh_cli()
+        self.refresh_app()
         self.refresh_password()
+
+    def refresh_app(self):
+        """Installs tab: is hide.me VPN in the application launcher? One button installs or uninstalls it. Only an AppImage can do it."""
+        mode = appinstall.state()
+        words = {"script": ("settings.app_script", "", ""),
+                 "missing": ("settings.app_missing", "settings.app_install", "settings.app_note_install"),
+                 "installed": ("settings.app_installed", "settings.app_uninstall", "settings.app_note_uninstall")}[mode]
+        line = self.app_busy or (t("settings.app_failed", error=self.app_failed) if self.app_failed else t(words[0]))
+        self.app_line.setText(line)
+        self.btn_app.setHidden(mode == "script")
+        self.app_note.setHidden(mode == "script")
+        self.btn_app.setEnabled(not self.app_busy)
+        if mode != "script":
+            self.btn_app.setText(t(words[1]))
+            self.app_note.setText(t(words[2]))
+        self.fit_tabs()
+
+    def set_app_busy(self, words="", error=""):
+        """The main window: the install or uninstall is running (`words`), or it ended (with `error`, if it failed)."""
+        self.app_busy, self.app_failed = words, error
+        self.refresh_app()
 
     def refresh_cli(self):
         """The line says whether the hide.me CLI program is installed. The button is always there: Install, or (when it is
@@ -572,6 +611,7 @@ class SettingsOverlay(Overlay):
             switch.blockSignals(False)
         self.layout_box.setCurrentIndex(max(0, self.layout_box.findData(self.state["layout"]())))
         self.refresh_cli()
+        self.refresh_app()
         self.refresh_password()
         homes = self.state["homes"]()          # without the map data there is no globe: its two options are hidden
         for widget in self.globe_rows:

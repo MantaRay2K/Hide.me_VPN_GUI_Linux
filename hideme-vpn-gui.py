@@ -65,12 +65,13 @@ except ImportError:
 # Helpers
 # --------------------------------------------------------------------------
 from data_hm_vpn.flags import FLAG_PNG_B64, flag_emoji, flag_pixmap, make_flag_icon  # noqa: E402  (the app uses make_flag_icon; the tests the rest)
-from data_hm_vpn import clicheck, cliinstall, conntimer, countries, countrylist, globecfg, globedata, i18n, ipinfo, language, layouts, locations, logfile, overlays, placemap, settings, theme, trayicon, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
+from data_hm_vpn import appinstall, clicheck, cliinstall, conntimer, countries, countrylist, globecfg, globedata, i18n, ipinfo, language, layouts, locations, logfile, overlays, placemap, settings, theme, trayicon, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
 from data_hm_vpn.config import APP_ID, AUTHOR, CREDIT, LICENSE_NAME, LICENSE_URL, REPO_URL  # noqa: E402
 from data_hm_vpn.countries import name_of, place, places  # noqa: E402
 from data_hm_vpn.countrylist import CountryList  # noqa: E402
 from data_hm_vpn.launcher import clean_env, desktop_file_installed  # noqa: E402
 from data_hm_vpn.i18n import t  # noqa: E402
+from data_hm_vpn.installpanel import InstallJob, UninstallOverlay  # noqa: E402
 from data_hm_vpn.locations import (  # noqa: E402
     ENABLE_SINGLE, Fetcher, START_SINGLE, active_locations, code_of_unit, enabled_locations, load_codes, unit_of,
 )
@@ -239,7 +240,7 @@ class Window(QWidget):
         self.tray = trayicon.TrayController(self, self.appearance.settings)   # the icon is only made when the option is on
         self.settings_panel = SettingsOverlay(
             self, dict(language=self.apply_language, splash=self.set_splash, updates=self.set_updates_at_start,
-                       layout=self.set_layout_start, password=self.do_polkit, cli=self.do_cli_install, update_list=self.do_update_list, tray=self.set_tray, ip=self.set_ip_option,
+                       layout=self.set_layout_start, password=self.do_polkit, cli=self.do_cli_install, update_list=self.do_update_list, app=self.do_app_toggle, tray=self.set_tray, ip=self.set_ip_option,
                        engine=lambda code: self.set_globe_option("engine", code), home=lambda code: self.set_globe_option("home", code),
                        map_show=self.set_map_show, map_type=self.set_map_type, map_dark=self.set_map_dark),
             dict(splash=splash_wanted, updates=lambda: updatecheck.wanted(self.appearance.settings),
@@ -255,6 +256,11 @@ class Window(QWidget):
         self.settings_btn.clicked.connect(self.settings_panel.open)
         self.updates = UpdateOverlay(self, self.open_url)
         self.updates.report.connect(self.log)
+        self.uninstall_panel = UninstallOverlay(self)        # "keep or delete your settings?" before an uninstall (Settings > Installs)
+        self.uninstall_panel.chosen.connect(self.do_app_uninstall)
+        self.install_job = InstallJob(self)
+        self.install_job.done.connect(self.on_app_job_done)
+        self.app_closes = False
         self.favfull = FavoritesFullOverlay(self)
         self.favfull.chosen.connect(self.swap_favorite)
         self.connecting = ConnectingOverlay(self)
@@ -930,6 +936,42 @@ class Window(QWidget):
             return
         self.settings_panel.btn_cli.setEnabled(False)
         self.cli_timer.start()
+
+    # ---- hide.me VPN itself in the application launcher (Settings > Installs; data_hm_vpn/appinstall.py, installpanel.py) --------------
+    def do_app_toggle(self):
+        """The Install / Uninstall button: install at once; for an uninstall first ask whether to keep the settings."""
+        state = appinstall.state()
+        if state == "installed":
+            self.uninstall_panel.open_for(appinstall.running_installed_copy())
+        elif state == "missing":
+            self.appearance.settings.sync()            # the copy of the settings that goes along is up to date
+            self.settings_panel.set_app_busy(t("settings.app_installing"))
+            self.log("Installing hide.me VPN to the system (application launcher) …")
+            logfile.event("service", "Installing hide.me VPN into the application launcher")
+            self.install_job.start("install")
+
+    def do_app_uninstall(self, delete_settings):
+        self.app_closes = appinstall.running_installed_copy()
+        self.settings_panel.set_app_busy(t("settings.app_removing"))
+        self.log("Removing hide.me VPN from the system" + (" and deleting its settings" if delete_settings else " (settings are kept)") + " …")
+        logfile.event("service", f"Uninstalling hide.me VPN from the application launcher; settings: {'deleted' if delete_settings else 'kept'}")
+        self.install_job.start("uninstall", delete_settings, self.app_closes)
+
+    def on_app_job_done(self, action, error):
+        self.settings_panel.set_app_busy("", error)
+        if error:
+            self.log(f"✗ Could not {action} hide.me VPN: {error}")
+            logfile.error("service", f"The {action} into the application launcher failed: {error}")
+            return
+        self.log("✓ hide.me VPN is installed: look for it in the Internet section of your application launcher" if action == "install"
+                 else "✓ hide.me VPN is removed from the application launcher")
+        logfile.event("service", f"Application launcher: {action} done")
+        if action == "uninstall" and self.app_closes:
+            self.log("This copy was the installed one: closing now")
+            QTimer.singleShot(1500, self.quit_after_uninstall)
+
+    def quit_after_uninstall(self):
+        QApplication.quit()
 
     def cli_term_check(self):
         """Every second: is the terminal that runs the installer still open? When it is closed, look again for the program."""

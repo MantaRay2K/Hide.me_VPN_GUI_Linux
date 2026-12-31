@@ -4,7 +4,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from data_hm_vpn import i18n
+from data_hm_vpn import appinstall, config, i18n
 from data_hm_vpn.config import APP_ID, DATA_DIR, ICON_FILE, SCRIPT_FILE
 
 DESKTOP_ENTRY = """[Desktop Entry]
@@ -56,7 +56,8 @@ def desktop_file_installed():
 # --------------------------------------------------------------------------
 # Install / uninstall launcher (runs before Qt is imported)
 # --------------------------------------------------------------------------
-def install_launcher():
+def install_launcher(quiet=False):
+    """Install the menu entry and the program. Returns the program's path. quiet: print nothing (the Settings button uses it)."""
     home = Path.home()
     bin_dir = home / ".local" / "bin"
     app_dir = home / ".local" / "share" / "applications"
@@ -69,8 +70,12 @@ def install_launcher():
     if appimage:  # one self-contained file
         source, target = Path(appimage), bin_dir / f"{APP_ID}.AppImage"
         if source.resolve() != target.resolve():
-            shutil.copy2(source, target)
+            half = target.with_name(target.name + ".part")      # (a copy that is running cannot be written over, but it can be replaced)
+            shutil.copy2(source, half)
+            half.chmod(0o755)
+            os.replace(half, target)
         target.chmod(0o755)
+        appinstall.copy_settings(config.USER_DIR, target.parent / DATA_DIR.name)      # the settings come along (kept ones stay)
     else:  # copy script + data_hm_vpn/, and put a link to it in ~/.local/bin
         source, script = SCRIPT_FILE, lib_dir / f"{APP_ID}.py"
         if source != script.resolve():
@@ -92,10 +97,13 @@ def install_launcher():
     )
     if shutil.which("update-desktop-database"):
         subprocess.run(["update-desktop-database", str(app_dir)], check=False, env=clean_env())
-    print(f"Installed. Look for “hide.me VPN” in your application menu.\n  {target}")
+    if not quiet:
+        print(f"Installed. Look for “hide.me VPN” in your application menu.\n  {target}")
+    return target
 
 
-def uninstall_launcher():
+def uninstall_launcher(quiet=False):
+    """Remove the menu entry, the icon and the program. The settings next to an AppImage copy stay (appinstall.delete_settings)."""
     home = Path.home()
     for p in (
         home / ".local" / "bin" / APP_ID,
@@ -109,4 +117,5 @@ def uninstall_launcher():
     (lib_dir / f"{APP_ID}.py").unlink(missing_ok=True)
     if lib_dir.is_dir() and not any(lib_dir.iterdir()):
         lib_dir.rmdir()
-    print("Removed.")
+    if not quiet:
+        print("Removed.")
