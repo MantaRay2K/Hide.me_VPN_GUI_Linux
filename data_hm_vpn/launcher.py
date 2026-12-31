@@ -112,6 +112,8 @@ def uninstall_launcher(quiet=False):
     for p in (
         home / ".local" / "bin" / APP_ID,
         home / ".local" / "bin" / f"{APP_ID}.AppImage",
+        home / ".local" / "bin" / f"{APP_ID}.AppImage.old",       # (kept by an update for one round)
+        home / ".local" / "bin" / f"{APP_ID}.AppImage.part",
         home / ".local" / "share" / "applications" / f"{APP_ID}.desktop",
         home / ".local" / "share" / "icons" / "hicolor" / "256x256" / "apps" / f"{APP_ID}.png",
     ):

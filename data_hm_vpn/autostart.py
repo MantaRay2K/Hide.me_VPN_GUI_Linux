@@ -33,20 +33,21 @@ def set_hidden_wanted(settings, on):
     settings.setValue(HIDDEN_KEY, bool(on))
 
 
-def command(hidden=False):
-    """The Exec line of the entry: what starts at boot (with --hidden: without a window, in the tray)."""
+def command(hidden=False, appimage=None):
+    """The Exec line of the entry: what starts at boot (with --hidden: without a window, in the tray).
+    `appimage`: the file to start instead of the one that runs now (after an update that saved a new portable file)."""
     if appinstall.is_installed():
         text = f'"{appinstall.installed_copy()}"'
-    elif appinstall.running_appimage():
-        text = f'"{appinstall.running_appimage()}"'
+    elif appimage or appinstall.running_appimage():
+        text = f'"{appimage or appinstall.running_appimage()}"'
     else:
         text = f'"{sys.executable}" "{SCRIPT_FILE}"'
     return text + (" --hidden" if hidden else "")
 
 
-def entry_text(hidden=False):
+def entry_text(hidden=False, appimage=None):
     icon = APP_ID if (Path.home() / ".local/share/icons/hicolor/256x256/apps" / f"{APP_ID}.png").is_file() else "network-vpn"
-    return launcher.desktop_text(None, icon, command=command(hidden), extra=EXTRA)
+    return launcher.desktop_text(None, icon, command=command(hidden, appimage), extra=EXTRA)
 
 
 def is_on():
@@ -60,11 +61,11 @@ def points_to_installed_copy():
         return False
 
 
-def enable(hidden=False):
+def enable(hidden=False, appimage=None):
     path = entry_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     half = path.with_name(path.name + ".part")
-    half.write_text(entry_text(hidden))
+    half.write_text(entry_text(hidden, appimage))
     os.replace(half, path)
 
 
@@ -72,14 +73,14 @@ def disable():
     entry_path().unlink(missing_ok=True)
 
 
-def refresh(hidden=False):
+def refresh(hidden=False, appimage=None):
     """With the option on: make the entry start what would start now. True when it was rewritten."""
     if not is_on():
         return False
     try:
-        if entry_path().read_text() == entry_text(hidden):
+        if entry_path().read_text() == entry_text(hidden, appimage):
             return False
-        enable(hidden)
+        enable(hidden, appimage)
     except OSError:
         return False
     return True

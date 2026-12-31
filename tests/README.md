@@ -37,6 +37,8 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `test_placemap.py` | the map of the place under the globe (2.4): tile maths and disk cache of OpenStreetMap pieces (files, never the network), the offline and the online map, when it shows instead of the splash picture (eye, Settings switch, IP option, no place), the dark map pieces and switch, the Globe+Map options, nothing but "pieces asked for" in the log |
 | `test_cliinstall.py` | the Install button for the hide.me CLI program: the terminal that is chosen, the script with a fake download and fake `sudo`, the Settings line and button, no terminal, a fake terminal that is closed |
 | `test_updatestart.py` | the option "Check for updates at start": off by default, saved, quiet check that opens the update panel only when there is news |
+| `test_update.py` | the update engine (2.5) with a fake release folder: checksum file, installed copy replaced (`.old` kept), a portable file saved next to the old one, every way it can fail (nothing changed), cancel, the auto start entry, uninstall removing `.old` |
+| `test_updatewindow.py` | the Update button of the version window and the update window (2.5): bar at least 2 s, working -> fading -> COMPLETED, failure, Cancel in the middle and too late |
 | `test_logfile.py` | the log file hideme-vpn-gui.log: a whole run (start, close, crash), service actions, options, favorites and marks, errors, size limit, an unwritable folder |
 | `test_functional.py` | Start / Stop / Enable / Disable, one-location-at-a-time, search, outside changes, list position at start |
 | `test_errors.py` | failed start (+ journal tail), missing hide.me CLI program, cancelled password prompt, busy state |

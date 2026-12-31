@@ -41,6 +41,8 @@ run "language setting and menu"          test_language.py
 run "hide.me CLI check and warning"        test_clicheck.py
 run "long texts (nothing cut off)"         test_padded.py
 run "check for updates at start"           test_updatestart.py
+run "update engine (download, check, put in place)" test_update.py
+run "update button and update window"      test_updatewindow.py
 run "connection timer"                     test_conntimer.py
 run "system tray option"                   test_tray.py
 run "IP address block"                     test_ipinfo.py

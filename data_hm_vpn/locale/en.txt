@@ -34,6 +34,21 @@ update.available_detail = You have v{mine}. Get v{latest} from Releases.
 update.newer = Newer than the latest release
 update.latest = Latest release: v{latest}
 update.current = You’re up to date
+update.now = Update now
+update.available_detail_now = You have v{mine}. Press Update now to get v{latest}.
+update.working = Updating…
+update.step_download = Downloading v{version}…
+update.step_check = Checking the download…
+update.step_run = Trying the new version…
+update.step_install = Putting it in place…
+update.done = The update is finished
+update.completed = Completed
+update.done_installed = Hide.me VPN GUI v{version} is installed. It starts the next time you open the program.
+update.done_portable = The new version is saved next to this file as {name}. Open that file to use it; this one stays as it is.
+update.cancel = Cancel
+update.cancelling = Cancelling…
+update.cancelled = Update cancelled. Nothing was changed.
+update.failed = The update did not work. Nothing was changed.
 
 # ---- Favorites full
 favfull.message = All {max} favorite slots are full. To add {new}, first unselect one of these:

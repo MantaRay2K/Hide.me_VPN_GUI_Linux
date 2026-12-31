@@ -4,6 +4,8 @@
 #   bash packaging/build-appimage.sh
 #
 # Output: dist/hideme-vpn-gui-<version>-x86_64.AppImage   (version comes from the script)
+# Test build for the update feature (2.5): APP_VERSION=0.1 bash packaging/build-appimage.sh makes an AppImage that says it is
+#         version 0.1 (name and --version; the files in the repo stay as they are), so that it can update itself to a newer one.
 # Needs:  python3 (with venv), curl, internet access. FUSE is NOT needed.
 # How:    python-appimage supplies a relocatable Python 3.12; PyQt6 is pip-installed into it;
 #         unused Qt parts are pruned (340 MB -> ~140 MB); appimagetool + the new static
@@ -18,7 +20,8 @@ PYTHON_VERSION="3.12"
 # BASE_IMAGE=/path/python3.12.x-cp312-cp312-manylinux2014_x86_64.AppImage uses a downloaded Python image (when GitHub's API says 403)
 PYQT6_VERSION="${PYQT6_VERSION:-6.12.1}"      # pinned for repeatable builds; override to upgrade
 APP_ID="hideme-vpn-gui"
-VERSION="$(python3 "$REPO/$APP_ID.py" --version | awk '{print $NF}')"
+VERSION="${APP_VERSION:-$(python3 "$REPO/$APP_ID.py" --version | awk '{print $NF}')}"
+[[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "!! the version '$VERSION' is not a number like 2.5"; exit 1; }
 OUT="$APP_ID-$VERSION-x86_64.AppImage"
 
 echo "==> Building $OUT (PyQt6 $PYQT6_VERSION, Python $PYTHON_VERSION)"
@@ -66,6 +69,11 @@ mkdir -p "$APPDIR/data_hm_vpn/images" "$APPDIR/data_hm_vpn/locale"
 cp "$REPO"/data_hm_vpn/*.py "$REPO"/data_hm_vpn/*.qml "$REPO"/data_hm_vpn/globe.bin "$APPDIR/data_hm_vpn/"   # code, the 3D scene and the map data
 cp "$REPO"/data_hm_vpn/images/*.png "$APPDIR/data_hm_vpn/images/"
 cp "$REPO"/data_hm_vpn/locale/*.txt "$APPDIR/data_hm_vpn/locale/"
+if [ -n "${APP_VERSION:-}" ]; then      # a test build with another version number (only the copy in the AppDir changes)
+  sed -i "s/^__version__ = \".*\"/__version__ = \"$APP_VERSION\"/" "$APPDIR/data_hm_vpn/config.py"
+  grep -q "^__version__ = \"$APP_VERSION\"" "$APPDIR/data_hm_vpn/config.py" || { echo "!! could not set the test version"; exit 1; }
+  echo "==> TEST BUILD: this AppImage says it is version $APP_VERSION"
+fi
 for code in en el hu; do
   [ -f "$APPDIR/data_hm_vpn/locale/$code.txt" ] || { echo "!! language file $code.txt is missing in the AppDir"; exit 1; }
 done

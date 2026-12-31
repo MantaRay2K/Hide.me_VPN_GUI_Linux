@@ -10,7 +10,7 @@ bad=0
 ok()   { echo "ok    $1"; }
 fail() { echo "FAIL  $1"; bad=$((bad + 1)); }
 
-want="$(sed -n 's/^__version__ = "\(.*\)".*/\1/p' "$REPO/data_hm_vpn/config.py")"
+want="${APP_VERSION:-$(sed -n 's/^__version__ = "\(.*\)".*/\1/p' "$REPO/data_hm_vpn/config.py")}"      # (APP_VERSION: a test build, see packaging/build-appimage.sh)
 got="$("$A" --version 2>&1)"
 [ "$got" = "hide.me VPN GUI $want" ] && ok "--version -> $got" || fail "--version gave '$got' (expected $want)"
 

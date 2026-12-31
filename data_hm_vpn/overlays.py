@@ -4,7 +4,7 @@ from PyQt6.QtCore import QEvent, QRectF, QSize, QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette, QPen
 from PyQt6.QtWidgets import QApplication, QComboBox, QGridLayout, QHBoxLayout, QLabel, QPushButton, QStackedWidget, QVBoxLayout, QWidget
 
-from data_hm_vpn import appinstall, globecfg, i18n, language, logfile, placemap
+from data_hm_vpn import appinstall, globecfg, i18n, language, logfile, placemap, updater
 from data_hm_vpn.flags import flag_pixmap
 from data_hm_vpn.config import CREDIT, LICENSE_NAME, LICENSE_URL, RELEASES_URL, REPO_URL, __version__
 from data_hm_vpn.countries import name_of
@@ -207,9 +207,11 @@ class UpdateOverlay(Overlay):
     NAME = "Update window"   # for the log file
 
     report = pyqtSignal(str)   # one English line about every check, for the log window
+    update_requested = pyqtSignal(str)   # the Update button: the tag of the release to get (the main window opens the update window)
 
     def __init__(self, parent, on_open):
         super().__init__(parent)
+        self.latest_tag = ""      # the newest release the last check found
         self.checking = False
         self.quiet = False        # True: the check at start, which opens this panel only if there is news
         self.may_open = None      # asked before opening the panel on its own: is the window free?
@@ -227,16 +229,27 @@ class UpdateOverlay(Overlay):
         body.addWidget(self.detail)
         body.addSpacing(4)
 
+        self.btn_update = QPushButton()             # only when there is a newer release and this is an AppImage (see show_result)
+        self.btn_update.clicked.connect(lambda: self.update_requested.emit(self.latest_tag))
+        self.btn_update.setVisible(False)
+        body.addWidget(self.btn_update)
         self.btn_releases, self.btn_github = self.add_buttons(
             body,
             ("", lambda: on_open(RELEASES_URL)),
             ("", lambda: on_open(REPO_URL)))
+        self.stops.insert(0, self.btn_update)       # (Tab skips it while it is hidden)
+        self.btn_update.setMinimumHeight(32)
+        self.btn_update.setAutoDefault(True)
+        self.btn_update.setCursor(Qt.CursorShape.PointingHandCursor)
         self.retranslate()
 
     def retranslate(self):
         super().retranslate()
         self.btn_releases.setText(t("update.releases"))
         self.btn_github.setText(t("button.github"))
+        self.btn_update.setText(t("update.now"))
+        if self.latest_tag and not self.btn_update.isHidden():
+            self.detail.setText(t("update.available_detail_now", mine=__version__, latest=updater.version_text(self.latest_tag)))
 
     def open(self):
         self.quiet = False     # the person asked: show the answer whatever it is
@@ -255,6 +268,7 @@ class UpdateOverlay(Overlay):
 
     def begin(self):
         self.checking = True
+        self.btn_update.setVisible(False)
         self.pill.show_state("checking", t("update.checking"))
         self.detail.setText(t("update.asking"))
         self.detail.setToolTip("")
@@ -265,6 +279,7 @@ class UpdateOverlay(Overlay):
         quiet, self.quiet = self.quiet, False
         what = "Update check at start" if quiet else "Update check"
         if error:
+            self.btn_update.setVisible(False)
             self.pill.show_state("error", t("update.error"))
             self.detail.setText(t("update.error_detail"))
             self.detail.setToolTip(error)
@@ -273,9 +288,12 @@ class UpdateOverlay(Overlay):
         latest, mine = version_tuple(tag), version_tuple(__version__)
         number = ".".join(map(str, latest))
         news = latest > mine
+        self.latest_tag = tag
+        can_update = news and updater.can_update()
+        self.btn_update.setVisible(can_update)
         if news:
             self.pill.show_state("update", t("update.available", latest=number))
-            self.detail.setText(t("update.available_detail", mine=__version__, latest=number))
+            self.detail.setText(t("update.available_detail_now" if can_update else "update.available_detail", mine=__version__, latest=number))
             self.report.emit(f"{what}: v{number} is available (you have v{__version__})")
         elif latest < mine:
             self.pill.show_state("newer", t("update.newer"))

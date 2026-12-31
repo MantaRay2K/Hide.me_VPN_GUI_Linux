@@ -72,6 +72,7 @@ from data_hm_vpn.countrylist import CountryList  # noqa: E402
 from data_hm_vpn.launcher import clean_env, desktop_file_installed  # noqa: E402
 from data_hm_vpn.i18n import t  # noqa: E402
 from data_hm_vpn.installpanel import ChooseSettingsOverlay, InstallJob, UninstallOverlay  # noqa: E402
+from data_hm_vpn.updatepanel import UpdateProgressOverlay  # noqa: E402
 from data_hm_vpn.locations import (  # noqa: E402
     ENABLE_SINGLE, Fetcher, START_SINGLE, active_locations, code_of_unit, enabled_locations, load_codes, unit_of,
 )
@@ -256,6 +257,10 @@ class Window(QWidget):
         self.settings_btn.clicked.connect(self.settings_panel.open)
         self.updates = UpdateOverlay(self, self.open_url)
         self.updates.report.connect(self.log)
+        self.update_panel = UpdateProgressOverlay(self)      # "Updating..." with the loading bar (the Update button of the version window)
+        self.update_panel.report.connect(self.log)
+        self.update_panel.updated.connect(self.on_updated)
+        self.updates.update_requested.connect(self.start_update)
         self.uninstall_panel = UninstallOverlay(self)        # "keep or delete your settings?" before an uninstall (Settings > Installs)
         self.uninstall_panel.chosen.connect(self.do_app_uninstall)
         self.choose_panel = ChooseSettingsOverlay(self)      # "which settings?" when an install finds two different sets
@@ -328,7 +333,7 @@ class Window(QWidget):
         """Never let the window get so short that the About or favorites panel is cut off."""
         self.favfull.retranslate()
         self.setMinimumWidth(layouts.MIN_WIDTH[self.layout_mode])
-        for panel in (self.about, self.updates, self.settings_panel, self.favfull, self.connecting, self.clipanel):
+        for panel in (self.about, self.updates, self.update_panel, self.settings_panel, self.favfull, self.connecting, self.clipanel):
             panel.fit_width()   # long translations can make a panel wider than 330 pixels
         self.favfull.fill("xx", ["aa", "bb", "cc", "dd", "ee"])  # sample, to size the panel
         self.setMinimumHeight(max(self.minimumSizeHint().height(),
@@ -504,7 +509,7 @@ class Window(QWidget):
             self.updates.check_quietly(self.no_panel_open)
 
     def no_panel_open(self):
-        return not any(p.isVisible() for p in (self.about, self.settings_panel, self.favfull, self.connecting, self.clipanel))
+        return not any(p.isVisible() for p in (self.about, self.update_panel, self.settings_panel, self.favfull, self.connecting, self.clipanel))
 
     def center_current(self):
         self.listw.start_following()
@@ -1021,6 +1026,16 @@ class Window(QWidget):
 
     def quit_after_uninstall(self):
         QApplication.quit()
+
+    def start_update(self, tag):
+        """The Update button of the version window: close it and open the update window, which does the update."""
+        self.updates.dismiss()
+        self.update_panel.open_for(tag)
+
+    def on_updated(self, kind, path):
+        """An update worked. A portable file saved a new file: an auto start entry that started the old file now starts the new one."""
+        if autostart.refresh(self.autostart_hidden(), appimage=path if kind == "portable" else None):
+            self.log("Auto start at boot: the entry now starts " + autostart.command(self.autostart_hidden(), appimage=path if kind == "portable" else None))
 
     def cli_term_check(self):
         """Every second: is the terminal that runs the installer still open? When it is closed, look again for the program."""
