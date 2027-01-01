@@ -38,6 +38,14 @@ RUN_TIMEOUT = 60          # seconds the new file has to answer --version (a firs
 DOWNLOAD_SHARE, CHECK_SHARE, RUN_SHARE = 0.80, 0.85, 0.97
 
 
+_updated = None        # (version tuple, "installed" or "portable", new file) of the last update this run did, or None
+
+
+def updated_to():
+    """What an update of this run already put in place (the running program is still the old version), or None."""
+    return _updated
+
+
 class UpdateError(Exception):
     """The update could not be done; the text says why (English: it goes to the log)."""
 
@@ -225,4 +233,6 @@ def run_update(tag, cancel, progress=None):
     except BaseException:
         part.unlink(missing_ok=True)
         raise
+    global _updated
+    _updated = (version_tuple(version), kind, final)
     return final, kind

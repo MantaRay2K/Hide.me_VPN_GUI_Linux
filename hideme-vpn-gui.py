@@ -65,7 +65,7 @@ except ImportError:
 # Helpers
 # --------------------------------------------------------------------------
 from data_hm_vpn.flags import FLAG_PNG_B64, flag_emoji, flag_pixmap, make_flag_icon  # noqa: E402  (the app uses make_flag_icon; the tests the rest)
-from data_hm_vpn import appinstall, autostart, clicheck, cliinstall, conntimer, countries, countrylist, globecfg, globedata, i18n, ipinfo, language, layouts, locations, logfile, overlays, placemap, settings, theme, trayicon, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
+from data_hm_vpn import appinstall, autostart, autoupdate, clicheck, cliinstall, conntimer, countries, countrylist, globecfg, globedata, i18n, ipinfo, language, layouts, locations, logfile, overlays, placemap, settings, theme, trayicon, updatecheck, widgets  # noqa: E402,F401  (the tests reach these through this module)
 from data_hm_vpn.config import APP_ID, AUTHOR, CREDIT, LICENSE_NAME, LICENSE_URL, REPO_URL  # noqa: E402
 from data_hm_vpn.countries import name_of, place, places  # noqa: E402
 from data_hm_vpn.countrylist import CountryList  # noqa: E402
@@ -242,9 +242,11 @@ class Window(QWidget):
         self.settings_panel = SettingsOverlay(
             self, dict(language=self.apply_language, splash=self.set_splash, updates=self.set_updates_at_start,
                        layout=self.set_layout_start, password=self.do_polkit, cli=self.do_cli_install, update_list=self.do_update_list, app=self.do_app_toggle, tray=self.set_tray, ip=self.set_ip_option, autostart=self.set_autostart, autostart_hidden=self.set_autostart_hidden,
+                       autoupdate=self.set_auto_update,
                        engine=lambda code: self.set_globe_option("engine", code), home=lambda code: self.set_globe_option("home", code),
                        map_show=self.set_map_show, map_type=self.set_map_type, map_dark=self.set_map_dark),
-            dict(splash=splash_wanted, updates=lambda: updatecheck.wanted(self.appearance.settings),
+            dict(splash=splash_wanted, updates=lambda: updatecheck.wanted(self.appearance.settings) or autoupdate.active(self.appearance.settings),
+                 autoupdate=lambda: autoupdate.active(self.appearance.settings), autoupdate_ok=autoupdate.available,
                  layout=lambda: layouts.start_choice(self.appearance.settings), full=lambda: self.layout_mode == layouts.FULL,
                  cli_installed=clicheck.cli_installed,
                  tray=self.tray.wanted, tray_ok=trayicon.available, ip=lambda: ipinfo.wanted(self.appearance.settings), autostart=autostart.is_on, autostart_hidden=lambda: autostart.hidden_wanted(self.appearance.settings),
@@ -260,6 +262,10 @@ class Window(QWidget):
         self.update_panel = UpdateProgressOverlay(self)      # "Updating..." with the loading bar (the Update button of the version window)
         self.update_panel.report.connect(self.log)
         self.update_panel.updated.connect(self.on_updated)
+        self.auto_update = autoupdate.AutoUpdate(self.appearance.settings, busy=lambda: self.update_panel.phase == "working", parent=self)
+        self.auto_update.report.connect(self.log)      # the silent update of the installed copy (Settings > General > Auto update)
+        self.auto_update.updated.connect(self.on_auto_updated)
+        self.auto_update.ask_the_usual_way.connect(lambda: self.updates.check_quietly(self.no_panel_open))
         self.updates.update_requested.connect(self.start_update)
         self.uninstall_panel = UninstallOverlay(self)        # "keep or delete your settings?" before an uninstall (Settings > Installs)
         self.uninstall_panel.chosen.connect(self.do_app_uninstall)
@@ -367,6 +373,7 @@ class Window(QWidget):
         logfile.event("option", f"Language: {i18n.current()}; appearance: {self.appearance.mode}; "
                       f"splash screen: {logfile.onoff(splash_wanted())}; "
                       f"check for updates at start: {logfile.onoff(updatecheck.wanted(s))}; "
+                      f"auto update: {logfile.onoff(autoupdate.active(s))}; "
                       f"close button hides to the system tray: {logfile.onoff(trayicon.wanted(s))}; "
                       f"auto start at boot: {logfile.onoff(autostart.is_on())}")
         tags = {tag: sorted(c for c in self.marks.tags if self.marks.has_tag(c, tag)) for tag in SERVICE_TAGS}
@@ -460,6 +467,14 @@ class Window(QWidget):
         updatecheck.set_wanted(self.appearance.settings, on)
         logfile.event("option", f"Check for updates at start: {logfile.onoff(on)}")
 
+    def set_auto_update(self, on):
+        """The switch "Auto update" (only for the installed copy): it also turns the check at start on; switching on looks at once."""
+        autoupdate.set_wanted(self.appearance.settings, on)
+        self.appearance.settings.sync()
+        logfile.event("option", f"Auto update: {logfile.onoff(on)}" + (" (check for updates at start: on)" if on else ""))
+        self.log("Auto update: " + ("on" if on else "off"))
+        self.auto_update.switched(on)
+
     def set_layout_start(self, choice):
         old = layouts.start_choice(self.appearance.settings)
         if choice not in layouts.START_CHOICES or choice == old:
@@ -504,8 +519,11 @@ class Window(QWidget):
             self.globe_panel.option_saved(key, value)
 
     def check_updates_at_start(self):
-        """Called once by main() after the window is shown: with the option on, ask GitHub quietly."""
-        if updatecheck.wanted(self.appearance.settings):
+        """Called once by main() after the window is shown: with the option on, ask GitHub quietly. With Auto update on (installed
+        copy) the silent update asks and does the rest; the version window only opens by itself for a release that failed before."""
+        if autoupdate.active(self.appearance.settings):
+            self.auto_update.start(fallback=True)
+        elif updatecheck.wanted(self.appearance.settings):
             self.updates.check_quietly(self.no_panel_open)
 
     def no_panel_open(self):
@@ -1030,7 +1048,14 @@ class Window(QWidget):
     def start_update(self, tag):
         """The Update button of the version window: close it and open the update window, which does the update."""
         self.updates.dismiss()
+        if self.auto_update.working:
+            self.log("Auto update is working in the background; try the Update button again in a moment")
+            return
         self.update_panel.open_for(tag)
+
+    def on_auto_updated(self, version, kind, path):
+        """The silent update worked: the log says so (auto_update.report); the tray icon, when it is in use, says so too."""
+        self.tray.notify(t("tray.updated", version=version))
 
     def on_updated(self, kind, path):
         """An update worked. A portable file saved a new file: an auto start entry that started the old file now starts the new one."""
@@ -1180,7 +1205,7 @@ def main():
         splash.show()
         app.processEvents()  # paint it before building the main window
     win = Window()
-    app.aboutToQuit.connect(lambda: (win.note_closing(), logfile.stopped()))
+    app.aboutToQuit.connect(lambda: (win.auto_update.stop(), win.note_closing(), logfile.stopped()))
 
     def open_window():
         if not (hidden_start and win.start_hidden()):

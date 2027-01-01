@@ -51,7 +51,7 @@ class UpdateJob(QObject):
                 path, kind = updater.run_update(tag, flag, lambda fraction, step: self.progress.emit(fraction, step))
             except updater.Cancelled:
                 self.done.emit("cancelled", "", "", "")
-            except (OSError, updater.UpdateError) as exc:      # (network, disk, a file that does not fit)
+            except Exception as exc:      # (network, a cut-off answer, disk, a file that does not fit: whatever it is, the window must end)
                 self.done.emit("failed", str(exc) or exc.__class__.__name__, "", "")
             else:
                 self.done.emit("ok", "", str(path), kind)

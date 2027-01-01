@@ -36,6 +36,9 @@ update.latest = Latest release: v{latest}
 update.current = You’re up to date
 update.now = Update now
 update.available_detail_now = You have v{mine}. Press Update now to get v{latest}.
+update.waiting = v{latest} is installed
+update.waiting_installed = You run v{mine}. Version {latest} starts the next time you open the program.
+update.waiting_portable = You run v{mine}. Version {latest} is saved as {name} next to this file. Start that file to use it.
 update.working = Updating…
 update.step_download = Downloading v{version}…
 update.step_check = Checking the download…
@@ -190,6 +193,9 @@ settings.autostart = Auto start Hide.me VPN GUI at boot
 settings.autostart_tip = Starts Hide.me VPN GUI when you log in to your computer.\nIt adds an entry to your desktop's autostart list; switching off removes it.\nIf it is installed to the system, the installed copy starts, otherwise the file you run now.\nMoving that file: start it from its new place once and the entry follows.
 settings.autostart_hidden = Auto start hidden in the system tray
 settings.autostart_hidden_tip = Needs auto start and the tray option to be on.\nHide.me VPN GUI then starts at boot without a window, only the tray icon.\nClick the tray icon to open the window.\nStarting it yourself always opens the window.
+settings.autoupdate = Auto update Hide.me VPN GUI
+settings.autoupdate_tip = Downloads and installs a newer release by itself, without asking and without a window.\nThe new version starts the next time you open the program. Off by default.\nIt gets whatever the latest release on GitHub holds, after checking its checksum.\nIt also turns on "Check for updates at start".
+settings.autoupdate_need = Only the installed copy can update itself: install Hide.me VPN GUI to the system first (Installs tab).
 settings.map_show = Show a map under the globe
 settings.map_show_tip = A map of the place of your IP address: the exit place while the VPN is on, your real place while it is off. Switched off, the splash picture shows. The eye button hides the map too.
 settings.map_type = Map type
@@ -226,6 +232,7 @@ tray.start = Start: {place}
 tray.start_none = Start (connect once in the window first)
 tray.stop = Stop
 tray.quit = Quit
+tray.updated = Hide.me VPN GUI {version} is installed. It starts the next time you open the program.
 settings.globe_hint = Switch to the full window to use the Globe Advanced Settings.
 
 # ---- Main window

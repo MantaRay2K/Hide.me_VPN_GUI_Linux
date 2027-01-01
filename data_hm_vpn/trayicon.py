@@ -116,6 +116,11 @@ class TrayController(QObject):
         self.icon.activated.connect(self.clicked)
         self.retranslate()
 
+    def notify(self, text):
+        """A message from the tray icon (only when the icon is in use; the log window says it too)."""
+        if self.in_use():
+            self.icon.showMessage("Hide.me VPN GUI", text, QSystemTrayIcon.MessageIcon.Information, 10000)
+
     def retranslate(self):
         if self.icon is not None:
             self.act_open.setText(t("tray.open"))

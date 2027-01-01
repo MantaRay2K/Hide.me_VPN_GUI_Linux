@@ -1,5 +1,7 @@
 """The pop-up panels over the window: About, Update, Settings, Favorites-full and Connecting."""
 
+from pathlib import Path
+
 from PyQt6.QtCore import QEvent, QRectF, QSize, QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette, QPen
 from PyQt6.QtWidgets import QApplication, QComboBox, QGridLayout, QHBoxLayout, QLabel, QPushButton, QStackedWidget, QVBoxLayout, QWidget
@@ -289,9 +291,16 @@ class UpdateOverlay(Overlay):
         number = ".".join(map(str, latest))
         news = latest > mine
         self.latest_tag = tag
-        can_update = news and updater.can_update()
+        done = updater.updated_to()
+        waiting = news and done is not None and latest <= done[0]      # an update of this run already put it in place
+        can_update = news and updater.can_update() and not waiting
         self.btn_update.setVisible(can_update)
-        if news:
+        if waiting:
+            self.pill.show_state("current", t("update.waiting", latest=number))
+            self.detail.setText(t("update.waiting_installed" if done[1] == "installed" else "update.waiting_portable",
+                                  mine=__version__, latest=number, name=Path(done[2]).name))
+            self.report.emit(f"{what}: v{number} is already in place, it runs from the next start (you run v{__version__})")
+        elif news:
             self.pill.show_state("update", t("update.available", latest=number))
             self.detail.setText(t("update.available_detail_now" if can_update else "update.available_detail", mine=__version__, latest=number))
             self.report.emit(f"{what}: v{number} is available (you have v{__version__})")
@@ -333,6 +342,7 @@ class SettingsOverlay(Overlay):
 
         self.lang_label, self.splash_label, self.updates_label, self.layout_label = QLabel(), QLabel(), QLabel(), QLabel()
         self.tray_label, self.ip_label, self.auto_label, self.hidden_label = QLabel(), QLabel(), QLabel(), QLabel()
+        self.autoupd_label = QLabel()
         self.lang_box, self.layout_box = QComboBox(), QComboBox()
         self.lang_box.setIconSize(QSize(20, 15))
         for box in (self.lang_box, self.layout_box):
@@ -345,6 +355,9 @@ class SettingsOverlay(Overlay):
         self.splash_switch, self.updates_switch = ToggleSwitch(), ToggleSwitch()
         self.splash_switch.toggled.connect(actions["splash"])
         self.updates_switch.toggled.connect(actions["updates"])
+        self.autoupd_switch = ToggleSwitch()          # auto update (2.5): only for the installed copy; it keeps the check at start on
+        self.autoupd_switch.toggled.connect(actions["autoupdate"])
+        self.autoupd_switch.toggled.connect(lambda _on: self.refresh_autoupdate())
         self.tray_switch = ToggleSwitch()
         self.tray_switch.toggled.connect(actions["tray"])
         self.ip_switch = ToggleSwitch()
@@ -361,7 +374,8 @@ class SettingsOverlay(Overlay):
         globe_page, glo = self.make_page()
         installs, ins = self.make_page()
         for label, control in ((self.lang_label, self.lang_box), (self.splash_label, self.splash_switch),
-                               (self.updates_label, self.updates_switch), (self.layout_label, self.layout_box),
+                               (self.updates_label, self.updates_switch), (self.autoupd_label, self.autoupd_switch),
+                               (self.layout_label, self.layout_box),
                                (self.tray_label, self.tray_switch), (self.ip_label, self.ip_switch), (self.auto_label, self.auto_switch),
                                (self.hidden_label, self.hidden_switch)):
             gen.addLayout(self.row(label, control))
@@ -495,7 +509,7 @@ class SettingsOverlay(Overlay):
             b.setMinimumHeight(32)
             b.setAutoDefault(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.stops = [self.tabs.tabBar(), self.lang_box, self.splash_switch, self.updates_switch, self.layout_box, self.tray_switch,
+        self.stops = [self.tabs.tabBar(), self.lang_box, self.splash_switch, self.updates_switch, self.autoupd_switch, self.layout_box, self.tray_switch,
                       self.ip_switch, self.auto_switch, self.hidden_switch, self.btn_update, self.btn_globe, self.engine_box, self.home_box, self.map_switch, self.map_box, self.map_dark_switch, self.btn_cli, self.btn_app, self.btn_password, self.btn_close]
         self.retranslate()
         self.refresh()
@@ -556,6 +570,10 @@ class SettingsOverlay(Overlay):
         self.show_list_state(self.list_state)
         self.updates_label.setToolTip(t("main.updates_at_start_tip"))
         self.updates_switch.setToolTip(t("main.updates_at_start_tip"))
+        self.autoupd_label.setText(t("settings.autoupdate"))
+        tip = t("settings.autoupdate_tip") if self.state["autoupdate_ok"]() else t("settings.autoupdate_need") + "\n" + t("settings.autoupdate_tip")
+        self.autoupd_label.setToolTip(tip)
+        self.autoupd_switch.setToolTip(tip)
         for i, key in enumerate(("settings.layout_full", "settings.layout_compact", "settings.layout_last")):
             self.layout_box.setItemText(i, t(key))
         self.globe_hint.setText(t("settings.globe_hint"))
@@ -573,7 +591,8 @@ class SettingsOverlay(Overlay):
         self.map_box.setAccessibleName(self.map_type_label.text())
         self.refresh_map_note()
         for control, label in ((self.lang_box, self.lang_label), (self.splash_switch, self.splash_label),
-                               (self.updates_switch, self.updates_label), (self.layout_box, self.layout_label),
+                               (self.updates_switch, self.updates_label), (self.autoupd_switch, self.autoupd_label),
+                               (self.layout_box, self.layout_label),
                                (self.tray_switch, self.tray_label), (self.ip_switch, self.ip_label), (self.auto_switch, self.auto_label),
                                (self.hidden_switch, self.hidden_label)):
             control.setAccessibleName(label.text())
@@ -581,6 +600,18 @@ class SettingsOverlay(Overlay):
         self.refresh_cli()
         self.refresh_app()
         self.refresh_password()
+
+    def refresh_autoupdate(self):
+        """Auto update only exists for the installed copy; while it is on, "Check for updates at start" is on and cannot be turned off."""
+        ok = bool(self.state["autoupdate_ok"]())
+        self.autoupd_switch.setEnabled(ok)
+        locked = ok and self.autoupd_switch.isChecked()
+        if locked:
+            self.updates_switch.blockSignals(True)
+            self.updates_switch.setChecked(True)
+            self.updates_switch.slid = 1.0
+            self.updates_switch.blockSignals(False)
+        self.updates_switch.setEnabled(not locked)
 
     def refresh_hidden_switch(self):
         """"Auto start hidden in the system tray" only makes sense with auto start on and a tray icon to open the window from."""
@@ -643,12 +674,13 @@ class SettingsOverlay(Overlay):
         self.tray_switch.setEnabled(self.state["tray_ok"]())      # greyed out on a desktop without a system tray
         for switch, on in ((self.splash_switch, self.state["splash"]()), (self.updates_switch, self.state["updates"]()),
                            (self.tray_switch, self.state["tray"]()), (self.ip_switch, self.state["ip"]()), (self.auto_switch, self.state["autostart"]()),
-                           (self.hidden_switch, self.state["autostart_hidden"]())):
+                           (self.hidden_switch, self.state["autostart_hidden"]()), (self.autoupd_switch, self.state["autoupdate"]())):
             switch.blockSignals(True)
             switch.setChecked(on)
             switch.slid = 1.0 if on else 0.0
             switch.blockSignals(False)
         self.refresh_hidden_switch()
+        self.refresh_autoupdate()
         self.layout_box.setCurrentIndex(max(0, self.layout_box.findData(self.state["layout"]())))
         self.refresh_cli()
         self.refresh_app()
