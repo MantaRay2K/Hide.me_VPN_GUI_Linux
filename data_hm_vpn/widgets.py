@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QVBoxLayout, Q
 
 from data_hm_vpn.config import APP_TITLE, __version__
 from data_hm_vpn.conntimer import format_elapsed
-from data_hm_vpn.countries import name_of, sort_key
+from data_hm_vpn.countries import name_of, short_label, sort_key
 from data_hm_vpn.flags import flag_pixmap
 from data_hm_vpn.i18n import t
 from data_hm_vpn.marks import MARKS_MAX
@@ -385,12 +385,12 @@ class TabButton(QAbstractButton):
 
 
 class ChipButton(QAbstractButton):
-    """A pill with a flag and the country code. Clicking it picks that country."""
+    """A pill with a flag and the country code (a city server: its short label, e.g. LA). Clicking it picks that place."""
 
     def __init__(self, code, listed=True):
         super().__init__()
         self.code = code
-        self.setText(code.upper())
+        self.setText(short_label(code))
         self.flag = flag_pixmap(code, 24, 18)  # None for a code without an embedded flag
         name = name_of(code)
         self.setAccessibleName(name)

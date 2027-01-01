@@ -34,8 +34,21 @@ check("parent_of: a city gives its country, a country itself, Great Britain is u
       and countries.parent_of("washington-dc") == "us")
 check("cities come in the order of their names", [countries.name_of(c) for c in countries.cities_of("de")] == ["Berlin", "Frankfurt #1", "Frankfurt #2"]
       and countries.cities_of("us")[0] == "atlanta" and countries.cities_of("us")[-1] == "washington-dc")
-check("names: the US ones carry their state", countries.name_of("miami") == "Miami, Florida" and countries.name_of("illinois") == "Chicago, Illinois")
-check("the log's place() works for a city", countries.place("miami") == "Miami, Florida (miami)")
+check("names: the US ones carry their state, abbreviated", countries.name_of("miami") == "Miami, FL" and countries.name_of("illinois") == "Chicago, IL"
+      and countries.name_of("newyorkcity") == "New York City, NY" and countries.name_of("washington-dc") == "Washington, D.C.")
+check("... every US name but Washington ends in a two-letter state",
+      all(re.search(r", [A-Z]{2}$", name) for code, name in countries.CITIES["us"].items() if code != "washington-dc"))
+check("... the other countries' names are as before", countries.name_of("frankfurt1") == "Frankfurt #1" and countries.name_of("paris") == "Paris"
+      and countries.name_of("fi2") == "Helsinki #2")
+check("every US server has its full state for the search", set(countries.STATE_OF) == set(countries.CITIES["us"]))
+check("the log's place() works for a city", countries.place("miami") == "Miami, FL (miami)")
+# the short labels (the chips)
+check("short labels: one for each of the 41 city servers, all different", set(countries.SHORT) == set(countries.CITY_NAMES) and len(set(countries.SHORT.values())) == 41)
+check("... none looks like a country code, all are capitals and digits, at most 4 characters",
+      not {v.lower() for v in countries.SHORT.values()} & set(countries.COUNTRIES) and all(re.fullmatch(r"[A-Z]{2,3}[12]?", v) for v in countries.SHORT.values()))
+check("... a few of them", [countries.short_label(c) for c in ("losangeles", "newyorkcity", "kansascity", "washington-dc", "calgary", "fi1", "frankfurt2")]
+      == ["LA", "NYC", "KC", "DC", "CAL", "HEL1", "FRA2"])
+check("... a country has its code", countries.short_label("rs") == "RS" and countries.short_label("uk") == "UK")
 check("the unit of a city server is hide.me@<name>.service and back",
       locations.unit_of("miami") == "hide.me@miami.service" and locations.code_of_unit("hide.me@washington-dc.service") == "washington-dc")
 check("a city fits a search by its name, not by its country", countries.matches("florida", "miami") and countries.matches("mia", "miami")
@@ -115,6 +128,12 @@ w.search.setText("florida")
 check("search finds a city and shows it under its country, even closed", rows() == ["us", "miami"], rows())
 w.search.setText("texas")
 check("search by state: both Texas cities", rows() == ["us", "dallas", "houston"], rows())
+w.search.setText("california")
+check("search by the full state still works although the name says CA", rows() == ["us", "losangeles", "sanjose"], rows())
+w.search.setText("tx")
+check("search by the abbreviation: both Texas cities", rows() == ["us", "dallas", "houston"], rows())
+w.search.setText("district of columbia")
+check("search by 'district of columbia'", rows() == ["us", "washington-dc"], rows())
 w.search.setText("france")
 check("a country search keeps the cities closed", rows() == ["fr"], rows())
 w.search.setText("")
@@ -142,6 +161,14 @@ check("a city can be a favorite", w.marks.is_favorite("berlin") and "berlin" in 
 check("a city can be in Recent", w.recent[0] == "miami")
 w.chips.tabs["favorites"].click()
 check("its chip is shown (with the flag of the country)", any(b.code == "berlin" for b in w.chips.buttons))
+check("... and says BER, the hover text has the name", [(b.text(), b.toolTip()) for b in w.chips.buttons if b.code == "berlin"] == [("BER", "Berlin")])
+widest = max(countries.SHORT.values(), key=lambda x: gui.widgets.ChipButton("rs").fontMetrics().horizontalAdvance(x))
+chip = gui.widgets.ChipButton("rs")
+chip.setText(widest)
+check("the widest short label: five chips fit in the row of the compact window (482 px)", 5 * chip.sizeHint().width() + 4 * 6 <= 482, (widest, chip.sizeHint().width()))
+long_one = gui.widgets.ChipButton("saltlakecity")
+check("a city chip: short text and the flag, the hover text has the name",
+      long_one.text() == "SLC" and long_one.flag is not None and long_one.toolTip() == "Salt Lake City, UT" and long_one.sizeHint().width() <= 80)
 w.chips.tabs["recent"].click()
 btn = [b for b in w.chips.buttons if b.code == "miami"][0]
 btn.click()

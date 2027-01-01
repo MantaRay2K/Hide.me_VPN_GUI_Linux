@@ -49,7 +49,7 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `test_layouts.py` | compact and full window, the globe panel, the Settings panel and its globe options |
 | `test_globe3d.py` | the 3D globe's check in a second process (also through a launcher that starts the whole app, like an AppImage: it must still answer), what is remembered about it, the swap of the two globes in the panel; with OpenGL (`xvfb-run -a env QT_QPA_PLATFORM=xcb python3 tests/test_globe3d.py`) also the 3D drawing, city exits and picking. Without OpenGL it prints a note and tests the fall-back |
 | `test_layouts3d.py` | going back and forth between compact and full: no widget may change its parent (a 3D globe that leaves its window crashed Qt Quick 3D, fixed 2026-12-28); with OpenGL (`xvfb-run -a env QT_QPA_PLATFORM=xcb python3 tests/test_layouts3d.py`) also the real 3D globe through dark/light and size changes |
-| `test_cities.py` | city and state servers: the + / - list, search, marks, the globe spots |
+| `test_cities.py` | city and state servers: names and short labels, the + / - list, search (also by state), marks, the chips, the globe spots |
 | `test_status_ui.py` | window title, footer, lock icons, flags in the status area, About and update windows (with a local stand-in for GitHub) |
 | `test_theme.py` | Light / Dark / System, live desktop changes, persistence (`test_theme.py Windows` pretends a native style) |
 | `test_marks.py` | favorite ★ and Discord/Reddit marks, Favorites / Recent tabs, `marks.json`, row look in both themes |

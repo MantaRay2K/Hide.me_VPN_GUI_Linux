@@ -5,7 +5,7 @@ import common as t
 from common import check
 
 gui = t.load_gui()
-from data_hm_vpn import conntimer  # noqa: E402
+from data_hm_vpn import conntimer, countries  # noqa: E402
 from PyQt6.QtWidgets import QApplication  # noqa: E402
 
 app = QApplication([])
@@ -163,6 +163,23 @@ for c in codes:
         squeezed.append(c)
     (long_ if w2.status.clock.text().startswith("Connection time:") else short).append(c)
 check(f"all {len(codes)} places: the connection line is never squeezed or cut", not squeezed, squeezed)
-check("most places show the words, only the very long city names show just the time", len(long_) > 80 and 0 < len(short) < 10, (len(long_), short))
+check("most places show the words (a name that is too long for the line shows just the time; with the shorter US names it depends on the font whether any does)",
+      len(long_) > 80 and len(short) < 10, (len(long_), short))
+# a longer and longer made-up name (so that it does not depend on the font): first the words go and the line shows just the time, and
+# at that moment nothing is squeezed
+real_name = countries.CITY_NAMES["paris"]
+first = None
+for extra in range(0, 120, 2):
+    countries.CITY_NAMES["paris"] = "Paris " + "x" * extra
+    w2.status.set_state({"paris"}, set(), QColor("#0a0"), QColor("#a00"))
+    t.pump(app, 0.03)
+    if not w2.status.clock.text().startswith("Connection time:"):
+        lay = w2.status.rows[0].layout()
+        kids = [lay.itemAt(i).widget() for i in range(lay.count()) if lay.itemAt(i).widget()]
+        first = (extra, w2.status.clock.text(), [k for k in kids if k.width() < k.sizeHint().width()])
+        break
+check("a name that grows: the words go first (just the time is left) and nothing is squeezed at that moment",
+      first is not None and first[1].strip()[-5:].count(":") == 1 and first[2] == [], first)
+countries.CITY_NAMES["paris"] = real_name
 
 t.finish()
