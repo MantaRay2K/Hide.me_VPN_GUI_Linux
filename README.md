@@ -52,7 +52,7 @@ This app puts those same commands behind a country list and four buttons.
 - ⚙️ **Settings** (the cog) in four tabs: *General* (language, splash screen, updates, window at start, system tray, auto start), *VPN* (update the location list; the Hide.me CLI program's own options follow at 3.0), *Globe+Map* (globe and map options) and *Installs* (the Hide.me CLI program, installing this app to the system, the custom password message)
 - ▶️ **Start / Stop / Enable at boot / Disable at boot**, each one runs the matching `systemctl` command on `hide.me@<code>`. Stop disconnects whatever is connected, no need to select it
 - 🔒 **Live status**: a green closed lock and the country's flag when connected, a red open lock when not. A second line shows what *starts at boot* (green dot) or **Disabled** (red ring)
-- 🔑 **Graphical password prompt** through polkit (`pkexec`), so you never need a terminal. Optional: [your own message in it](#custom-password-message-optional) and the password remembered for a few minutes
+- 🔑 **Graphical password prompt** through polkit (`pkexec`), so you never need a terminal. Optional: [your own message in it](#3-optional-extras-all-in-the-cog--tab-installs) and the password remembered for a few minutes
 - ⏳ **Connecting window** with the country flag and a progress ring: it stays open while the command runs, closes by itself when it worked, and stays with the error text when it didn't
 - ⭐ **Favorites and Recent**: a ★ on each row (up to 5 favorites) and the 5 countries you connected to last, one click away above the list
 - 💬 **Discord and Reddit marks**: tick the countries whose servers work with them while the VPN is on
@@ -78,49 +78,74 @@ This app puts those same commands behind a country list and four buttons.
 
 - Linux with **systemd** and **polkit** (any desktop that shows a password prompt)
 - The official **Hide.me CLI program** for Linux, installed and logged in, so that `hide.me@.service` exists
-  (see [the first install step](#1-the-hideme-cli-program) below, or use the install button in Settings > Installs)
+  (see [the install steps](#2-the-hideme-cli-program-from-the-app) below: one button in Settings > Installs does it)
 
 ## Install
 
-### 1. The Hide.me CLI program
+Everything can be done with the mouse. The terminal commands are at the end of this part, as a backup.
 
-This app only controls the official Hide.me CLI program, so install that first. The command from
+### 1. Get the app
+
+1. Download the latest `hideme-vpn-gui-<version>-x86_64.AppImage` from the [Releases page](../../releases/latest).
+2. Right-click the file, choose **Properties**, open the **Permissions** tab and tick **Is executable**
+   (*Allow executing file as program* in GNOME Files).
+3. Double-click the file. The app opens.
+
+> Needs glibc 2.34 or newer (any mainstream distro from 2022 on).
+> If it doesn't start, your system may be missing FUSE 2 (see the terminal commands below).
+
+The AppImage is **portable**: its settings live in a `data_hm_vpn` folder next to the file.
+
+### 2. The Hide.me CLI program (from the app)
+
+This app only controls the official Hide.me CLI program, so it has to be installed and logged in.
+The line **Hide.me CLI:** above the lock says *Installed* (green) or *Not Installed* (red).
+If it is missing, press the **cog** → tab **Installs** → **Install the Hide.me CLI program**. A terminal opens and runs the installer from
+[hide.me/en/software/linux](https://hide.me/en/software/linux); type your password and your Hide.me login there (that can only be typed in a terminal).
+Close the terminal when it is done and the line turns green.
+
+### 3. Optional extras (all in the cog → tab **Installs**)
+
+- **Install Hide.me VPN GUI to the system**: adds it to your application menu (Internet section), with a copy in `~/.local/bin` that has its own settings
+  and is the only one that can update itself without asking (**Auto update**). The file you downloaded is not changed. **Uninstall ...** in the same place takes it away again and asks whether to keep, delete or export your settings.
+- **Install custom password message**: the password window shows the app's own message (instead of "/bin/sh wants to run as root") and remembers your
+  password for a few minutes. One click, with your password. The same button updates or removes it. Desktops that show a policy's icon show the app icon too; KDE always shows its own lock icon.
+  The helper (`/usr/libexec/hideme-vpn-gui-helper`) can only start, stop, enable and disable Hide.me locations, and refuses anything else. The app only uses it while it is installed unchanged.
+- **Update Hide.me VPN GUI**: click the version number in the window. In the AppImage the **Update now** button downloads the new version, checks it and puts it in place
+  (a downloaded file gets the new version saved next to it and stays as it is).
+
+### The terminal way (backup, or last resort)
+
+If a button does not work for you, the same things can be done with commands.
+
+**Hide.me CLI program.** Run it from an empty folder (it unpacks into the current one, for example `mkdir hideme-cli && cd hideme-cli` first). The command from
 [hide.me/en/software/linux](https://hide.me/en/software/linux) downloads the latest version and runs its installer:
 
 ```bash
 curl -L https://hide.me/download/linux-amd64 | tar -xz && sudo ./install.sh
 ```
 
-It unpacks into the current folder, so run it from an empty one (for example `mkdir hideme-cli && cd hideme-cli` first).
-The installer asks for your Hide.me login and sets up the `hide.me@.service` systemd service.
+The installer asks for your Hide.me login and sets up the `hide.me@.service` systemd service. The program's source and more details are on
+[GitHub](https://github.com/eventure/hide.client.linux). If its install steps differ from the website, follow the website.
 
-The program's source and more details are on [GitHub](https://github.com/eventure/hide.client.linux).
-If its install steps differ from the website, follow the website.
-
-### 2. This app
-
-#### AppImage (easiest)
-
-Download the latest `hideme-vpn-gui-<version>-x86_64.AppImage` from the [Releases page](../../releases/latest), then:
+**This app:**
 
 ```bash
 chmod +x hideme-vpn-gui-2.5-x86_64.AppImage
-./hideme-vpn-gui-2.5-x86_64.AppImage              # run it
-./hideme-vpn-gui-2.5-x86_64.AppImage --install    # optional: add it to your app menu
+./hideme-vpn-gui-2.5-x86_64.AppImage                  # run it
+./hideme-vpn-gui-2.5-x86_64.AppImage --install        # add it to your app menu (Install to the system)
+./hideme-vpn-gui-2.5-x86_64.AppImage --uninstall      # take it away again
 ```
 
-The AppImage is **portable**: its settings live in a `data_hm_vpn` folder next to the file. The same install is also a button in *Settings > Installs*
-(*Install Hide.me VPN GUI to the system*); the installed copy (`~/.local/bin/hideme-vpn-gui.AppImage`) has its own settings and is the only one that can
-update itself without asking (**Auto update**). The *Update now* button in the version window works for a downloaded file too: it saves the new version
-next to it and leaves the old file as it is.
+On a system without FUSE 2 (Fedora/Nobara: `sudo dnf install fuse-libs`) run it with `--appimage-extract-and-run`.
+`--version` prints the version; `--hidden` starts it without a window when the tray option is on.
 
-Prefer the mouse? Right-click the file, choose **Properties**, open the **Permissions** tab and tick **Is executable**
-(*Allow executing file as program* in GNOME Files). Then double-click the file to run it.
+**Custom password message:**
 
-> Needs glibc 2.34 or newer (any mainstream distro from 2022 on).
->
-> If it doesn't start, your system may be missing FUSE 2.
-> On Fedora/Nobara: `sudo dnf install fuse-libs`, or run it with `--appimage-extract-and-run`.
+```bash
+sudo ./hideme-vpn-gui-2.5-x86_64.AppImage --install-polkit     # or: sudo python3 hideme-vpn-gui.py --install-polkit
+sudo ./hideme-vpn-gui-2.5-x86_64.AppImage --uninstall-polkit   # take it away again
+```
 
 #### From source
 
@@ -135,20 +160,6 @@ python3 hideme-vpn-gui.py --version
 ```
 
 Remove it again with `--uninstall` (this also deletes the installed copy's settings).
-
-### Custom password message (optional)
-
-By default the password window only says that `/bin/sh` wants to run as root. You can install a small helper and a polkit policy
-once, so the window shows its own message and the password is remembered for a few minutes:
-
-```bash
-sudo ./hideme-vpn-gui-2.5-x86_64.AppImage --install-polkit     # or: sudo python3 hideme-vpn-gui.py --install-polkit
-sudo ./hideme-vpn-gui-2.5-x86_64.AppImage --uninstall-polkit   # take it away again
-```
-
-Or click **Install custom password message** in the Settings window (cog button); that one time still uses the standard window.
-The helper (`/usr/libexec/hideme-vpn-gui-helper`) can only start, stop, enable and disable Hide.me locations, and refuses anything else.
-The app only uses it while it is installed unchanged. Desktops that show a policy's icon show the app icon too; KDE always shows its own lock icon.
 
 ### Settings
 

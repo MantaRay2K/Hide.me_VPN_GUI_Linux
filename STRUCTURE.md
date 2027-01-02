@@ -97,6 +97,7 @@ Run all with `QT_QPA_PLATFORM=offscreen bash tests/run_tests.sh`. Everything run
 | `README.md` | How the tests work. |
 | `check_appimage.sh` | Smoke test of a built AppImage (also: a 3D engine setting must not make it start itself again and again). Also checks that the `.sha256` file next to it matches. |
 | `render_screenshots.sh`, `render_screenshots.py` | Re-make the three README screenshots with fake data. The IP block and the map get fake answers from files (documentation addresses, a made-up provider), so the pictures show Belgrade, Serbia and no real address. |
+| `render_wiki_images.sh`, `render_wiki_images.py` | Re-make the pictures of the wiki (all DARK, 2x, from the real app with fake data: the compact and the full window with numbered boxes, the Settings tabs, the update and uninstall windows, the IP block and the map). `bash tests/render_wiki_images.sh <folder>`, then copy the PNGs into the wiki clone. |
 | `test_data.py` | Country data, embedded flags, version consistency across the repo files. |
 | `test_globedata.py` | The globe map file and its loader, including damaged and missing files. |
 | `test_globe3d.py` | What is remembered about 3D, the check in a second process (also through a launcher that would start the whole app, like an AppImage does), the swap of the two globes in the panel; with OpenGL (run it under `xvfb-run`) also the 3D drawing, city exits and picking. |
