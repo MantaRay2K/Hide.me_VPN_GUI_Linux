@@ -20,6 +20,7 @@ Test another copy of the app (for example the one inside a built AppDir):
 | File | Covers |
 |---|---|
 | `test_data.py` | 57 countries, embedded flags decode, `uk` code, README/CHANGELOG match `__version__` |
+| `test_docsmap.py` | the documentation map `docs/MAP.md`: every module and every test is listed, every area file exists and is named |
 | `test_cli.py` | `--version`, `--install` / `--uninstall` (source mode and AppImage mode; your own settings, locations and marks are not copied) |
 | `test_i18n.py` | translation files: format, English fallback, safe `{name}` filling, language list, same keys as English |
 | `test_language.py` | choosing a language: saved in settings.ini, read at start, all texts redrawn at once, the language menu |

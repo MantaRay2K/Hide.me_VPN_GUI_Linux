@@ -35,6 +35,7 @@ run() {   # run <title> <test file> [args...]
 }
 
 run "data, flags, version consistency" test_data.py
+run "documentation map (docs/MAP.md)"    test_docsmap.py
 run "command line (--version/--install)" test_cli.py
 run "languages (translation files)"      test_i18n.py
 run "language setting and menu"          test_language.py
