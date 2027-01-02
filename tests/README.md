@@ -1,14 +1,14 @@
 # Tests
 
-Headless tests for hide.me VPN GUI. They need only `python3` and PyQt6. They never touch your real
-`systemctl`, `pkexec`, hide.me install, settings or home directory: every run uses fake commands from
+Headless tests for Hide.me VPN GUI. They need only `python3` and PyQt6. They never touch your real
+`systemctl`, `pkexec`, Hide.me install, settings or home directory: every run uses fake commands from
 [`fakes/`](fakes) and a throw-away `HOME`.
 
 ```bash
 bash tests/run_tests.sh          # one line per suite
 bash tests/run_tests.sh -v       # every individual check
 bash tests/render_screenshots.sh # re-render screenshot.png, screenshot-dark.png (compact) and screenshot-full-dark.png (full window), fake data
-bash tests/check_appimage.sh dist/hideme-vpn-gui-2.0-x86_64.AppImage   # smoke-test a build
+bash tests/check_appimage.sh dist/hideme-vpn-gui-2.5-x86_64.AppImage   # smoke-test a build (also checks the .sha256 file next to it)
 ```
 
 Test another copy of the app (for example the one inside a built AppDir):
@@ -34,7 +34,7 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `test_appinstall.py` | install / uninstall into the system with a fake AppImage and the fake home (2.5): the copy, the menu entry, the settings that come along, keep / delete, the installed copy that removes itself, a failed install, and the Install / Uninstall button in Settings > Installs, the choice between two sets of settings, and the export at uninstall |
 | `test_autostart.py` | auto start at boot (2.5): the entry and what it starts, the repair, what install / uninstall do to it, the switch in Settings > General, and the start hidden in the tray |
 | `test_copyflash.py` | the click-to-copy answer of the IP block (2.5): the click counts on the release, the flash on the words and its fade, the "Copied" message that stays after the button is up, nothing when the numbers are hidden |
-| `test_placemap.py` | the map of the place under the globe (2.4): tile maths and disk cache of OpenStreetMap pieces (files, never the network), the offline and the online map, when it shows instead of the splash picture (eye, Settings switch, IP option, no place), the dark map pieces and switch, the Globe+Map options, nothing but "pieces asked for" in the log |
+| `test_placemap.py` | the map of the place under the globe (2.4; the coordinates line on the plate, 2.5): tile maths and disk cache of OpenStreetMap pieces (files, never the network), the offline and the online map, when it shows instead of the splash picture (eye, Settings switch, IP option, no place), the dark map pieces and switch, the Globe+Map options, nothing but "pieces asked for" in the log |
 | `test_cliinstall.py` | the Install button for the hide.me CLI program: the terminal that is chosen, the script with a fake download and fake `sudo`, the Settings line and button, no terminal, a fake terminal that is closed |
 | `test_updatestart.py` | the option "Check for updates at start": off by default, saved, quiet check that opens the update panel only when there is news |
 | `test_autoupdate.py` | the Auto update option (2.5): the switch and its greying, a silent update of the installed copy, the version window afterwards, the 24-hour rounds, a failed release not tried again by itself, no overlap with the update window, cancel at close and when switched off |
@@ -50,7 +50,7 @@ Test another copy of the app (for example the one inside a built AppDir):
 | `test_globe3d.py` | the 3D globe's check in a second process (also through a launcher that starts the whole app, like an AppImage: it must still answer), what is remembered about it, the swap of the two globes in the panel; with OpenGL (`xvfb-run -a env QT_QPA_PLATFORM=xcb python3 tests/test_globe3d.py`) also the 3D drawing, city exits and picking. Without OpenGL it prints a note and tests the fall-back |
 | `test_layouts3d.py` | going back and forth between compact and full: no widget may change its parent (a 3D globe that leaves its window crashed Qt Quick 3D, fixed 2026-12-28); with OpenGL (`xvfb-run -a env QT_QPA_PLATFORM=xcb python3 tests/test_layouts3d.py`) also the real 3D globe through dark/light and size changes |
 | `test_cities.py` | city and state servers: names and short labels, the + / - list, search (also by state), marks, the chips, the globe spots |
-| `test_status_ui.py` | window title, footer, lock icons, flags in the status area, About and update windows (with a local stand-in for GitHub) |
+| `test_status_ui.py` | window title, footer (and that its middle wording is centred), lock icons, flags in the status area, About and update windows (with a local stand-in for GitHub) |
 | `test_theme.py` | Light / Dark / System, live desktop changes, persistence (`test_theme.py Windows` pretends a native style) |
 | `test_marks.py` | favorite ★ and Discord/Reddit marks, Favorites / Recent tabs, `marks.json`, row look in both themes |
 | `test_connecting.py` | the connecting window: opens, stays until the command ends, closes after a success, stays on an error |

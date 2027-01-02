@@ -1,5 +1,5 @@
-"""The hide.me CLI check. The program only controls the official hide.me client, so it looks whether that
-is installed: a status line (a dot, "hide.me CLI:" and the answer, shown after a short "Checking ..."
+"""The Hide.me CLI check. The program only controls the official Hide.me client, so it looks whether that
+is installed: a status line (a dot, "Hide.me CLI:" and the answer, shown after a short "Checking ..."
 animation) above the connection status, and a warning panel when Start or Enable is pressed without it."""
 import html
 from pathlib import Path
@@ -18,7 +18,7 @@ CHECK_MS = 2000      # how long "Checking ..." is shown: the real check is insta
 TICK_MS = 80         # a new dot every tick
 BLINK_MS = 500       # the orange marker changes between a dot and a ring every BLINK_MS: dot, ring, dot, ring in 2 s
 MAX_DOTS = 24        # the dots grow like a loading bar to this many
-UNIT_NAME = "hide.me@.service"      # what the hide.me installer sets up, and what this program starts
+UNIT_NAME = "hide.me@.service"      # what the Hide.me installer sets up, and what this program starts
 SYSTEM_UNIT_DIRS = (Path("/usr/lib/systemd/system"), Path("/lib/systemd/system"))   # besides config.UNIT_DIR
 # Same command as in the README (a test keeps them equal):
 CLI_INSTALL_COMMAND = "curl -L https://hide.me/download/linux-amd64 | tar -xz && sudo ./install.sh"
@@ -27,13 +27,13 @@ AMBER = QColor("#e08a00")
 
 
 def cli_installed():
-    """Is the hide.me CLI client installed? Its installer sets up the systemd service hide.me@.service."""
+    """Is the Hide.me CLI client installed? Its installer sets up the systemd service hide.me@.service."""
     return any((folder / UNIT_NAME).exists() for folder in (config.UNIT_DIR, *SYSTEM_UNIT_DIRS))
 
 
 class CliLine(QWidget):
-    """`● hide.me CLI: Checking ......` (the orange marker blinks between a dot and a ring), then
-    `● hide.me CLI: Installed` (green) or `Not Installed` (red). The dot sits in the column of the lock icon below it."""
+    """`● Hide.me CLI: Checking ......` (the orange marker blinks between a dot and a ring), then
+    `● Hide.me CLI: Installed` (green) or `Not Installed` (red). The dot sits in the column of the lock icon below it."""
 
     def __init__(self):
         super().__init__()
@@ -109,16 +109,16 @@ class CliLine(QWidget):
 
 
 class CliBanner(WarningBanner):
-    """The amber warning sign with "hide.me CLI" and "Not found"."""
+    """The amber warning sign with "Hide.me CLI" and "Not found"."""
 
     def words(self):
         return t("cli.banner_title"), t("cli.banner_big")
 
 
 class CliMissingOverlay(Overlay):
-    """Shown when Start or Enable is pressed and the hide.me CLI program is not installed: what to do about it."""
+    """Shown when Start or Enable is pressed and the Hide.me CLI program is not installed: what to do about it."""
 
-    NAME = "hide.me CLI missing window"   # for the log file
+    NAME = "Hide.me CLI missing window"   # for the log file
 
     def __init__(self, parent, on_open):
         super().__init__(parent)

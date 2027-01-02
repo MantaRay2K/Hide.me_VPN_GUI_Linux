@@ -1,4 +1,4 @@
-# hide.me VPN GUI - Magyar (Hungarian). Translated from en.txt; see the notes at the top of en.txt.
+# Hide.me VPN GUI - Magyar (Hungarian). Translated from en.txt; see the notes at the top of en.txt.
 #   {name}, {title}, ... are filled in by the program. Hungarian adds endings to words, which a
 #   country name cannot take, so names stand after a colon or in „quotes”.
 _name = Magyar
@@ -8,8 +8,8 @@ button.close = Bezárás
 button.github = GitHub megnyitása
 
 # ---- About window
-about.summary = Nem hivatalos asztali alkalmazás a hide.me VPN Linuxos parancssori programjához. Csatlakozzon és bontsa a kapcsolatot, válasszon egy helyet, amely rendszerindításkor automatikusan elindul, és egy pillantással nézze meg a kapcsolat állapotát.
-about.not_affiliated = Nem áll kapcsolatban a hide.me-vel.
+about.summary = Nem hivatalos asztali alkalmazás a Hide.me VPN Linuxos parancssori programjához. Csatlakozzon és bontsa a kapcsolatot, válasszon egy helyet, amely rendszerindításkor automatikusan elindul, és egy pillantással nézze meg a kapcsolat állapotát.
+about.not_affiliated = Nem áll kapcsolatban a Hide.me-vel.
 about.license = Licenc: {license}
 about.password_standard = A jelszóablak a rendszer szokásos ablaka.
 about.password_custom = A jelszóablak az alkalmazás saját üzenetét és ikonját mutatja.
@@ -31,6 +31,24 @@ update.latest = Legfrissebb kiadás: v{latest}
 update.current = A program naprakész
 
 # ---- Favorites full
+update.now = Frissítés most
+update.available_detail_now = Az Ön verziója: v{mine}. A v{latest} megszerzéséhez nyomja meg a Frissítés most gombot.
+update.waiting = A v{latest} telepítve van
+update.waiting_installed = A v{mine} fut. A {latest} verzió a program következő megnyitásakor indul.
+update.waiting_portable = A v{mine} fut. A {latest} verzió {name} néven mentve van e fájl mellett. A használatához azt a fájlt indítsa el.
+update.working = Frissítés…
+update.step_download = A v{version} letöltése…
+update.step_check = A letöltés ellenőrzése…
+update.step_run = Az új verzió kipróbálása…
+update.step_install = Az új verzió a helyére kerül…
+update.done = A frissítés elkészült
+update.completed = Kész
+update.done_installed = A Hide.me VPN GUI v{version} telepítve van. A program következő megnyitásakor indul.
+update.done_portable = Az új verzió e fájl mellett van mentve {name} néven. A használatához azt a fájlt nyissa meg; ez a fájl változatlan marad.
+update.cancel = Mégse
+update.cancelling = Megszakítás…
+update.cancelled = A frissítés megszakítva. Semmi sem változott.
+update.failed = A frissítés nem sikerült. Semmi sem változott.
 favfull.message = Mind a(z) {max} kedvenc hely foglalt. „{new}” hozzáadásához előbb szüntesse meg az alábbiak egyikének kijelölését:
 favfull.replace = „{old}” cseréje erre: „{new}”
 
@@ -104,6 +122,8 @@ status.boot = Rendszerindításkor indul:
 status.disabled = Letiltva
 
 # ---- Tooltips in the country list
+status.time = Kapcsolat ideje:
+status.time_tip = Mióta él ez a kapcsolat (az indítása óta eltelt idő)
 tip.favorite_remove = Kedvenc (kattintson az eltávolításhoz)
 tip.expand = {country}: városi szerverek megjelenítése
 tip.collapse = {country}: városi szerverek elrejtése
@@ -133,23 +153,107 @@ settings.layout = Ablakelrendezés indításkor
 settings.layout_full = Teljes
 settings.layout_compact = Kompakt
 settings.layout_last = Mentés kilépéskor
+settings.tab_general = Általános
+settings.tab_vpn = VPN
+settings.tab_installs = Telepítések
+settings.vpn_soon = A teljes VPN-beállítások a v3.0-ban érkeznek
+settings.list_busy = A lista letöltése a Hide.me-ből ...
+settings.list_done = A lista frissítve: {n} hely
+settings.list_failed = A lista frissítése nem sikerült. A jelenlegi lista megmarad.
+settings.app_installed = A Hide.me VPN GUI telepítve van az alkalmazásindítóban.
+settings.app_missing = A Hide.me VPN GUI nincs telepítve az alkalmazásindítóban.
+settings.app_install = A Hide.me VPN GUI telepítése a rendszerbe
+settings.app_uninstall = A Hide.me VPN GUI eltávolítása a rendszerből
+settings.app_note_install = Hozzáadja a Hide.me VPN GUI-t az alkalmazásindítóhoz (Internet rész), így úgy indul, mint bármely telepített alkalmazás. Ennek az AppImage-nek és a beállításainak egy másolata a ~/.local/bin mappába kerül. A letöltött fájl nem változik.
+settings.app_note_uninstall = Eltávolítja a Hide.me VPN GUI-t az alkalmazásindítóból, és törli a telepített másolatot. Ön dönti el, megtartja-e a beállításait. A letöltött fájlhoz nem nyúl.
+settings.app_script = A rendszerbe telepítés az AppImage-ben érhető el. Ha a szkriptet futtatja, a --install kapcsolóval indítsa.
+settings.app_installing = Telepítés ...
+settings.app_removing = Eltávolítás ...
+settings.app_failed = Ez nem sikerült: {error}
+banner.uninstall = Eltávolítás
+uninstall.message = A Hide.me VPN GUI el lesz távolítva az alkalmazásindítóból. Megtartja a beállításait (opciók, kedvencek és a helylista) egy későbbi telepítéshez, vagy azokat is törli?
+banner.choose = Melyik beállítások?
+choose.message = A rendszerbe telepített példánynak még vannak korábbi beállításai, ennek a példánynak pedig mások. Melyik beállításokat használja a telepített Hide.me VPN GUI?
+choose.installed = A telepített beállítások használata
+choose.portable = E példány beállításainak használata
+uninstall.export = Beállítások exportálása ...
+uninstall.export_title = Beállítások exportálása
+uninstall.exported = Exportálva ide: {path}
+uninstall.export_failed = Az exportálás nem sikerült: {error}
+uninstall.keep = Beállítások megtartása
+uninstall.delete = Beállítások törlése
+uninstall.closing = Ez a futó példány az eltávolítás után bezárul.
+settings.cli_installed = A Hide.me CLI program telepítve van.
+settings.cli_missing = A Hide.me CLI program nincs telepítve. Az alkalmazásnak szüksége van rá a csatlakozáshoz.
+settings.cli_install = A Hide.me CLI program telepítése
+settings.cli_update = A Hide.me CLI program újratelepítése / frissítése
+settings.cli_install_tip = Megnyit egy terminált, és lefuttatja a Hide.me weboldalán található telepítőparancsot.\nItt adja meg a jelszavát és a Hide.me bejelentkezési adatait.
+settings.tray = A bezárás gomb az értesítési területre rejti az ablakot
+settings.tray_tip = Bekapcsolva a bezárás gomb csak elrejti az ablakot.\nA Hide.me VPN az értesítési területen fut tovább: kattintson az ikonjára az újbóli megnyitáshoz.\nKattintson rá a jobb gombbal a VPN elindításához vagy leállításához, illetve a program bezárásához.
+settings.tray_none = Ezen az asztalon nem található értesítési terület.
+settings.ip = Az IP-címem megjelenítése
+settings.ip_tip = Megjeleníti a nyilvános IPv4- és IPv6-címét és a helyet a kapcsolat állapota alatt:\na VPN kilépési pontjának adatait, amíg csatlakozik, egyébként a valódiakat.\nA program a Hide.me címszolgáltatását kérdezi indításkor és minden csatlakozás vagy bontás után.\nKikapcsolva: nem történik ilyen kérés.
+settings.autostart = A Hide.me VPN GUI automatikus indítása rendszerindításkor
+settings.autostart_tip = Elindítja a Hide.me VPN GUI-t, amikor bejelentkezik a számítógépére.\nBejegyzést ad az asztal automatikus indítási listájához; kikapcsolva eltávolítja azt.\nHa a rendszerbe telepítve van, a telepített példány indul, különben a most futtatott fájl.\nA fájl áthelyezésekor indítsa el az új helyéről egyszer, és a bejegyzés követi.
+settings.autostart_hidden = Automatikus indítás elrejtve az értesítési területen
+settings.autostart_hidden_tip = Az automatikus indítás és az értesítési terület opció bekapcsolását igényli.\nA Hide.me VPN GUI ekkor ablak nélkül indul rendszerindításkor, csak az értesítési területi ikonnal.\nKattintson az ikonra az ablak megnyitásához.\nHa Ön indítja el, mindig megnyílik az ablak.
+settings.autoupdate = A Hide.me VPN GUI automatikus frissítése
+settings.autoupdate_tip = Magától letölti és telepíti az újabb kiadást, kérdezés és ablak nélkül.\nAz új verzió a program következő megnyitásakor indul. Alapból ki van kapcsolva.\nA GitHubon lévő legfrissebb kiadást kapja, az ellenőrző összeg ellenőrzése után.\nBekapcsolja a „Frissítések keresése indításkor” opciót is.
+settings.autoupdate_need = Csak a telepített példány frissítheti magát: előbb telepítse a Hide.me VPN GUI-t a rendszerbe (Telepítések fül).
+settings.map_show = Térkép megjelenítése a földgömb alatt
+settings.map_show_tip = Az IP-címe helyének térképe: a kilépési hely, amíg a VPN be van kapcsolva,\na valódi helye, amíg ki van kapcsolva. Kikapcsolt térkép esetén az indítókép látszik.\nA szem gomb a térképet is elrejti.
+settings.map_type = Térkép típusa
+settings.map_offline = Offline (beépített)
+settings.map_osm = OpenStreetMap (online)
+settings.map_note_offline = Offline: előnyök: semmi sem töltődik le, senki más nem látja a helyét, internet nélkül is működik. Hátrányok: egyszerű pontozott térkép, utcák és városnevek nélkül.
+settings.map_note_osm = OpenStreetMap: előnyök: részletes térkép utcákkal és nevekkel. Hátrányok: internetet igényel; az OpenStreetMap szerverei látják a kérő címet (a valódit, amíg a VPN ki van kapcsolva) és a megjelenített területet.
+settings.map_needs_ip = A térképhez a „{name}” opció kell (Általános fül); most ki van kapcsolva, ezért az indítókép látszik.
+settings.map_dark = Sötét térkép az OpenStreetMaphez
+settings.map_dark_tip = Sötétre állítja az OpenStreetMap térképet, hogy illeszkedjen a földgömbhöz.\nA számítógépén történik: semmi extra nem töltődik le.\nAz offline térkép mindig sötét.
+map.osm_failed = Az online térkép nem érhető el: az offline térkép látszik
+ip.v4_vpn = VPN IPv4
+ip.v6_vpn = VPN IPv6
+ip.v4_real = Valódi IPv4
+ip.v6_real = Valódi IPv6
+ip.place_vpn = VPN-hely
+ip.place_real = Valódi hely
+ip.coords_vpn = VPN-koordináták
+ip.coords_real = Valódi koordináták
+ip.coords_value = Szél. {lat}  ·  Hossz. {lon}
+ip.coords_tip = Kattintson a két szám (szélesség, hosszúság) másolásához,\nhogy például beillessze őket az OpenStreetMapbe
+ip.checking = ellenőrzés ...
+ip.none = nem érhető el
+ip.copy_tip = Kattintson a másoláshoz
+ip.isp = Szolgáltató (ISP): {isp}
+ip.warn_short = nem a Hide.me-n keresztül
+ip.warn_tip = A Hide.me címellenőrzése nem Hide.me-kapcsolatként látja ezt a kapcsolatot,\nbár a VPN csatlakozva látszik.\nNyomja meg a frissítés gombot az újbóli ellenőrzéshez; ha így marad, próbálja a Leállítást és az Indítást.
+ip.copied = Másolva
+ip.refresh_tip = A címek újbóli ellenőrzése
+ip.hide_tip = A címek elrejtése
+ip.show_tip = A címek megjelenítése
+tray.open = Ablak megnyitása
+tray.start = Indítás: {place}
+tray.start_none = Indítás (előbb csatlakozzon egyszer az ablakban)
+tray.stop = Leállítás
+tray.quit = Kilépés
+tray.updated = A Hide.me VPN GUI {version} telepítve van. A program következő megnyitásakor indul.
 settings.globe_hint = Váltson a teljes ablakra a Globe Advanced Settings használatához.
-main.update_list = Lista frissítése a hide.me-ből
-main.footer_tip = {title} v{version}: nem hivatalos, nincs kapcsolatban a hide.me-vel
+main.update_list = Lista frissítése a Hide.me-ből
+main.footer_tip = {title} v{version}: nem hivatalos, nincs kapcsolatban a Hide.me-vel
 main.check_updates = Frissítések keresése
 main.working = Folyamatban… (a csatlakozás eltarthat néhány másodpercig)
 tip.stop_none = Nincs aktív kapcsolat
 tip.disable_none = Semmi sem indul rendszerindításkor
 
-# ---- A hide.me CLI ellenőrzése (a kapcsolat állapota feletti sor és a figyelmeztető ablak)
-cli.label = hide.me CLI:
+# ---- A Hide.me CLI ellenőrzése (a kapcsolat állapota feletti sor és a figyelmeztető ablak)
+cli.label = Hide.me CLI:
 cli.checking = Ellenőrzés
 cli.installed = Telepítve
 cli.missing = Nincs telepítve
-cli.banner_title = hide.me CLI
+cli.banner_title = Hide.me CLI
 cli.banner_big = Nem található
-cli.message = A hide.me CLI program nincs telepítve, az alkalmazásnak pedig szüksége van rá a csatlakozáshoz.
-cli.steps = Telepítés:\n1. Nyisson meg egy terminált egy üres mappában.\n2. Futtassa az alábbi parancsot. Letölti a programot, és elindítja a telepítőjét.\n3. Adja meg a hide.me bejelentkezési adatait, amikor a telepítő kéri, majd próbálja újra.
+cli.message = A Hide.me CLI program nincs telepítve, az alkalmazásnak pedig szüksége van rá a csatlakozáshoz.
+cli.steps = Telepítés:\n1. Nyisson meg egy terminált egy üres mappában.\n2. Futtassa az alábbi parancsot. Letölti a programot, és elindítja a telepítőjét.\n3. Adja meg a Hide.me bejelentkezési adatait, amikor a telepítő kéri, majd próbálja újra.
 cli.open_page = Letöltési oldal megnyitása
 cli.copy = Parancs másolása
 cli.copied = Másolva!
@@ -174,14 +278,14 @@ error.pkexec_detail = Telepítve van a polkit?
 error.pkexec_message = Nem sikerült futtatni a pkexec-et, a jelszósegédet.
 error.not_run = A parancs nem futott le.
 error.auth_failed = A hitelesítést megszakították, vagy sikertelen volt.
-error.cli_missing = Telepítve van a hide.me CLI program? (github.com/eventure/hide.client.linux)
+error.cli_missing = Telepítve van a Hide.me CLI program? (github.com/eventure/hide.client.linux)
 error.exit_code = Kilépési kód: {code}
 
 # ---- Password window of the system (polkit) and the application menu entry
-polkit.description = A hide.me VPN vezérlése
-polkit.message = A hide.me VPN GUI-nak szüksége van a jelszavára VPN-kapcsolat indításához, leállításához vagy módosításához
+polkit.description = A Hide.me VPN vezérlése
+polkit.message = A Hide.me VPN GUI-nak szüksége van a jelszavára VPN-kapcsolat indításához, leállításához vagy módosításához
 desktop.generic_name = VPN-vezérlés
-desktop.comment = hide.me VPN helyek indítása, leállítása és engedélyezése
+desktop.comment = Hide.me VPN helyek indítása, leállítása és engedélyezése
 
 # ---- Country names
 country.al = Albánia

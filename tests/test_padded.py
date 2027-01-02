@@ -157,7 +157,7 @@ def scan(code, label, padded=False):
         check(f"{label}: {what}", not problems, problems)
 
     w.about.open()
-    panel_ok("About panel: fits", w.about, [("hide.me VPN GUI", 19, 127)])
+    panel_ok("About panel: fits", w.about, [("Hide.me VPN GUI", 19, 127)])
     w.about.dismiss()
     w.settings_panel.open()
     panel_ok("Settings panel (compact window): fits", w.settings_panel, [(i18n.t("settings.title").upper(), 34, 174)])

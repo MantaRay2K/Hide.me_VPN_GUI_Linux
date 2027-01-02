@@ -13,7 +13,7 @@ from data_hm_vpn.config import APP_ID, APP_TITLE, ICON_FILE, REPO_URL, SCRIPT_FI
 #
 # Without them the commands run through pkexec and the password window only says "run /bin/sh as
 # root". --install-polkit (run as root) puts three files in system folders: a helper that can only
-# start, stop, enable and disable hide.me locations; a polkit policy that gives that helper its own
+# start, stop, enable and disable Hide.me locations; a polkit policy that gives that helper its own
 # message and icon and keeps the password for a few minutes; and the icon. The app uses the helper
 # only while it is there and exactly as this version writes it.
 # --------------------------------------------------------------------------
@@ -21,11 +21,11 @@ POLKIT_ID = "io.github.hidemevpngui.HideMeVpnGui.control"
 POLKIT_ROOT = Path(os.environ.get("HIDEME_POLKIT_ROOT") or "/")  # the tests install into a temp folder
 SYSTEMCTL = "/usr/bin/systemctl"
 POLKIT_MESSAGE = "Hide.me VPN GUI needs your password to start, stop or change a VPN connection"
-POLKIT_DESCRIPTION = "Control the hide.me VPN"
+POLKIT_DESCRIPTION = "Control the Hide.me VPN"
 
 HELPER_SH = r"""#!/bin/sh
-# hide.me VPN GUI helper. Polkit (pkexec) runs it as root for hide.me VPN GUI. It does only this:
-#   start LOCATION       stop the other hide.me locations, then start this one
+# Hide.me VPN GUI helper. Polkit (pkexec) runs it as root for Hide.me VPN GUI. It does only this:
+#   start LOCATION       stop the other Hide.me locations, then start this one
 #   stop LOCATION...     stop these locations
 #   enable LOCATION      turn off start at boot for the others, then turn it on for this one
 #   disable LOCATION...  turn off start at boot for these locations
@@ -193,7 +193,7 @@ def install_polkit():
         return 1
     refresh_icon_cache()
     print(f"Installed {p['helper']}, {p['policy']} and the icon.")
-    print("The password window now shows the hide.me VPN GUI message and icon.")
+    print("The password window now shows the Hide.me VPN GUI message and icon.")
     return 0
 
 

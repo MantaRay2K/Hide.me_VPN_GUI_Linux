@@ -7,6 +7,14 @@ permission or credit is required; this is a courtesy line and a thank you to its
 The land dots, borders, coastline and country outlines of the globe (`data_hm_vpn/globe.bin`) are made from the Natural Earth
 1:50m and 1:110m files (countries, boundary lines, coastline) with the scripts in `tools/`.
 
+## Online map (optional): OpenStreetMap
+
+Nothing of OpenStreetMap is bundled. When you choose the OpenStreetMap map in Settings > Globe+Map, the app downloads map pieces (tiles)
+from tile.openstreetmap.org and keeps a few of them on your disk (`data_hm_vpn/tilecache`, at most 300 files, for a week).
+Map data © OpenStreetMap contributors, available under the Open Database License (ODbL): https://www.openstreetmap.org/copyright
+The app follows the tile usage policy (https://operations.osmfoundation.org/policies/tiles/): its own User-Agent, at most 2 connections,
+a local cache, and the credit link on the map. The dark look is made on your computer from the pieces as they came.
+
 ## Discord and Reddit outlines: Simple Icons
 
 Source: https://simpleicons.org (CC0 1.0 Universal, public domain dedication, https://creativecommons.org/publicdomain/zero/1.0/).

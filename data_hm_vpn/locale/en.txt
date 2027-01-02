@@ -1,4 +1,4 @@
-# hide.me VPN GUI - English (the original; every other language is a copy of this file).
+# Hide.me VPN GUI - English (the original; every other language is a copy of this file).
 #
 # How to translate: copy this file to your language code (de.txt, fr.txt, pt_BR.txt), change
 # the first line (_name) to your language's own name, and translate the text after each "=".
@@ -13,8 +13,8 @@ button.close = Close
 button.github = Go to GitHub
 
 # ---- About window
-about.summary = An unofficial desktop app for the hide.me VPN command-line program on Linux. Connect and disconnect, choose a location to start at boot, and see your connection status at a glance.
-about.not_affiliated = Not affiliated with hide.me.
+about.summary = An unofficial desktop app for the Hide.me VPN command-line program on Linux. Connect and disconnect, choose a location to start at boot, and see your connection status at a glance.
+about.not_affiliated = Not affiliated with Hide.me.
 about.license = License: {license}
 about.password_standard = The password window is the standard system one.
 about.password_custom = The password window shows this app's own message and icon.
@@ -153,7 +153,7 @@ settings.tab_general = General
 settings.tab_vpn = VPN
 settings.tab_installs = Installs
 settings.vpn_soon = Complete VPN Options coming at v3.0
-settings.list_busy = Fetching the list from hide.me ...
+settings.list_busy = Fetching the list from Hide.me ...
 settings.list_done = List updated: {n} locations
 settings.list_failed = Could not update the list. The current list is kept.
 settings.app_installed = Hide.me VPN GUI is installed in your application launcher.
@@ -179,16 +179,16 @@ uninstall.export_failed = Could not export: {error}
 uninstall.keep = Keep settings
 uninstall.delete = Delete settings
 uninstall.closing = This running copy closes after it is uninstalled.
-settings.cli_installed = The hide.me CLI program is installed.
-settings.cli_missing = The hide.me CLI program is not installed. This app needs it to connect.
-settings.cli_install = Install the hide.me CLI program
-settings.cli_update = Reinstall / update the hide.me CLI program
-settings.cli_install_tip = Opens a terminal and runs the install command from hide.me's website.\nThere you type your password and your hide.me login.
+settings.cli_installed = The Hide.me CLI program is installed.
+settings.cli_missing = The Hide.me CLI program is not installed. This app needs it to connect.
+settings.cli_install = Install the Hide.me CLI program
+settings.cli_update = Reinstall / update the Hide.me CLI program
+settings.cli_install_tip = Opens a terminal and runs the install command from Hide.me's website.\nThere you type your password and your Hide.me login.
 settings.tray = Close button hides to the system tray
 settings.tray_tip = When on, the close button only hides the window.\nHide.me VPN keeps running in the system tray: click its icon to open it again.\nRight-click the icon to start or stop the VPN, or to quit the program.
 settings.tray_none = No system tray was found on this desktop.
 settings.ip = Show my IP address
-settings.ip_tip = Shows your public IPv4 and IPv6 address and the place under the connection status: those of the VPN exit while it is connected, your real ones when it is not.\nThe program asks hide.me's address service when it starts and after every connect or disconnect. Off: no such request is made.
+settings.ip_tip = Shows your public IPv4 and IPv6 address and the place under the connection status:\nthose of the VPN exit while it is connected, your real ones when it is not.\nThe program asks Hide.me's address service at start and after every connect or disconnect.\nOff: no such request is made.
 settings.autostart = Auto start Hide.me VPN GUI at boot
 settings.autostart_tip = Starts Hide.me VPN GUI when you log in to your computer.\nIt adds an entry to your desktop's autostart list; switching off removes it.\nIf it is installed to the system, the installed copy starts, otherwise the file you run now.\nMoving that file: start it from its new place once and the entry follows.
 settings.autostart_hidden = Auto start hidden in the system tray
@@ -197,15 +197,15 @@ settings.autoupdate = Auto update Hide.me VPN GUI
 settings.autoupdate_tip = Downloads and installs a newer release by itself, without asking and without a window.\nThe new version starts the next time you open the program. Off by default.\nIt gets whatever the latest release on GitHub holds, after checking its checksum.\nIt also turns on "Check for updates at start".
 settings.autoupdate_need = Only the installed copy can update itself: install Hide.me VPN GUI to the system first (Installs tab).
 settings.map_show = Show a map under the globe
-settings.map_show_tip = A map of the place of your IP address: the exit place while the VPN is on, your real place while it is off. Switched off, the splash picture shows. The eye button hides the map too.
+settings.map_show_tip = A map of the place of your IP address: the exit place while the VPN is on,\nyour real place while it is off. Switched off, the splash picture shows.\nThe eye button hides the map too.
 settings.map_type = Map type
 settings.map_offline = Offline (built-in)
 settings.map_osm = OpenStreetMap (online)
 settings.map_note_offline = Offline: pros: nothing is downloaded, nobody else sees your place, works without internet. Cons: a simple dotted map, no streets or city names.
 settings.map_note_osm = OpenStreetMap: pros: a detailed map with streets and names. Cons: needs the internet; OpenStreetMap's servers see the address that asks (your real one while the VPN is off) and the area shown.
 settings.map_needs_ip = The map needs "{name}" (General tab); it is off now, so the splash picture shows.
-settings.map_dark = Dark map
-settings.map_dark_tip = Makes the OpenStreetMap map dark, to match the globe. It is done on your computer: nothing extra is downloaded. The offline map is always dark.
+settings.map_dark = Dark map for OpenStreetMaps
+settings.map_dark_tip = Makes the OpenStreetMap map dark, to match the globe.\nIt is done on your computer: nothing extra is downloaded.\nThe offline map is always dark.
 map.osm_failed = Online map not available: showing the offline map
 ip.v4_vpn = VPN IPv4
 ip.v6_vpn = VPN IPv6
@@ -221,8 +221,8 @@ ip.checking = checking ...
 ip.none = not available
 ip.copy_tip = Click to copy
 ip.isp = Provider (ISP): {isp}
-ip.warn_short = not through hide.me
-ip.warn_tip = hide.me's address check does not see this connection as hide.me,\nalthough the VPN is shown as connected.\nPress the refresh button to check again; if it stays, try Stop and Start.
+ip.warn_short = not through Hide.me
+ip.warn_tip = Hide.me's address check does not see this connection as Hide.me,\nalthough the VPN is shown as connected.\nPress the refresh button to check again; if it stays, try Stop and Start.
 ip.copied = Copied
 ip.refresh_tip = Check the addresses again
 ip.hide_tip = Hide the addresses
@@ -248,22 +248,22 @@ main.start = Start
 main.stop = Stop
 main.enable = Enable at boot
 main.disable = Disable at boot
-main.update_list = Update list from hide.me
-main.footer_tip = {title} v{version}: unofficial, not affiliated with hide.me
+main.update_list = Update list from Hide.me
+main.footer_tip = {title} v{version}: unofficial, not affiliated with Hide.me
 main.check_updates = Check for updates
 main.working = Working… (connecting can take a few seconds)
 tip.stop_none = Nothing is connected
 tip.disable_none = Nothing starts at boot
 
-# ---- hide.me CLI check (the line above the connection status, and the warning window)
+# ---- Hide.me CLI check (the line above the connection status, and the warning window)
 cli.label = Hide.me CLI:
 cli.checking = Checking
 cli.installed = Installed
 cli.missing = Not Installed
 cli.banner_title = Hide.me CLI
 cli.banner_big = Not found
-cli.message = The program hide.me CLI is not installed, and this app needs it to connect.
-cli.steps = To install it:\n1. Open a terminal in an empty folder.\n2. Run the command below. It downloads the program and starts its installer.\n3. Enter your hide.me login when the installer asks, then try again.
+cli.message = The program Hide.me CLI is not installed, and this app needs it to connect.
+cli.steps = To install it:\n1. Open a terminal in an empty folder.\n2. Run the command below. It downloads the program and starts its installer.\n3. Enter your Hide.me login when the installer asks, then try again.
 cli.open_page = Open the download page
 cli.copy = Copy command
 cli.copied = Copied!
@@ -288,17 +288,17 @@ error.pkexec_detail = Is polkit installed?
 error.pkexec_message = Could not run pkexec, the password helper.
 error.not_run = The command was not run.
 error.auth_failed = Authentication was cancelled or failed.
-error.cli_missing = Is the program hide.me CLI installed? (github.com/eventure/hide.client.linux)
+error.cli_missing = Is the program Hide.me CLI installed? (github.com/eventure/hide.client.linux)
 error.exit_code = Exit code {code}
 
 # ---- Password window of the system (polkit) and the application menu entry.
 # These are written once into system folders by "Install custom password window" and by --install,
 # and the computer shows the one that matches ITS language (not the one chosen in the program).
 # Keep each on one line; the program name is not translated.
-polkit.description = Control the hide.me VPN
+polkit.description = Control the Hide.me VPN
 polkit.message = Hide.me VPN GUI needs your password to start, stop or change a VPN connection
 desktop.generic_name = VPN Control
-desktop.comment = Start, stop and enable hide.me VPN locations
+desktop.comment = Start, stop and enable Hide.me VPN locations
 
 # ---- Country names (the list on the main window; keep the part before the = as it is)
 country.al = Albania

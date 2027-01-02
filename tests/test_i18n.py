@@ -257,7 +257,7 @@ check("menu entry: no entry for a language that lacks the text", not any(ln.star
 check("menu entry: every line is a section header or Key=value or Key[xx]=value (no injected lines)",
       all(re.fullmatch(r"\[Desktop Entry\]|[A-Za-z-]+(\[[a-zA-Z_]+\])?=.*", ln) for ln in lines), lines)
 check("menu entry: English comes first and the name is not translated",
-      "GenericName=VPN Control" in lines and lines.index("GenericName=VPN Control") < lines.index("GenericName[de]=VPN-Steuerung") and "Name=hide.me VPN" in lines and not any(ln.startswith("Name[") for ln in lines))
+      "GenericName=VPN Control" in lines and lines.index("GenericName=VPN Control") < lines.index("GenericName[de]=VPN-Steuerung") and "Name=Hide.me VPN" in lines and not any(ln.startswith("Name[") for ln in lines))
 check("menu entry: the user's own locale folder is not used", "del usuario" not in menu)
 
 # a new language makes an installed policy 'outdated' (so About offers the update); reinstalling fixes it
@@ -279,7 +279,7 @@ from data_hm_vpn import countries  # noqa: E402
 _en = i18n.parse((REAL_DIR / "en.txt").read_text(encoding="utf-8"))
 check("en.txt: the policy and menu texts are the built-in English ones",
       _en.get("polkit.message") == polkit.POLKIT_MESSAGE and _en.get("polkit.description") == polkit.POLKIT_DESCRIPTION
-      and _en.get("desktop.generic_name") == "VPN Control" and _en.get("desktop.comment") == "Start, stop and enable hide.me VPN locations")
+      and _en.get("desktop.generic_name") == "VPN Control" and _en.get("desktop.comment") == "Start, stop and enable Hide.me VPN locations")
 check("en.txt has every country name, the same as the built-in English ones",
       {k[len("country."):]: v for k, v in _en.items() if k.startswith("country.")} == countries.COUNTRIES)
 

@@ -53,17 +53,17 @@ app = QApplication.instance()
 text = FILE.read_text(encoding="utf-8")
 check("every line starts with date, time (milliseconds, time zone) and a level", lines() and all(LINE.match(x) for x in lines()),
       [x for x in lines() if not LINE.match(x)][:3])
-check("it says when the app started, with the version", f"hide.me VPN GUI v{gui.__version__} started" in text)
+check("it says when the app started, with the version", f"Hide.me VPN GUI v{gui.__version__} started" in text)
 check("it says what runs it and where the data is",
       "Python " in text and "Settings and data folder: " + str(config.USER_DIR) in text and "Run from: " in text)
 check("it says the main window was shown and what the settings are",
       has("Main window shown") and has("Language: en; appearance: system; splash screen: off; check for updates at start: off", tag="option"))
 check("it says what favorites, marks and recent were at start",
       has("Favorites: none; Recent: none; discord: none; reddit: none", tag="marks"))
-check("it says what the state was at start, and that the hide.me CLI program is installed",
-      has("State at start: connected: none; starts at boot: none", tag="state") and has("hide.me CLI program: installed", tag="state"))
-check("it says when the app closed (last line) and that hide.me keeps running",
-      has("Closing the window. hide.me keeps running") and lines()[-1].endswith("hide.me VPN GUI closed " + "=" * 8))
+check("it says what the state was at start, and that the Hide.me CLI program is installed",
+      has("State at start: connected: none; starts at boot: none", tag="state") and has("Hide.me CLI program: installed", tag="state"))
+check("it says when the app closed (last line) and that Hide.me keeps running",
+      has("Closing the window. Hide.me keeps running") and lines()[-1].endswith("Hide.me VPN GUI closed " + "=" * 8))
 check("a crash is written to the log (the error and where it happened), then reported as usual",
       sys.excepthook is not sys.__excepthook__)
 mark = len(lines())
@@ -126,8 +126,8 @@ check("a log window text with several lines is written line by line, each with i
 # --- the CLI program is missing ------------------------------------------------------------------------------------------
 (t.UNITS / "hide.me@.service").unlink(); n = len(lines())
 w.select_code("pl"); w.btn_start.click()
-check("no hide.me CLI program: an error line and the warning window is noted",
-      has("✗ The hide.me CLI program is not installed", "ERROR", "log", n) and has("hide.me CLI missing window opened", "INFO", "ui", n))
+check("no Hide.me CLI program: an error line and the warning window is noted",
+      has("✗ The Hide.me CLI program is not installed", "ERROR", "log", n) and has("Hide.me CLI missing window opened", "INFO", "ui", n))
 w.clipanel.dismiss()
 (t.UNITS / "hide.me@.service").touch()
 

@@ -131,12 +131,12 @@ answer(False)
 look({"pl"})
 check("connected and the API says false: the first time it only asks again (no warning yet)", not p.warn and p.retry_timer.isActive() and line() == "Warsaw, Poland")
 t.pump(app, 1.3)
-check("the second answer says the same: the warning shows, in amber, in the line", p.warn and line() == "Warsaw, Poland  (not through hide.me)" and amber(), line())
+check("the second answer says the same: the warning shows, in amber, in the line", p.warn and line() == "Warsaw, Poland  (not through Hide.me)" and amber(), line())
 tip = p.values["place"].toolTip()
-check("its tooltip explains it, then the provider, then the copy hint", tip.startswith("hide.me's address check does not see") and "Stop and Start" in tip
+check("its tooltip explains it, then the provider, then the copy hint", tip.startswith("Hide.me's address check does not see") and "Stop and Start" in tip
       and tip.index("Provider") > tip.index("Stop and Start") and tip.endswith("Click to copy"), tip)
 check("the warning is in the log, without the place, the provider or an address",
-      any("does not see the connection as hide.me" in s for s in seen)
+      any("does not see the connection as Hide.me" in s for s in seen)
       and not any("Warsaw" in s or "Example Telecom" in s or "149.102" in s for s in seen))
 check("the warning label fits (nothing cut off) in the compact window", p.values["place"].sizeHint().width() <= p.values["place"].width(),
       (p.values["place"].sizeHint().width(), p.values["place"].width()))
@@ -146,7 +146,7 @@ p.values["place"].clicked.emit()
 check("a click copies the place only, without the warning words", QApplication.clipboard().text() == "Warsaw, Poland", QApplication.clipboard().text())
 p.btn_eye.click()
 check("hidden: the stars, the warning words and the explanation stay (no secret), the provider goes",
-      "(not through hide.me)" in line() and "******" in line() and "does not see" in p.values["place"].toolTip() and "Provider" not in p.values["place"].toolTip(), line())
+      "(not through Hide.me)" in line() and "******" in line() and "does not see" in p.values["place"].toolTip() and "Provider" not in p.values["place"].toolTip(), line())
 p.btn_eye.click()
 n = len([s for s in seen if "does not see the connection" in s])
 p.refresh_now()

@@ -101,7 +101,7 @@ def onoff(value):
 def started(version, settings_dir):
     """The first lines of every run: what is running, and where."""
     appimage = os.environ.get("APPIMAGE")
-    event("app", "=" * 8 + f" hide.me VPN GUI v{version} started " + "=" * 8)
+    event("app", "=" * 8 + f" Hide.me VPN GUI v{version} started " + "=" * 8)
     try:
         from PyQt6.QtCore import PYQT_VERSION_STR, qVersion
         qt = f"PyQt6 {PYQT_VERSION_STR}, Qt {qVersion()}"
@@ -115,7 +115,7 @@ def started(version, settings_dir):
 
 
 def stopped(detail=""):
-    event("app", "=" * 8 + " hide.me VPN GUI closed " + "=" * 8 + (f" {detail}" if detail else ""))
+    event("app", "=" * 8 + " Hide.me VPN GUI closed " + "=" * 8 + (f" {detail}" if detail else ""))
 
 
 def install_excepthook():

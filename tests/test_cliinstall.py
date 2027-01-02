@@ -124,6 +124,6 @@ while __import__("time").time() < end and w.cli_term is not None:
 check("when the terminal is closed the program is found: the main window's line and Settings say installed",
       w.cli_term is None and w.cli_line.state == "installed" and "not installed" not in sp.cli_line.text() and sp.btn_cli.isEnabled() and "update" in sp.btn_cli.text().lower(),
       (w.cli_line.state, sp.cli_line.text()))
-check("... and the log says so", "The hide.me CLI program is installed" in w.logw.toPlainText())
+check("... and the log says so", "The Hide.me CLI program is installed" in w.logw.toPlainText())
 os.environ["PATH"] = real_path
 t.finish()

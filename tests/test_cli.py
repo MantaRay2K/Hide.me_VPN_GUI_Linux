@@ -20,7 +20,7 @@ def run(*args, extra_env=None):
 
 
 r = run("--version")
-check("--version prints the version", r.stdout.strip() == f"hide.me VPN GUI {version}", r.stdout + r.stderr)
+check("--version prints the version", r.stdout.strip() == f"Hide.me VPN GUI {version}", r.stdout + r.stderr)
 
 desktop = home / ".local/share/applications/hideme-vpn-gui.desktop"
 r = run("--install")
@@ -28,7 +28,7 @@ check("--install succeeds", r.returncode == 0, r.stderr)
 launcher = home / ".local/bin/hideme-vpn-gui"
 check("script copied and executable", launcher.exists() and os.access(launcher, os.X_OK))
 text = desktop.read_text() if desktop.exists() else ""
-check("menu entry written", "Name=hide.me VPN" in text and f'Exec="{launcher}"' in text, text)
+check("menu entry written", "Name=Hide.me VPN" in text and f'Exec="{launcher}"' in text, text)
 icon = home / ".local/share/icons/hicolor/256x256/apps/hideme-vpn-gui.png"
 if (t.SCRIPT.parent / "data_hm_vpn/images/app_icon.png").exists():
     check("icon installed and used", icon.exists() and "Icon=hideme-vpn-gui" in text)

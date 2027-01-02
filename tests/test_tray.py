@@ -208,7 +208,7 @@ check("Stop from the tray really disconnects", not w.active and w.tray.act_toggl
 tray = w.tray
 tray.set_state(False, "Not connected")
 tray.set_since(None)
-check("not connected: the tooltip has the status and no time, and the clock does not run", tray.icon.toolTip() == "hide.me VPN\nNot connected" and not tray.ticker.isActive(), tray.icon.toolTip())
+check("not connected: the tooltip has the status and no time, and the clock does not run", tray.icon.toolTip() == "Hide.me VPN\nNot connected" and not tray.ticker.isActive(), tray.icon.toolTip())
 tray.set_state(True, "Connected to Serbia")
 tray.set_since(time.time() - 3725)
 check("connected: the tooltip adds the connection time", tray.icon.toolTip().endswith("Connection time: 01:02:05") and "Connected to Serbia" in tray.icon.toolTip(), tray.icon.toolTip())

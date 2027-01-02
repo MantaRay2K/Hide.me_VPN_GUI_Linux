@@ -38,7 +38,7 @@ run "data, flags, version consistency" test_data.py
 run "command line (--version/--install)" test_cli.py
 run "languages (translation files)"      test_i18n.py
 run "language setting and menu"          test_language.py
-run "hide.me CLI check and warning"        test_clicheck.py
+run "Hide.me CLI check and warning"        test_clicheck.py
 run "long texts (nothing cut off)"         test_padded.py
 run "check for updates at start"           test_updatestart.py
 run "update engine (download, check, put in place)" test_update.py
@@ -55,7 +55,7 @@ run "auto start at boot"                   test_autostart.py
 run "map of the place under the globe"     test_placemap.py
 run "GAS light/dark switch"                test_gas_theme.py
 run "Settings in four tabs"                test_settings_tabs.py
-run "install the hide.me CLI button"       test_cliinstall.py
+run "install the Hide.me CLI button"       test_cliinstall.py
 run "log file"                             test_logfile.py
 run "globe map data"                      test_globedata.py
 run "software globe and its options"      test_globesoft.py

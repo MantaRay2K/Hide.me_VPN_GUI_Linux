@@ -1,10 +1,10 @@
 """The IP address block (2.3): the public IPv4 and IPv6 address and the place, in both windows, under the connection status.
 
 Connected, it is the exit address of the VPN and its place; not connected, it is the real address and the real place.
-The two addresses come from the address service that hide.me's own "IP check" page uses (config.IP_V4_URL / IP_V6_URL):
+The two addresses come from the address service that Hide.me's own "IP check" page uses (config.IP_V4_URL / IP_V6_URL):
 over https, the answer is only the address as plain text. That service answers IPv4 only on one name and IPv6 only on the
 other, so a computer without IPv6 simply gets "not available" for that line. The place (city and country, with the flag)
-comes from hide.me's address API (config.IP_PLACE_URL), a small JSON answer that also holds the address it saw; if one of the
+comes from Hide.me's address API (config.IP_PLACE_URL), a small JSON answer that also holds the address it saw; if one of the
 two address services does not answer, that address is taken from there when it has the right kind.
 
 The lookups run in background threads (the window never waits for the network) and start
@@ -100,7 +100,7 @@ def parse_place(text):
     answer = data.get("connected")
     return dict(place=place or country.upper(), country=country, lat=num(data.get("lat")), lon=num(data.get("long")),
                 ip=ip if isinstance(ip, str) else "", isp=re.sub(r"[\x00-\x1f\x7f]", "", isp).strip()[:80] if isinstance(isp, str) else "",
-                connected=answer if isinstance(answer, bool) else None)      # True / False: hide.me says so; None: the answer does not say
+                connected=answer if isinstance(answer, bool) else None)      # True / False: Hide.me says so; None: the answer does not say
 
 
 def fetch_place(url):
@@ -170,7 +170,7 @@ class GlyphButton(QToolButton):
 
 
 WARN_COLOR = QColor("#d27a00")      # amber, readable on light and on dark
-RETRY_MS = 4000                      # a connection is hardly up 2 s after Start: a "not through hide.me" answer is asked for once more first
+RETRY_MS = 4000                      # a connection is hardly up 2 s after Start: a "not through Hide.me" answer is asked for once more first
 
 
 class ElideLabel(QLabel):
@@ -213,7 +213,7 @@ class IpPanel(QWidget):
         self.state = dict.fromkeys(ROWS, "idle")      # idle | checking | ok | none
         self.address = dict.fromkeys(FAMILIES)
         self.place = None                 # the parsed answer of the address API
-        self.warn = False                 # the VPN is shown as connected but hide.me's address API says "connected: false" (confirmed by a second look)
+        self.warn = False                 # the VPN is shown as connected but Hide.me's address API says "connected: false" (confirmed by a second look)
         self.retried = False              # the second look has been made (or asked for by the refresh button)
         self.simulated = False            # the test button is showing a made-up "connected: false" (warntest.py)
         self.answers = {}
@@ -266,7 +266,7 @@ class IpPanel(QWidget):
             self.btn_test.setText("Test")
             self.btn_test.setAutoRaise(True)
             self.btn_test.setCursor(Qt.CursorShape.PointingHandCursor)
-            self.btn_test.setToolTip("Test: show the 'not through hide.me' warning (press again, or refresh, to go back)")
+            self.btn_test.setToolTip("Test: show the 'not through Hide.me' warning (press again, or refresh, to go back)")
             self.btn_test.clicked.connect(self.simulate_warning)
             row.addWidget(self.btn_test)
         outer.addLayout(row)
@@ -460,7 +460,7 @@ class IpPanel(QWidget):
                       + ", place " + ("found" if self.place else "not available"))
 
     def update_warning(self):
-        """The VPN is shown as connected but the address API says "connected: false": hide.me does not see this connection.
+        """The VPN is shown as connected but the address API says "connected: false": Hide.me does not see this connection.
         Two seconds after Start that is normal (the routes are not up yet), so the first such answer only starts a second look;
         the warning shows when the second one says the same (or when the refresh button asked for the look)."""
         bad = bool(self.connected and self.place and self.place.get("connected") is False)
@@ -472,7 +472,7 @@ class IpPanel(QWidget):
             self.retried = False
         was, self.warn = self.warn, bad
         if bad and not was:
-            logfile.warn("ip", "hide.me's address check does not see the connection as hide.me, although the VPN is shown as connected")
+            logfile.warn("ip", "hide.me's address check does not see the connection as Hide.me, although the VPN is shown as connected")
 
     def refresh_now(self):
         if self.pending:
@@ -514,7 +514,7 @@ class IpPanel(QWidget):
         self.coord_value.confirm(t("ip.copied"))
 
     def simulate_warning(self):
-        """TEST (warntest.py): act as if the VPN were connected and hide.me's address API had said \"connected: false\", so that
+        """TEST (warntest.py): act as if the VPN were connected and Hide.me's address API had said \"connected: false\", so that
         the amber warning can be seen. A second press goes back to the real data; so does a real lookup."""
         if self.simulated:
             self.restart()

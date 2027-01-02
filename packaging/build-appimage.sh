@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the hide.me VPN GUI AppImage (x86_64) from the files in this repo.
+# Build the Hide.me VPN GUI AppImage (x86_64) from the files in this repo.
 #
 #   bash packaging/build-appimage.sh
 #
@@ -40,13 +40,13 @@ cp "$REPO/data_hm_vpn/images/app_icon.png" "$WORK/recipe/$APP_ID.png"
 DESKTOP_TEXTS="$(PYTHONPATH="$REPO" python3 - <<'EOP'
 from data_hm_vpn import launcher
 print(launcher.desktop_lines("GenericName", "desktop.generic_name", "VPN Control"))
-print(launcher.desktop_lines("Comment", "desktop.comment", "Start, stop and enable hide.me VPN locations"))
+print(launcher.desktop_lines("Comment", "desktop.comment", "Start, stop and enable Hide.me VPN locations"))
 EOP
 )"
 cat > "$WORK/recipe/$APP_ID.desktop" <<EOS
 [Desktop Entry]
 Type=Application
-Name=hide.me VPN
+Name=Hide.me VPN
 $DESKTOP_TEXTS
 Exec=$APP_ID
 Icon=$APP_ID
@@ -153,4 +153,8 @@ ARCH=x86_64 "$CACHE/appimagetool" --appimage-extract-and-run --no-appstream --co
 
 echo "==> Done: $DIST/$OUT"
 ls -lh "$DIST/$OUT" | awk '{print "    size:", $5}'
-sha256sum "$DIST/$OUT" | awk '{print "    sha256:", $1}'
+# The .sha256 file goes to the GitHub release next to the AppImage: the update feature downloads it and checks the AppImage against it.
+# (made inside $DIST so the file name in it has no folder: the same format as `sha256sum -c` reads)
+( cd "$DIST" && sha256sum "$OUT" > "$OUT.sha256" )
+awk '{print "    sha256:", $1}' "$DIST/$OUT.sha256"
+echo "    checksum file: $DIST/$OUT.sha256"

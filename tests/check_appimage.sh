@@ -12,7 +12,14 @@ fail() { echo "FAIL  $1"; bad=$((bad + 1)); }
 
 want="${APP_VERSION:-$(sed -n 's/^__version__ = "\(.*\)".*/\1/p' "$REPO/data_hm_vpn/config.py")}"      # (APP_VERSION: a test build, see packaging/build-appimage.sh)
 got="$("$A" --version 2>&1)"
-[ "$got" = "hide.me VPN GUI $want" ] && ok "--version -> $got" || fail "--version gave '$got' (expected $want)"
+[ "$got" = "Hide.me VPN GUI $want" ] && ok "--version -> $got" || fail "--version gave '$got' (expected $want)"
+
+# the .sha256 file that goes to the GitHub release (made by packaging/build-appimage.sh) must match this AppImage
+if [ -f "$A.sha256" ]; then
+  ( cd "$(dirname "$A")" && sha256sum -c "$(basename "$A").sha256" >/dev/null 2>&1 ) && ok "the .sha256 file matches the AppImage" || fail "the .sha256 file does not match the AppImage"
+else
+  echo "skip  no .sha256 file next to the AppImage"
+fi
 
 # what is inside: language files and the translated menu entry, and none of your own files
 ex="$FAKE_ROOT/extract"; mkdir -p "$ex"
@@ -59,7 +66,7 @@ fi
 
 "$A" --install >/dev/null 2>&1
 inst="$HOME/.local/bin/hideme-vpn-gui.AppImage"
-[ -x "$inst" ] && [ "$("$inst" --version 2>&1)" = "hide.me VPN GUI $want" ] && ok "--install copies a working AppImage" || fail "--install"
+[ -x "$inst" ] && [ "$("$inst" --version 2>&1)" = "Hide.me VPN GUI $want" ] && ok "--install copies a working AppImage" || fail "--install"
 "$A" --uninstall >/dev/null 2>&1
 [ ! -e "$inst" ] && ok "--uninstall removes it" || fail "--uninstall"
 

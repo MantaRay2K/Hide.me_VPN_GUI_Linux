@@ -1,10 +1,10 @@
 #!/usr/bin/python3
-"""hide.me VPN GUI
+"""Hide.me VPN GUI
 
-A small Qt front-end for the systemd units installed by the hide.me Linux CLI
+A small Qt front-end for the systemd units installed by the Hide.me Linux CLI
 client (hide.me@<location>.service).
 
-Created and developed by MantaRay2K with Claude AI assist. License: GPL-3.0.
+Developed by MantaRay2K with Claude AI assist. License: GPL-3.0.
 
     python3 hideme-vpn-gui.py              run the app
     python3 hideme-vpn-gui.py --install    add it to the application menu
@@ -166,7 +166,7 @@ class Window(QWidget):
 
         status_box = QVBoxLayout()
         status_box.setSpacing(3)
-        self.cli_line = clicheck.CliLine()     # the hide.me CLI check, above the connection status
+        self.cli_line = clicheck.CliLine()     # the Hide.me CLI check, above the connection status
         status_box.addWidget(self.cli_line)
         self.status = StatusPanel()
         status_box.addWidget(self.status)
@@ -230,9 +230,18 @@ class Window(QWidget):
         for lab in (by, author, assist):
             mid.addWidget(lab)
         mid.addStretch(1)
-        foot.addWidget(left, 1, Qt.AlignmentFlag.AlignLeft)  # only the text is clickable
-        foot.addLayout(mid, 3)
-        foot.addWidget(right, 1, Qt.AlignmentFlag.AlignRight)
+        # Two side cells of the same stretch and a middle of its own width: whatever the font, the middle wording sits exactly in the centre
+        # (before, the middle had a share of 3 and the sides could be squeezed unevenly by the wording's width)
+        left_cell, right_cell = QHBoxLayout(), QHBoxLayout()
+        left_cell.setContentsMargins(0, 0, 0, 0)
+        right_cell.setContentsMargins(0, 0, 0, 0)
+        left_cell.addWidget(left)                             # only the text is clickable
+        left_cell.addStretch(1)
+        right_cell.addStretch(1)
+        right_cell.addWidget(right)
+        foot.addLayout(left_cell, 1)
+        foot.addLayout(mid, 0)
+        foot.addLayout(right_cell, 1)
         self.foot_block = layouts.block(foot, None)
         layouts.apply(self, self.layout_mode)   # where everything goes: data_hm_vpn/layouts.py
 
@@ -293,7 +302,7 @@ class Window(QWidget):
         self.log_settings()
         self.tray.apply()          # the tray icon, when the option is on
 
-        self.cli_term = None                   # the terminal that runs the hide.me CLI installer (Settings, Installs)
+        self.cli_term = None                   # the terminal that runs the Hide.me CLI installer (Settings, Installs)
         self.cli_timer = QTimer(self)
         self.cli_timer.setInterval(1000)
         self.cli_timer.timeout.connect(self.cli_term_check)
@@ -357,7 +366,7 @@ class Window(QWidget):
             installed = clicheck.cli_installed()
             logfile.event("ui", "Main window shown")
             (logfile.event if installed else logfile.warn)(
-                "state", "hide.me CLI program: " + ("installed" if installed else "NOT installed"))
+                "state", "Hide.me CLI program: " + ("installed" if installed else "NOT installed"))
             self.cli_line.begin(installed)  # "Checking ..." for a moment, then the answer
         else:   # shown again after being hidden to the tray: look at the VPN and its running time right now
             self.conn.ask_again()
@@ -382,7 +391,7 @@ class Window(QWidget):
                       + "; ".join(f"{tag}: {' '.join(codes) or 'none'}" for tag, codes in tags.items()))
 
     def note_closing(self):
-        logfile.event("state", f"Closing the window. hide.me keeps running in the background: connected: "
+        logfile.event("state", f"Closing the window. Hide.me keeps running in the background: connected: "
                       f"{places(self.active)}; starts at boot: {places(self.enabled)}")
 
     def set_splash(self, on):
@@ -495,7 +504,7 @@ class Window(QWidget):
         return globeprobe.note(self.appearance.settings, self.globe_saved("engine"), "2d")
 
     def globe_home_choices(self):
-        """[(code, name)] of the countries the globe can start from: the ones with map data (the hide.me countries); [] without it."""
+        """[(code, name)] of the countries the globe can start from: the ones with map data (the Hide.me countries); [] without it."""
         if not globedata.available():
             return []
         return sorted(((c, globedata.location(c)[0]) for c in globedata.codes() if globedata.location(c)), key=lambda x: x[1])
@@ -886,13 +895,13 @@ class Window(QWidget):
         logfile.window_line(text)
 
     def cli_ready(self):
-        """Look again whether the hide.me CLI is installed (it may have been installed since the start).
+        """Look again whether the Hide.me CLI is installed (it may have been installed since the start).
         If not, say so in the window and return False."""
         installed = clicheck.cli_installed()
         if installed != (self.cli_line.state == "installed") or self.cli_line.state == "checking":
             self.cli_line.set_result(installed)
         if not installed:
-            self.log("✗ The hide.me CLI program is not installed (hide.me@.service not found)")
+            self.log("✗ The Hide.me CLI program is not installed (hide.me@.service not found)")
             self.clipanel.open()
         return installed
 
@@ -980,18 +989,18 @@ class Window(QWidget):
                  job=make_job("polkit_install" if action == "install" else "polkit_remove"))
 
     def do_cli_install(self):
-        """The Install button in Settings: a terminal runs the install command from hide.me's website (its installer asks for
-        the password and for the hide.me login, which can only be typed in a terminal)."""
+        """The Install button in Settings: a terminal runs the install command from Hide.me's website (its installer asks for
+        the password and for the Hide.me login, which can only be typed in a terminal)."""
         if self.cli_term is not None:
             return
         args = cliinstall.command()
         if args is None:
-            self.log("✗ No terminal program was found, so the hide.me CLI program cannot be installed from here")
+            self.log("✗ No terminal program was found, so the Hide.me CLI program cannot be installed from here")
             self.settings_panel.dismiss()
             self.clipanel.open()                   # the command, to copy into a terminal by hand
             return
         self.log(f"$ {clicheck.CLI_INSTALL_COMMAND}   (in {Path(args[0]).name})")
-        logfile.event("service", f"Installing the hide.me CLI program in a terminal: {Path(args[0]).name}")
+        logfile.event("service", f"Installing the Hide.me CLI program in a terminal: {Path(args[0]).name}")
         try:
             self.cli_term = subprocess.Popen(args, env=clean_env(), start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except OSError as error:
@@ -1001,7 +1010,7 @@ class Window(QWidget):
         self.settings_panel.btn_cli.setEnabled(False)
         self.cli_timer.start()
 
-    # ---- hide.me VPN itself in the application launcher (Settings > Installs; data_hm_vpn/appinstall.py, installpanel.py) --------------
+    # ---- Hide.me VPN itself in the application launcher (Settings > Installs; data_hm_vpn/appinstall.py, installpanel.py) --------------
     def do_app_toggle(self):
         """The Install / Uninstall button: install at once; for an uninstall first ask whether to keep the settings."""
         state = appinstall.state()
@@ -1072,8 +1081,8 @@ class Window(QWidget):
         self.cli_line.set_result(installed)
         self.settings_panel.btn_cli.setEnabled(True)
         self.settings_panel.refresh_cli()
-        logfile.event("service", f"The installer terminal was closed; hide.me CLI program installed: {installed}")
-        self.log("✓ The hide.me CLI program is installed" if installed else "The terminal was closed and the hide.me CLI program is still not installed")
+        logfile.event("service", f"The installer terminal was closed; Hide.me CLI program installed: {installed}")
+        self.log("✓ The Hide.me CLI program is installed" if installed else "The terminal was closed and the Hide.me CLI program is still not installed")
 
     def run(self, args, title, start_unit=None, job=None):
         if self.proc:
@@ -1121,7 +1130,7 @@ class Window(QWidget):
             hint = ""
             if "not found" in out.lower() or "not-found" in out.lower():
                 hint = t("error.cli_missing") + "\n"
-                self.log("  Is the hide.me CLI program installed? (github.com/eventure/hide.client.linux)")
+                self.log("  Is the Hide.me CLI program installed? (github.com/eventure/hide.client.linux)")
             elif start_unit:
                 self.log_journal(start_unit)
             failure = (hint + (out or t("error.exit_code", code=code)), None)
@@ -1161,7 +1170,7 @@ class Window(QWidget):
     def do_update_list(self):
         self.settings_panel.btn_update.setEnabled(False)
         self.settings_panel.show_list_state(("busy", 0))
-        self.log("Fetching location list from hide.me…")
+        self.log("Fetching location list from Hide.me…")
         self.fetcher.start()
 
     def on_list_fetched(self, codes, error):
@@ -1195,7 +1204,7 @@ def main():
     app = QApplication(sys.argv)
     logfile.install_excepthook()
     logfile.started(__version__, config.USER_DIR)
-    app.setApplicationName("hide.me VPN")
+    app.setApplicationName("Hide.me VPN")
     app.setApplicationVersion(__version__)
     if installed:
         app.setDesktopFileName(APP_ID)

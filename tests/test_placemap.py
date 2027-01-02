@@ -164,6 +164,33 @@ img = m.grab().toImage()
 check("the offline map is painted (not one colour)", len({img.pixel(x, y) for x in range(0, 480, 24) for y in range(20, 160, 14)}) > 4)
 check("offline: no map piece is asked for and there is no credit link", m.gen == 0 and m.credit_rect.isEmpty() and not m.failed)
 
+# the plate beside the pin also has the coordinates: "lat:" and "long:" (2.5 release)
+check("the plate's second line has lat: and long:", m.coord_text() == "lat: 44.8000   long: 20.4600", m.coord_text())
+saved_place = m.place
+m.place = dict(saved_place, lat=None, lon=None)
+check("a place without its own coordinates: no second line (the pin's spot would be the country's main city)", m.coord_text() == "")
+m.place = dict(saved_place, lat=-0.00001, lon=-12.5)
+check("a tiny negative number is not written as -0.0000", m.coord_text() == "lat: 0.0000   long: -12.5000", m.coord_text())
+m.place = saved_place
+plate = [0]
+
+
+def plate_height(place):
+    """Height in pixels of the painted plate: the rows of the pin's colour at the plate's left edge."""
+    m.place = place
+    image = QImage(480, 200, QImage.Format.Format_ARGB32)
+    image.fill(0)
+    painter = gui.placemap.QPainter(image)
+    m.paint_label(painter, 480, 200, 100, 100, QColor("#33dd66"))
+    painter.end()
+    col = 114 + 40                                  # inside the plate, right of the pin: the plate's dark fill is not transparent
+    return sum(1 for yy in range(200) if image.pixelColor(col, yy).alpha() > 150)
+
+
+tall, short = plate_height(saved_place), plate_height(dict(saved_place, lat=None, lon=None))
+check("the plate with coordinates is taller than the one without", tall > short + 8, (tall, short))
+m.place = saved_place
+
 # the eye, the Settings switch, the IP option
 w.ip_panel.btn_eye.click()
 check("the eye hides the map: the splash picture shows (a map would tell the place)", not m.isVisible() and w.splash_pic.isVisible())

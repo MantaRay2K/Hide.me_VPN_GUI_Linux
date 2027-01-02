@@ -151,7 +151,7 @@ class TrayController(QObject):
         self.refresh_tip()
 
     def tooltip(self):
-        text = "hide.me VPN\n" + self.tip if self.tip else "hide.me VPN"
+        text = "Hide.me VPN\n" + self.tip if self.tip else "Hide.me VPN"
         if self.connected and self.since is not None:
             text += "\n" + t("status.time") + " " + format_elapsed(time.time() - self.since)
         return text

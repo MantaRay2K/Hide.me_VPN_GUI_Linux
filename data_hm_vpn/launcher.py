@@ -9,7 +9,7 @@ from data_hm_vpn.config import APP_ID, DATA_DIR, ICON_FILE, SCRIPT_FILE
 
 DESKTOP_ENTRY = """[Desktop Entry]
 Type=Application
-Name=hide.me VPN
+Name=Hide.me VPN
 {generic}
 {comment}
 Exec={exec}
@@ -34,7 +34,7 @@ def desktop_text(target, icon, command=None, extra=""):
     return DESKTOP_ENTRY.format(
         exec=command or f'"{target}"', extra=extra, app_id=APP_ID, icon=icon,
         generic=desktop_lines("GenericName", "desktop.generic_name", "VPN Control"),
-        comment=desktop_lines("Comment", "desktop.comment", "Start, stop and enable hide.me VPN locations"))
+        comment=desktop_lines("Comment", "desktop.comment", "Start, stop and enable Hide.me VPN locations"))
 
 
 def clean_env():
@@ -99,7 +99,7 @@ def install_launcher(quiet=False, overwrite_settings=False):
     if shutil.which("update-desktop-database"):
         subprocess.run(["update-desktop-database", str(app_dir)], check=False, env=clean_env())
     if not quiet:
-        print(f"Installed. Look for “hide.me VPN” in your application menu.\n  {target}")
+        print(f"Installed. Look for “Hide.me VPN” in your application menu.\n  {target}")
     return target
 
 

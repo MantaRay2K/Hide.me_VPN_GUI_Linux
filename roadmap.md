@@ -79,11 +79,11 @@ New ideas (2026-12-29):
 - [x] ~~ISP tooltip and a warning when hide.me's address API says `connected: false` while the program thinks the VPN is up~~ (v2.4, 2026-12-30; `ipinfo.py`; the first such answer is asked again after 4 s before warning). Idea left: the opposite case (the program shows no VPN but the API says `connected: true`)
 - [x] ~~2.5: Settings tab **VPN** after General with the update-list button (moved from the main window); the **coordinates line** (lat and long, a click copies the numbers only) in the freed space; a temporary **Test button** for the "not through hide.me" warning~~ (v2.5, 2026-12-30; tested on the author's computer; the Test button is hidden by default, `warntest.SHOW_BUTTON`; `HIDEME_WARN_TEST=1` brings it back)
 - [x] ~~Copying from the IP block shows that it worked: a flash on the words and a "Copied" message at the mouse~~ (v2.5, 2026-12-30; `copyflash.py`)
-- [ ] **2.5 release pass: do before the release** (asked 2026-12-30, keep building until then):
-  - [ ] Write **Hide.me** with a capital H everywhere in the app, even in the window title bar and the menu entry (only the AppImage file name stays `hideme-vpn-gui-X.Y-x86_64`, Linux file names are case sensitive)
-  - [ ] Settings > Globe+Map: rename the option "Dark map" to **Dark map for OpenStreetMaps**; its hover text 3 lines; the hover text of "Show a map under the globe" 3 to 4 lines; the hover text of "Show my IP address" 4 lines
-  - [ ] On the map, the label next to the pin (the place under the flag) also shows the coordinates, with `lat:` and `long:`
-  - [ ] Every release needs the file `<AppImage name>.sha256` (made with `sha256sum`) next to the AppImage: the update feature downloads it and checks the AppImage against it
+- [x] ~~**2.5 release pass** (asked 2026-12-30)~~ (v2.5, 2027-01-02).
+  - [x] ~~Write **Hide.me** with a capital H everywhere in the app, even in the window title bar and the menu entry (only the AppImage file name stays `hideme-vpn-gui-X.Y-x86_64`, Linux file names are case sensitive)~~ (v2.5, 2027-01-02).
+  - [x] ~~Settings > Globe+Map: rename the option "Dark map" to **Dark map for OpenStreetMaps**; its hover text 3 lines; the hover text of "Show a map under the globe" 3 to 4 lines; the hover text of "Show my IP address" 4 lines~~ (v2.5, 2027-01-02).
+  - [x] ~~On the map, the label next to the pin (the place under the flag) also shows the coordinates, with `lat:` and `long:`~~ (v2.5, 2027-01-02).
+  - [x] ~~Every release needs the file `<AppImage name>.sha256` (made with `sha256sum`) next to the AppImage: the update feature downloads it and checks the AppImage against it~~ (v2.5, 2027-01-02).
 - [ ] Leak tests (idea from 2026-12-29, later version): a button for each of hide.me's own pages, opened in the browser: IP check https://hide.me/en/check, DNS leak test https://hide.me/en/dns-leak-test, WebRTC leak test https://hide.me/en/webrtc-leak-test (WebRTC is a browser feature, so the app can only open the page). Maybe also a general security leak check inside the app (IPv4 / IPv6 address, DNS servers in use, IPv6 leak, kill switch / leak protection state), with a short green / red result
 
 - [ ] Investigate hide.me's multi-hop: can it be used from the Linux CLI, and how? (The "only one location at a time" note left the main window on 2026-12-23 because two connections are not possible for now.)

@@ -15,7 +15,7 @@ from PyQt6.QtCore import QPointF, QRectF, Qt, QUrl
 from PyQt6.QtGui import QColor, QDesktopServices, QFont, QFontMetrics, QImage, QLinearGradient, QPainter, QPen, QPixmap, QPolygonF, QRadialGradient
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
-from data_hm_vpn import config, globedata, logfile, maptiles
+from data_hm_vpn import config, coordline, globedata, logfile, maptiles
 from data_hm_vpn.flags import flag_pixmap
 from data_hm_vpn.globelook import AMBER, DARK, GREEN, rgb
 from data_hm_vpn.i18n import t
@@ -287,15 +287,23 @@ class PlaceMap(QWidget):
         font.setBold(bold)
         return font
 
+    def coord_text(self):
+        """The second line of the plate: \"lat: 52.2333  long: 21.0167\", English like the globe's words. Empty when the answer has no
+        coordinates of its own (the pin may then sit on the country's main city, and those numbers would be made up)."""
+        both = coordline.pair(self.place)
+        return f"lat: {coordline.number(both[0])}   long: {coordline.number(both[1])}" if both else ""
+
     def paint_label(self, p, w, h, x, y, color):
-        """The plate beside the pin: the flag and the place name."""
+        """The plate beside the pin: the flag and the place name, and under the name the coordinates (lat: and long:)."""
         name = self.place.get("place") or ""
+        coords = self.coord_text()
         flag = flag_pixmap("uk" if self.place.get("country") == "gb" else self.place.get("country") or "", 20, 15)
         font = self.small_font(bold=True, shrink=0.0)
+        small = self.small_font(shrink=1.5)
         fm = QFontMetrics(font)
-        text_w = fm.horizontalAdvance(name)
+        text_w = max(fm.horizontalAdvance(name), QFontMetrics(small).horizontalAdvance(coords) if coords else 0)
         plate_w = text_w + 18 + (26 if flag is not None else 0)
-        plate_h = 24
+        plate_h = 40 if coords else 24
         left = x + 14
         if left + plate_w > w - 6:
             left = x - 14 - plate_w
@@ -304,12 +312,17 @@ class PlaceMap(QWidget):
         p.setBrush(rgb("#000c1b", 205))
         p.drawRoundedRect(QRectF(left, top, plate_w, plate_h), 6, 6)
         tx = left + 9
+        row_h = 24 if coords else plate_h                  # the flag and the name sit in the top row
         if flag is not None:
-            p.drawPixmap(QPointF(tx, top + (plate_h - 15) / 2), flag)
+            p.drawPixmap(QPointF(tx, top + (row_h - 15) / 2), flag)
             tx += 26
         p.setFont(font)
         p.setPen(QColor(DARK["text"]))
-        p.drawText(QRectF(tx, top, text_w + 4, plate_h), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), name)
+        p.drawText(QRectF(tx, top, text_w + 4, row_h), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), name)
+        if coords:
+            p.setFont(small)
+            p.setPen(QColor("#8fc8ee"))
+            p.drawText(QRectF(tx, top + 19, text_w + 4, 16), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), coords)
 
     def paint_note(self, p, text, x, y):
         font = self.small_font()

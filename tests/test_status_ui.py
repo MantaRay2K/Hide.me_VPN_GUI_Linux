@@ -29,11 +29,31 @@ def dominant(pm):
 
 w = gui.Window(); w.show()
 ver = gui.__version__
-check(f"window title is 'hide.me VPN GUI v{ver}'", w.windowTitle() == f"hide.me VPN GUI v{ver}", w.windowTitle())
+check(f"window title is 'Hide.me VPN GUI v{ver}'", w.windowTitle() == f"Hide.me VPN GUI v{ver}", w.windowTitle())
 foot = [l.text() for l in w.findChildren(QLabel)]
 check("footer shows version", f"v{ver}" in foot)
-check("footer shows the credit", {"Created and developed by", "MantaRay2K", "with Claude AI assist"} <= set(foot))
+check("footer shows the credit", {"Developed by", "MantaRay2K", "with Claude AI assist"} <= set(foot))
 check("footer shows the license", "GPL-3.0" in foot)
+
+
+def foot_offset(win):
+    """How far (pixels) the middle wording (from 'Developed by' to 'assist') is from the window's centre."""
+    by, assist = win.credit_labels[0], win.credit_labels[1]
+    left = by.mapTo(win, by.rect().topLeft()).x()
+    right = assist.mapTo(win, assist.rect().topRight()).x()
+    return (left + right) / 2 - win.width() / 2
+
+
+app.processEvents()
+for label, mode, width in (("compact 500", gui.layouts.COMPACT, 500), ("compact 640", gui.layouts.COMPACT, 640), ("full 1000", gui.layouts.FULL, 1000)):
+    gui.layouts.switch(w, mode)
+    w.resize(width, 700)
+    for _ in range(3):
+        app.processEvents()
+    check(f"footer: the middle wording is centred ({label})", abs(foot_offset(w)) <= 1.5, foot_offset(w))
+gui.layouts.switch(w, gui.layouts.COMPACT)
+w.resize(500, 700)
+app.processEvents()
 
 r0, r1 = w.status.rows
 w.active, w.enabled = set(), set(); w.update_status()
